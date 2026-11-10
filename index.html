@@ -75,7 +75,7 @@
 
       <div class="sub-screen" id="overlayMissions" hidden>
           <h2 data-i18n="missionsTitle">Missions de la semaine</h2>
-          <p data-i18n="missionsSub">Nouvelles missions chaque lundi. Tes progrès se cumulent sur toutes tes parties de la semaine.</p>
+          <p data-i18n="missionsSub">Tes progrès se cumulent sur toutes tes parties de la semaine.</p>
           <span class="skill-points-badge" id="missionsReset"></span>
           <div class="mission-list" id="missionList"></div>
           <button class="btn btn-menu btn-nav" id="btnMissionsBack" data-i18n="backBtn">Retour</button>
@@ -92,24 +92,24 @@
           <button class="btn btn-menu btn-nav" id="btnRulesBackTop" data-i18n="backBtn">Retour</button>
           <div class="rules-wrap">
             <h3 class="rules-h" data-i18n="rHowTitle">Comment jouer</h3>
-            <p class="rules-p" data-i18n="rHowText">Touche l'écran et glisse ton doigt : l'ourson suit aussitôt et glisse avec lui, sans avoir à tenir le clic ; dès que tu lèves le doigt, il s'arrête et reste en place. Sur ordinateur, il suit la souris, et les flèches ← → du clavier marchent aussi. Attrape les cœurs qui tombent pour marquer des points, et esquive tout ce qui peut lui faire mal. Les objets que tu laisses tomber par terre ne te coûtent rien.</p>
+            <p class="rules-p" data-i18n="rHowText">Touche l'écran et glisse ton doigt : l'ourson suit, et s'arrête dès que tu lèves le doigt. Sur ordinateur : la souris ou les flèches ← →, et Espace ou P pour la pause. Attrape les cœurs, esquive le reste : ce que tu laisses tomber par terre ne te coûte rien.</p>
 
             <h3 class="rules-h" data-i18n="legendTitle">Ce qui tombe du ciel</h3>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg></div>
-              <div><h4><span data-i18n="i1t">Cœur rouge</span> <span class="points good" data-i18n="i1p">+10 points</span></h4><p data-i18n="i1d">C'est celui-là qu'il faut attraper. Chaque cœur compte pour monter de niveau.</p></div>
+              <div><h4><span data-i18n="i1t">Cœur rouge</span> <span class="points good" data-i18n="i1p">+10 points</span></h4><p data-i18n="i1d">C'est celui-là qu'il faut attraper.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ffb520" stroke="#d98a00" stroke-width="2"/><path d="M12 10 L15 16 M30 7 L31 12" stroke="#fff3cf" stroke-width="2.5" stroke-linecap="round"/></svg></div>
-              <div><h4><span data-i18n="i2t">Cœur doré</span> <span class="points good" data-i18n="i2p">+30 points</span></h4><p data-i18n="i2d">Rare et précieux ! Il tombe plus vite que les autres, alors ouvre l'œil (le gros, pas le bouton).</p></div>
+              <div><h4><span data-i18n="i2t">Cœur doré</span> <span class="points good" data-i18n="i2p">+30 points</span></h4><p data-i18n="i2d">Il tombe plus vite que les autres, alors ouvre l'œil (le gros, pas le bouton).</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#8d7bb5" stroke="#5d4a86" stroke-width="2"/><path d="M23 9 L19 16 L24 21 L20 27 L23 32" fill="none" stroke="#2c1c4d" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
-              <div><h4><span data-i18n="i3t">Cœur brisé</span> <span class="points" data-i18n="i3p">−10 points</span></h4><p data-i18n="i3d">Il ressemble à un vrai cœur, mais il casse ton score. Laisse-le tomber par terre — sauf si le bouclier bonus est actif ou si l'ourson est en super ourson : là, aucun dégât.</p></div>
+              <div><h4><span data-i18n="i3t">Cœur brisé</span> <span class="points" data-i18n="i3p">−10 points</span></h4><p data-i18n="i3d">Il ressemble à un vrai cœur, mais il casse ton score : laisse-le tomber.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="40" height="35" viewBox="0 0 48 42"><rect x="4" y="16" width="40" height="20" rx="9" fill="#fff" stroke="#d9d2e8" stroke-width="2"/><rect x="9" y="6" width="30" height="15" rx="7" fill="#ff8a4c" stroke="#e56a26" stroke-width="2"/><path d="M16 9 L15 18 M25 8 L24 19 M34 9 L33 18" stroke="#ffd9bd" stroke-width="2.4" stroke-linecap="round"/></svg></div>
-              <div><h4><span data-i18n="i4t">Sushi</span> <span class="points" data-i18n="i4p">Gros panda 5 sec.</span></h4><p data-i18n="i4d">Clin d'œil à « Trop de sushis ! » : l'ourson se transforme en gros panda, comme dans le dessin. Plus large pour attraper les cœurs, mais plus lourd à déplacer !</p></div>
+              <div><h4><span data-i18n="i4t">Sushi</span> <span class="points" data-i18n="i4p">Gros panda 5 sec.</span></h4><p data-i18n="i4d">Clin d'œil à « Trop de sushis ! » : l'ourson devient un gros panda, comme dans le dessin. Plus large pour attraper les cœurs, mais plus lourd à déplacer !</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="40" height="35" viewBox="0 0 48 42"><path d="M6 6 H33 V24 C33 30 28 34 21 34 H6 Z" fill="#cfd6e4" stroke="#8b96ad" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#8b96ad"/><rect x="33" y="8" width="11" height="7" rx="3" fill="#8a5a2b"/></svg></div>
@@ -117,99 +117,92 @@
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg></div>
-              <div><h4><span data-i18n="i6t">Pièce d'or</span> <span class="points good" data-i18n="i6p">+10 or · rare</span></h4><p data-i18n="i6d">Une petite pièce qui brille. Elle n'ajoute pas de points : elle remplit ton compteur d'or, affiché dans le bandeau.</p></div>
+              <div><h4><span data-i18n="i6t">Pièce d'or</span> <span class="points good" data-i18n="i6p">+10 or · rare</span></h4><p data-i18n="i6d">Une petite pièce qui brille. Elle ne donne pas de points, elle remplit ton compteur d'or.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/><path d="M8 13 L38 13 M23 8 L16 20 L23 34 L30 20 L23 8" fill="none" stroke="#e6fbff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
-              <div><h4><span data-i18n="i7t">Cœur en diamant</span> <span class="points good" data-i18n="i7p">+1 diamant · très rare</span></h4><p data-i18n="i7d">Le trésor du jeu : il tombe rarement et scintille en bleu. Chaque diamant compte dans ton compteur, dans le bandeau.</p></div>
+              <div><h4><span data-i18n="i7t">Cœur en diamant</span> <span class="points good" data-i18n="i7p">+1 diamant · très rare</span></h4><p data-i18n="i7d">Le trésor du jeu : il scintille en bleu.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff5ca2" stroke="#d61c69" stroke-width="2"/><path d="M13 8 L14.5 12 L18.5 13.5 L14.5 15 L13 19 L11.5 15 L7.5 13.5 L11.5 12 Z M34 22 L35 25 L38 26 L35 27 L34 30 L33 27 L30 26 L33 25 Z" fill="#fff0f7"/></svg></div>
-              <div><h4><span data-i18n="i8t">Cœur magique</span> <span class="points good" data-i18n="i8p">+1 vie · rare</span></h4><p data-i18n="i8d">Le cœur rose qui soigne : il te redonne 1 vie, seulement s'il t'en manque une. Si tes vies sont déjà pleines, il ne donne rien du tout — jamais de bouclier. Le seul bouclier du jeu vient des cartes bonus.</p></div>
+              <div><h4><span data-i18n="i8t">Cœur magique</span> <span class="points good" data-i18n="i8p">+1 vie · rare</span></h4><p data-i18n="i8d">Le cœur rose qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><rect x="6" y="16" width="34" height="22" rx="3" fill="#7c3aed" stroke="#5b21b6" stroke-width="2"/><rect x="4" y="10" width="38" height="9" rx="3" fill="#ff2e88" stroke="#c2185b" stroke-width="2"/><rect x="20" y="10" width="6" height="28" fill="#ffb520"/><path d="M23 10 C17 2 10 6 13 10 C15 12.5 20 11 23 10 C26 11 31 12.5 33 10 C36 6 29 2 23 10 Z" fill="#ffb520" stroke="#d98a00" stroke-width="1.6"/></svg></div>
-              <div><h4><span data-i18n="i9t">Boîte cadeau</span> <span class="points good" data-i18n="i9p">Surprise ! · rare</span></h4><p data-i18n="i9d">Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or, ou 1 vie (rien si tes vies sont déjà pleines — le cadeau ne donne jamais de bouclier). On ne sait jamais avant de l'ouvrir !</p></div>
+              <div><h4><span data-i18n="i9t">Boîte cadeau</span> <span class="points good" data-i18n="i9p">Surprise ! · rare</span></h4><p data-i18n="i9d">Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).</p></div>
             </div>
 
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><rect x="11" y="8" width="24" height="26" rx="3" fill="#f3e2b8" stroke="#c9a45c" stroke-width="2"/><ellipse cx="23" cy="8" rx="12" ry="3.6" fill="#e8cf96" stroke="#c9a45c" stroke-width="2"/><path d="M17 17 H29 M17 22.5 H29 M17 28 H25" stroke="#b98d4f" stroke-width="2" stroke-linecap="round"/><rect x="11" y="18.5" width="24" height="4.5" fill="#ff3b5c"/></svg></div>
-              <div><h4><span data-i18n="parchT">Parchemin</span> <span class="points good" data-i18n="parchP">+1 point de skill · très rare</span></h4><p data-i18n="parchD">Un rouleau de parchemin très rare (environ 1 % des objets qui tombent). Attrape-le : tu gagnes 1 point de skill, le jeu se met en pause et l'arbre de skills s'ouvre pour placer ton point.</p></div>
+              <div><h4><span data-i18n="parchT">Parchemin</span> <span class="points good" data-i18n="parchP">+1 point de skill · très rare</span></h4><p data-i18n="parchD">Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de skills s'ouvre pour placer ton point.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="rLivesTitle">Vies et niveaux</h3>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="34" height="31" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg></div>
-              <div><p data-i18n="rLivesText">Tu commences avec 3 vies. Seul le couperet te fait perdre une vie. Le visage de l'ourson montre comment il va : sourire en pleine forme, pansement quand il est blessé, larme et coutures qui se défont à 1 vie.</p></div>
+              <div><p data-i18n="rLivesText">Tu commences avec 3 vies. Seul le couperet t'en fait perdre une. Le visage de l'ourson montre comment il va : sourire en pleine forme, pansement quand il est blessé, larme et coutures défaites à 1 vie.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#d7f651" stroke="#8fb31d" stroke-width="2"/></svg></div>
-              <div><h4 data-i18n="i10t">Le niveau monte</h4><p data-i18n="i10d">Tous les 100 points, tu montes d'un niveau : les objets tombent un peu plus vite et les couperets tombent de plus en plus souvent. Ton record s'affiche à la fin.</p></div>
+              <div><h4 data-i18n="i10t">Le niveau monte</h4><p data-i18n="i10d">Tous les 100 points, tu montes d'un niveau : tout tombe un peu plus vite, et les couperets de plus en plus souvent.</p></div>
             </div>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/><text x="23" y="24" text-anchor="middle" font-family="'Chewy',sans-serif" font-weight="800" font-size="15" fill="#fff">×3</text></svg></div>
-              <div><h4><span data-i18n="comboT">Combo</span> <span class="points good" data-i18n="comboP">jusqu'à ×3</span></h4><p data-i18n="comboD">Combo</p></div>
+              <div><h4><span data-i18n="comboT">Combo</span> <span class="points good" data-i18n="comboP">jusqu'à ×3</span></h4><p data-i18n="comboD">Attrape des cœurs d'affilée : tous les 10 cœurs, les points montent (×1,5, ×2, ×2,5, puis ×3). Ça se cumule avec le bonus X2. Un cœur raté, un cœur brisé ou un couperet remet le combo à zéro, sauf si tu es protégé.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="rMoneyTitle">Or et diamants</h3>
-            <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg></div>
-              <div><h4 data-i18n="i6t">Pièce d'or</h4><p data-i18n="rGoldText">Chaque pièce vaut +10 or. L'or ne donne pas de points : il sert à payer le premier reborn, et il se garde d'une partie à l'autre.</p></div>
-            </div>
-            <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/><path d="M8 13 L38 13 M23 8 L16 20 L23 34 L30 20 L23 8" fill="none" stroke="#e6fbff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
-              <div><h4 data-i18n="i7t">Cœur en diamant</h4><p data-i18n="rDiamondText">Le cœur en diamant est très rare : +1 diamant. Les diamants paient un reborn quand l'or ne suffit pas, et le deuxième reborn. Eux aussi se gardent d'une partie à l'autre.</p></div>
-            </div>
+            <p class="rules-p" data-i18n="rMoneyText">L'or et les diamants se gardent d'une partie à l'autre. Ils servent à revenir à la vie et à acheter dans la boutique.</p>
 
             <h3 class="rules-h" data-i18n="rRebornTitle">Reborn : revenir à la vie</h3>
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 44 44"><path d="M36 22 a14 14 0 1 1 -4.2 -10.1" fill="none" stroke="#ffb520" stroke-width="3.4" stroke-linecap="round"/><path d="M33.8 4.2 L32.5 12.8 L24.4 10.3 Z" fill="#ffb520"/></svg></div>
-              <div><p data-i18n="rRebornText">Partie terminée ? Tu peux revenir à la vie sans tout recommencer : tu repars au même niveau, avec toutes tes vies et tes bonus. Premier reborn : 100 or, ou 5 diamants si l'or ne suffit pas. Deuxième reborn : 5 diamants. Deux reborns maximum par partie.</p></div>
+              <div><p data-i18n="rRebornText">Partie terminée ? Reviens au même niveau, avec toutes tes vies et tes bonus. Premier reborn : 100 or, ou 5 diamants si l'or ne suffit pas. Deuxième reborn : 5 diamants. Deux maximum par partie.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="i11t">Cartes bonus</h3>
-            <p class="rules-p" data-i18n="i11d">Tous les 5 niveaux, le jeu se met en pause et te propose 3 cartes tirées au hasard parmi les 4 bonus : tu en choisis 1 seule. Chaque bonus peut monter jusqu'au niveau 3 et son effet est éphémère : 5 secondes au niveau 1, 10 au niveau 2, 15 au niveau 3 — sauf le bouclier, qui n'a pas de minuteur et se brise au premier objet négatif. Les secondes restantes du temps ralenti et du bonus X2 s'affichent sous leur icône, à droite de la fenêtre de jeu ; le bouclier (avec ses coups restants) et le super ourson (avec son minuteur) s'affichent en haut de la fenêtre de jeu.</p>
+            <p class="rules-p" data-i18n="i11d">Tous les 5 niveaux, le jeu se met en pause : choisis 1 carte parmi 3. Chaque bonus monte jusqu'au niveau 3 et dure 5, 10 puis 15 secondes — sauf le bouclier, qui n'a pas de minuteur. Les icônes des bonus actifs s'affichent dans la fenêtre de jeu : à droite pour le temps ralenti et le X2, en haut pour le bouclier et le super ourson.</p>
             <div class="rule-item">
               <span class="art" data-icon="slowmo" aria-hidden="true"></span>
-              <div><h4 data-i18n="bSlowName">Temps ralenti</h4><p data-i18n="rbSlow">Les objets qui tombent sont ralentis pendant 5, 10 puis 15 secondes selon le niveau.</p></div>
+              <div><h4 data-i18n="bSlowName">Temps ralenti</h4><p data-i18n="rbSlow">Les objets tombent moins vite.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-icon="points" aria-hidden="true"></span>
-              <div><h4 data-i18n="bPointsName">Bonus X2</h4><p data-i18n="rbPoints">Les points des cœurs sont doublés (x2) pendant 5, 10 puis 15 secondes selon le niveau.</p></div>
+              <div><h4 data-i18n="bPointsName">Bonus X2</h4><p data-i18n="rbPoints">Les points des cœurs sont doublés.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-icon="shield" aria-hidden="true"></span>
-              <div><h4 data-i18n="bShieldName">Bouclier</h4><p data-i18n="rbShield">Le seul bonus sans minuteur : il protège l'ourson du couperet, du cœur brisé et du wasabi, et se brise au premier objet négatif qui le touche. Au niveau 2 il tient 2 coups, au niveau 3 il en tient 3. Son icône s'affiche en haut de la fenêtre de jeu, avec ses coups restants. Le cœur magique ne donne jamais de bouclier.</p></div>
+              <div><h4 data-i18n="bShieldName">Bouclier</h4><p data-i18n="rbShield">Il bloque le couperet, le cœur brisé et le wasabi, puis se brise. Il tient 1, 2 puis 3 coups selon son niveau. Le cœur magique ne donne jamais de bouclier.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-icon="panda" aria-hidden="true"></span>
-              <div><h4 data-i18n="bPandaName">Super ourson</h4><p data-i18n="rbPanda">L'ourson devient gros et invincible : aucun dégât pendant 5, 10 puis 15 secondes. Son icône s'affiche en haut de la fenêtre de jeu, avec les secondes restantes.</p></div>
+              <div><h4 data-i18n="bPandaName">Super ourson</h4><p data-i18n="rbPanda">L'ourson devient gros et invincible : aucun dégât.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="rSkillsTitle">Skills : permanents pendant la partie</h3>
-            <p class="rules-p" data-i18n="rSkillsText">Quelle est la différence ? Les BONUS sont éphémères : choisis tous les 5 niveaux, leur effet s'éteint après quelques secondes, ou au premier coup pour le bouclier (les secondes restantes s'affichent sous leur icône, à droite ; les icônes des skills, elles, sont à gauche). Les SKILLS sont permanents pendant la partie : ils s'obtiennent grâce au PARCHEMIN, un objet très rare qui tombe parfois (environ 1 % des objets) — quand l'ourson l'attrape, tu gagnes 1 point, le jeu se met en pause et tu places ton point dans le skill de ton choix ; son effet reste actif jusqu'à la fin de la partie. Mais skills comme bonus repartent à zéro à chaque nouvelle partie : rien n'est sauvegardé d'une partie à l'autre. L'arbre se débloque dans l'ordre : Robustesse est disponible dès le début ; Vitesse de mouvement et Aimant se débloquent avec 1 point dans Robustesse ; Chance se débloque avec 1 point dans Vitesse ou dans Aimant. Les nœuds verrouillés portent un cadenas et ne peuvent pas recevoir de point, et les branches deviennent dorées quand le palier suivant est débloqué.</p>
+            <p class="rules-p" data-i18n="rSkillsText">Contrairement aux bonus, un skill dure jusqu'à la fin de la partie. Chaque parchemin attrapé donne 1 point à placer, et chaque skill monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Skills et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.</p>
             <div class="rule-item">
               <span class="art" data-skill-icon="solid" aria-hidden="true"></span>
-              <div><h4 data-i18n="sSolidName">Robustesse</h4><p data-i18n="rsSolid">+1 vie par point, et tes vies maximum montent aussi de 1 (max 4 levels).</p></div>
+              <div><h4 data-i18n="sSolidName">Robustesse</h4><p data-i18n="rsSolid">+1 vie et +1 vie maximum par point.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-skill-icon="speed" aria-hidden="true"></span>
-              <div><h4 data-i18n="sSpeedName">Vitesse de mouvement</h4><p data-i18n="rsSpeed">L'ourson se déplace plus vite : +1 de vitesse par point (max 4 levels).</p></div>
+              <div><h4 data-i18n="sSpeedName">Vitesse de mouvement</h4><p data-i18n="rsSpeed">L'ourson se déplace plus vite.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-skill-icon="magnetPerm" aria-hidden="true"></span>
-              <div><h4 data-i18n="sMagnetName">Aimant</h4><p data-i18n="rsMagnet">Attire les cœurs de plus loin : +1 d'aimant par point (max 4 levels).</p></div>
+              <div><h4 data-i18n="sMagnetName">Aimant</h4><p data-i18n="rsMagnet">Attire les cœurs de plus loin.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-skill-icon="chancePerm" aria-hidden="true"></span>
-              <div><h4 data-i18n="sChanceName">Chance</h4><p data-i18n="rsChance">+1 de chance par point : les cœurs dorés et les cœurs en diamant tombent plus souvent (max 4 levels).</p></div>
+              <div><h4 data-i18n="sChanceName">Chance</h4><p data-i18n="rsChance">Les cœurs dorés et les cœurs en diamant tombent plus souvent.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="rBossTitle">Boss : tous les 10 niveaux</h3>
-            <p class="rules-p" data-i18n="rBossText">Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Sa barre de vie s'affiche en haut. Pour le battre, attrape les bobines de fil qu'il laisse tomber : chaque bobine recoud ton cœur et lui enlève 1 point de vie. Victoire : +100 points, +3 diamants et un parchemin qui tombe. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.</p>
+            <p class="rules-p" data-i18n="rBossText">Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Attrape les bobines de fil qu'il laisse tomber pour vider sa barre de vie. Victoire : +100 points, +3 diamants et un parchemin. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.</p>
             <div class="rule-item">
               <span class="art" data-boss-art="butcher" aria-hidden="true"></span>
-              <div><h4><span data-i18n="bossButcher">Le Boucher aveugle</span> <span class="points" data-i18n="bButcherP">Niveaux 10, 30, 50…</span></h4><p data-i18n="bButcherD">Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre au sol montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance à la fois.</p></div>
+              <div><h4><span data-i18n="bossButcher">Le Boucher aveugle</span> <span class="points" data-i18n="bButcherP">Niveaux 10, 30, 50…</span></h4><p data-i18n="bButcherD">Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="chef" aria-hidden="true"></span>
@@ -217,11 +210,11 @@
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="spool" aria-hidden="true"></span>
-              <div><h4><span data-i18n="spoolT">Bobine de fil</span> <span class="points good" data-i18n="spoolP">−1 vie au boss</span></h4><p data-i18n="spoolD">Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et enlever 1 point de vie au boss.</p></div>
+              <div><h4><span data-i18n="spoolT">Bobine de fil</span> <span class="points good" data-i18n="spoolP">−1 vie au boss</span></h4><p data-i18n="spoolD">Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="wasabi" aria-hidden="true"></span>
-              <div><h4><span data-i18n="wasabiT">Boule de wasabi</span> <span class="points" data-i18n="wasabiP">Ralenti 3 sec. · −5 points</span></h4><p data-i18n="wasabiD">Lancée par le Chef Sushi. Ça pique ! L'ourson avance 2 fois moins vite pendant 3 secondes, et ton combo retombe à zéro. Le bouclier bonus et le super ourson protègent. Elle rebondit sur les bords, et une fois le Chef vaincu, il en tombe parfois pendant le reste de la partie.</p></div>
+              <div><h4><span data-i18n="wasabiT">Boule de wasabi</span> <span class="points" data-i18n="wasabiP">Ralenti 3 sec. · −5 points</span></h4><p data-i18n="wasabiD">Lancée par le Chef Sushi. Ça pique ! L'ourson avance 2 fois moins vite et ton combo retombe à zéro. Elle rebondit sur les bords. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie.</p></div>
             </div>
             <h3 class="rules-h" data-i18n="rOriginTitle">L'histoire derrière le jeu</h3>
   <div class="origin" id="originBox">
@@ -284,7 +277,7 @@
 
         <div class="overlay overlay-scroll" id="overlaySkill" hidden>
           <h2 data-i18n="skillsTitle">Arbre de skills</h2>
-          <p data-i18n="skillPickSub">Le jeu est en pause : mets ton point dans 1 skill. Son effet reste actif jusqu'à la fin de la partie.</p>
+          <p data-i18n="skillPickSub">Le jeu est en pause : mets ton point dans 1 skill.</p>
           <span class="skill-points-badge" id="skillPointsGame">1 point</span>
           <div class="skill-tree" id="skillGridGame"></div>
         </div>

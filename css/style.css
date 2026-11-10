@@ -209,6 +209,7 @@ body.in-game canvas{
   backdrop-filter:blur(3px);
   color:#fff;
   overflow-y:auto;
+  z-index:5; /* au-dessus des icônes de bonus et de skills */
 }
 .overlay[hidden]{display:none}
 .overlay h2{
