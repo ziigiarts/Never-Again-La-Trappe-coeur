@@ -115,7 +115,7 @@ function saveProgress(){
     var hist = gameHistory.slice().sort(function(a, b){ return b.score - a.score; }).slice(0, 10);
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       gold: goldCoins, diamonds: diamonds, totals: totals, best: best, bestLevel: bestLevel,
-      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop
+      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop, prog: prog
     }));
   } catch (e) { /* stockage indisponible : le jeu continue sans sauvegarde */ }
 }
@@ -149,6 +149,11 @@ function loadSave(){
       if (d.shop.stock) for (var sk in d.shop.stock) shop.stock[sk] = num(d.shop.stock[sk]);
       shop.wasabi = d.shop.wasabi === true;
       if (typeof d.shop.equipped === "string" && shopSkinById(d.shop.equipped) && shopOwns(d.shop.equipped)) shop.equipped = d.shop.equipped;
+    }
+    // Progression : stats pour toujours et défis réclamés
+    if (d.prog && typeof d.prog === "object"){
+      for (var pk in prog) if (pk !== "claimed") prog[pk] = num(d.prog[pk]);
+      if (d.prog.claimed) for (var dk in d.prog.claimed) if (d.prog.claimed[dk] === true) prog.claimed[dk] = true;
     }
   } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 }
@@ -539,6 +544,7 @@ function applyLanguage(){
   if (!overlayBoard.hidden) renderBoard();
   if (overlayMissions && !overlayMissions.hidden) renderMissions();
   if (overlayShop && !overlayShop.hidden) renderShop();
+  if (overlayProgress && !overlayProgress.hidden) renderProgress();
   if (shopUI.confirm) renderShopConfirm();
   livesKey = ""; // pour réécrire l'étiquette des vies dans la nouvelle langue
   renderHUD();
@@ -1082,6 +1088,7 @@ function addCombo(){
   var before = comboMult();
   combo++;
   if (combo > bestComboRun) bestComboRun = combo;
+  if (combo > prog.bestCombo) prog.bestCombo = combo;
   mTrack("combo", combo, true);
   var after = comboMult();
   if (after > before){
@@ -1261,6 +1268,7 @@ function hitBoss(x, y){
     mTrack("bossWins", 1);
     if (fightTime <= BOSS_FAST_SECONDS) mTrack("bossFast", 1);
     if (boss.hits === 0) mTrack("bossNoHit", 1);
+    if (boss.kind === "chef") prog.chef++; else prog.butcher++;
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
     diamonds += 3;
     score += 100;
@@ -1663,6 +1671,7 @@ function bonusShieldActive(now){ return bonusShieldHits > 0; }
 // Un objet négatif (couperet, cœur brisé, wasabi) touche le bouclier : un coup en moins.
 function useBonusShield(x, y){
   bonusShieldHits = Math.max(0, bonusShieldHits - 1);
+  prog.shields++;
   addPopup(x, y - 14, t(bonusShieldHits > 0 ? "popShieldProtected" : "popShieldBroken"), "#ffb520");
   sndShieldBreak();
 }
@@ -1968,8 +1977,10 @@ function showIntro(){
   overlaySkills.hidden = true;
   overlayMissions.hidden = true;
   if (overlayShop) overlayShop.hidden = true;
+  if (overlayProgress) overlayProgress.hidden = true;
   overlayStart.hidden = false;
   updateMissionBadge();
+  updateProgressBadge();
   stageWrap.hidden = true;
   gameControls.hidden = true;
   howtoLine.hidden = true;
@@ -2336,6 +2347,7 @@ function loop(ts){
 
   // Pause, cartes bonus, arbre de skills : les minuteurs ne s'écoulent pas.
   if (state === "paused" || state === "bonus" || state === "skill") freezeTimers(rawMs, now);
+  if (state === "playing") prog.playMs += Math.min(rawMs, 250); // temps de jeu (sans les pauses)
 
   // Accueil (scène cachée) : on ne dessine rien — avant, la boucle dessinait
   // tout le jeu en continu dans un canvas invisible et vidait la batterie.
@@ -2548,6 +2560,7 @@ function loop(ts){
             useBonusShield(it.x, it.y);
           } else {
             lives--; hurtUntil = now + 450; shakeUntil = now + 300;
+            progLevelHurt = true;
             if (boss) boss.hits++; // touché pendant un boss (mission sans être touché)
             addPopup(it.x, it.y - 14, t("popOuch"), "#c9b8e8"); sndHurt();
             breakCombo(it.x, it.y - 44);
@@ -2556,6 +2569,8 @@ function loop(ts){
         var newLevel = Math.floor(score/100) + 1;
         if (newLevel < level) newLevel = level;
         if (newLevel !== level){
+          if (!progLevelHurt) prog.cleanLevels++;
+          progLevelHurt = false;
           level = newLevel;
           if (level > bestLevel) bestLevel = level;
           mTrack("level", level, true);
@@ -2980,6 +2995,198 @@ function applyShopBoosts(){
 }
 
 
+// ---------- Progression : stats et défis (pour toujours) ----------
+// Les défis ne repartent jamais à zéro (contrairement aux missions de la
+// semaine) : chacun se réclame une seule fois. Pour changer un objectif ou
+// une récompense : need = objectif, gold / dia = récompense.
+var DEFIS = [
+  { id:"clean",   need:1,     gold:200, dia:0, txt:"dClean",   val:function(){ return prog.cleanLevels; } },
+  { id:"shields", need:10,    gold:150, dia:0, txt:"dShields", val:function(){ return prog.shields; } },
+  { id:"hearts",  need:5000,  gold:0,   dia:3, txt:"dHearts",  val:function(){ return totals.heart + totals.gold; } },
+  { id:"level",   need:30,    gold:0,   dia:4, txt:"dLevel",   val:function(){ return bestLevel; } },
+  { id:"score",   need:15000, gold:0,   dia:3, txt:"dScore",   val:function(){ return best; } },
+  { id:"combo",   need:25,    gold:300, dia:0, txt:"dCombo",   val:function(){ return prog.bestCombo; } },
+  { id:"spools",  need:50,    gold:250, dia:0, txt:"dSpools",  val:function(){ return totals.spool; } },
+  { id:"butcher", need:3,     gold:0,   dia:5, txt:"dButcher", val:function(){ return prog.butcher; } },
+  { id:"chef",    need:3,     gold:0,   dia:5, txt:"dChef",    val:function(){ return prog.chef; } },
+  { id:"games",   need:100,   gold:500, dia:0, txt:"dGames",   val:function(){ return prog.games; } }
+];
+var prog = { games:0, playMs:0, bestCombo:0, butcher:0, chef:0, shields:0, cleanLevels:0, claimed:{} };
+var progLevelHurt = false; // une vie perdue pendant le niveau en cours ?
+var overlayProgress = document.getElementById("overlayProgress");
+var progressRoot = document.getElementById("progressRoot");
+var btnProgress = document.getElementById("btnProgress");
+var btnProgressBack = document.getElementById("btnProgressBack");
+
+(function addProgressTexts(){
+  var add = {
+    fr: {
+      progressBtn: "Progression", progressTitle: "Progression",
+      pBest: "Meilleur score", pMaxLevel: "Niveau le plus haut : {n}", pNextBoss: "Prochain boss : {name}", pLv: "niv. {n}",
+      pNumbers: "En chiffres", pHearts: "Cœurs attrapés", pGames: "Parties jouées", pTime: "Temps de jeu", pCombo: "Meilleur combo",
+      pBosses: "Boss vaincus", pBeaten: "Vaincu ×{n}", pNotYet: "Pas encore", pSkins: "Tenues", pDefis: "Défis",
+      pReward: "Récompense : {r}", pClaim: "Réclamer", pDone: "Fait !", pToast: "Défi réussi : +{r} !",
+      pMin: "{m} min", pHour: "{h} h {m}",
+      dClean: "Finir un niveau sans perdre de vie", dShields: "Utiliser 10 boucliers", dHearts: "Attraper 5 000 cœurs",
+      dLevel: "Atteindre le niveau 30", dScore: "Marquer 15 000 points en une partie", dCombo: "Faire un combo de 25",
+      dSpools: "Attraper 50 bobines de fil", dButcher: "Battre le Boucher aveugle 3 fois", dChef: "Battre le Chef Sushi 3 fois",
+      dGames: "Jouer 100 parties"
+    },
+    en: {
+      progressBtn: "Progress", progressTitle: "Progress",
+      pBest: "Best score", pMaxLevel: "Highest level: {n}", pNextBoss: "Next boss: {name}", pLv: "lv. {n}",
+      pNumbers: "By the numbers", pHearts: "Hearts caught", pGames: "Games played", pTime: "Time played", pCombo: "Best combo",
+      pBosses: "Bosses beaten", pBeaten: "Beaten ×{n}", pNotYet: "Not yet", pSkins: "Outfits", pDefis: "Challenges",
+      pReward: "Reward: {r}", pClaim: "Claim", pDone: "Done!", pToast: "Challenge complete: +{r}!",
+      pMin: "{m} min", pHour: "{h} h {m}",
+      dClean: "Finish a level without losing a life", dShields: "Use 10 shields", dHearts: "Catch 5,000 hearts",
+      dLevel: "Reach level 30", dScore: "Score 15,000 points in one game", dCombo: "Get a 25 combo",
+      dSpools: "Catch 50 thread spools", dButcher: "Beat the Blind Butcher 3 times", dChef: "Beat the Sushi Chef 3 times",
+      dGames: "Play 100 games"
+    },
+    es: {
+      progressBtn: "Progreso", progressTitle: "Progreso",
+      pBest: "Mejor puntuación", pMaxLevel: "Nivel más alto: {n}", pNextBoss: "Próximo jefe: {name}", pLv: "niv. {n}",
+      pNumbers: "En cifras", pHearts: "Corazones atrapados", pGames: "Partidas jugadas", pTime: "Tiempo de juego", pCombo: "Mejor combo",
+      pBosses: "Jefes vencidos", pBeaten: "Vencido ×{n}", pNotYet: "Todavía no", pSkins: "Trajes", pDefis: "Retos",
+      pReward: "Premio: {r}", pClaim: "Recoger", pDone: "¡Hecho!", pToast: "¡Reto cumplido: +{r}!",
+      pMin: "{m} min", pHour: "{h} h {m}",
+      dClean: "Terminar un nivel sin perder una vida", dShields: "Usar 10 escudos", dHearts: "Atrapar 5 000 corazones",
+      dLevel: "Llegar al nivel 30", dScore: "Hacer 15 000 puntos en una partida", dCombo: "Hacer un combo de 25",
+      dSpools: "Atrapar 50 bobinas de hilo", dButcher: "Vencer al Carnicero Ciego 3 veces", dChef: "Vencer al Chef Sushi 3 veces",
+      dGames: "Jugar 100 partidas"
+    }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
+function defiDone(d){ return d.val() >= d.need; }
+function defiReward(d){
+  var parts = [];
+  if (d.gold) parts.push(shopMoney("gold", d.gold));
+  if (d.dia) parts.push(shopMoney("dia", d.dia));
+  return parts.join(" + ");
+}
+function progNum(n){ return shopNum(n); }
+function progTime(ms){
+  var min = Math.floor(ms / 60000);
+  if (min < 60) return fmt(t("pMin"), { m: min });
+  var m = min % 60;
+  return fmt(t("pHour"), { h: Math.floor(min / 60), m: (m < 10 ? "0" : "") + m });
+}
+// Pastille rose sur le bouton Progression quand un défi attend d'être réclamé.
+function updateProgressBadge(){
+  if (!btnProgress) return;
+  var any = false;
+  for (var i = 0; i < DEFIS.length; i++) if (defiDone(DEFIS[i]) && !prog.claimed[DEFIS[i].id]) any = true;
+  btnProgress.classList.toggle("has-badge", any);
+}
+var PROG_ICON = {
+  heart: '<svg width="22" height="20" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff5ca2" stroke="#b31257" stroke-width="2.5"/></svg>',
+  play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d7f651" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 L15.5 12 L10 15.5 Z" fill="#d7f651"/></svg>',
+  clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5ee6f5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  combo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffcf4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 L4 14 H11 L10 22 L20 9 H13 Z" fill="#ffb520"/></svg>'
+};
+function renderProgress(){
+  if (!progressRoot) return;
+  var i, html = SHOP_WALLET;
+  // Record + barre jusqu'au prochain boss
+  var nextLv = (Math.floor(bestLevel / BOSS_EVERY) + 1) * BOSS_EVERY, prevLv = nextLv - BOSS_EVERY;
+  var nextKind = ((nextLv / BOSS_EVERY) % 2 === 1) ? "butcher" : "chef";
+  var pct = Math.round((bestLevel - prevLv) / BOSS_EVERY * 100);
+  html += '<div class="shop-offer"><div class="prog-hero">' +
+    '<div class="prog-hero-top">' + bearSvg(equippedColors(), 78, "prog") +
+    '<div class="prog-hero-txt"><span class="shop-label">' + t("pBest") + '</span>' +
+    '<div class="prog-best">' + progNum(best) + '</div>' +
+    '<div class="prog-sub">' + fmt(t("pMaxLevel"), { n: '<b>' + bestLevel + '</b>' }) + '</div></div></div>' +
+    '<div class="prog-bar-head"><span>' + fmt(t("pNextBoss"), { name: '<b>' + t(bossNameKey(nextKind)) + '</b>' }) + '</span><span>' + fmt(t("pLv"), { n: nextLv }) + '</span></div>' +
+    '<div class="prog-bar"><span style="width:' + pct + '%;background:#ff5ca2"></span></div></div></div>';
+  // En chiffres
+  var stats = [
+    [PROG_ICON.heart, progNum(totals.heart + totals.gold), "pHearts"],
+    [PROG_ICON.play, progNum(prog.games), "pGames"],
+    [PROG_ICON.clock, progTime(prog.playMs), "pTime"],
+    [PROG_ICON.combo, progNum(prog.bestCombo), "pCombo"]
+  ];
+  html += '<h3 class="prog-h">' + t("pNumbers") + '</h3><div class="shop-grid">';
+  for (i = 0; i < stats.length; i++){
+    html += '<div class="prog-stat"><div class="prog-ico">' + stats[i][0] + '</div>' +
+      '<div class="prog-val">' + stats[i][1] + '</div><div class="prog-lbl">' + t(stats[i][2]) + '</div></div>';
+  }
+  html += '</div>';
+  // Boss vaincus
+  html += '<h3 class="prog-h">' + t("pBosses") + '</h3><div class="shop-grid">';
+  var bosses = [["butcher", prog.butcher], ["chef", prog.chef]];
+  for (i = 0; i < bosses.length; i++){
+    var k = bosses[i][0], n = bosses[i][1];
+    html += '<div class="prog-boss' + (n ? "" : " not-yet") + '"><div class="prog-boss-art">' +
+      (BOSS_IMAGES[k] ? '<img alt="" src="' + BOSS_IMAGES[k] + '">' : '') + '</div>' +
+      '<div class="shop-card-name">' + t(bossNameKey(k)) + '</div>' +
+      '<span class="shop-tag ' + (n ? "eq" : "lock") + '">' + (n ? fmt(t("pBeaten"), { n: n }) : t("pNotYet")) + '</span></div>';
+  }
+  html += '</div>';
+  // Tenues
+  var skins = SHOP.tenues || [], owned = 0, dots = "";
+  for (i = 0; i < skins.length; i++){
+    var own = shopOwns(skins[i].id), c = skins[i].colors || {};
+    if (own) owned++;
+    dots += '<span class="prog-dot' + (own ? "" : " off") + '" role="img" aria-label="' + shopName(skins[i]) + '" style="background:' + c.head + ';border-color:' + c.body + '"></span>';
+  }
+  html += '<div class="shop-row prog-col"><div class="prog-row-head"><h3 class="prog-h">' + t("pSkins") + '</h3><b class="prog-count">' + owned + ' / ' + skins.length + '</b></div>' +
+    '<div class="prog-bar"><span style="width:' + (skins.length ? Math.round(owned / skins.length * 100) : 0) + '%;background:#bfe62e"></span></div>' +
+    '<div class="prog-dots">' + dots + '</div></div>';
+  // Défis
+  var doneCount = 0, rows = "";
+  for (i = 0; i < DEFIS.length; i++){
+    var d = DEFIS[i], v = Math.min(d.val(), d.need), done = defiDone(d), cl = !!prog.claimed[d.id];
+    if (done) doneCount++;
+    rows += '<div class="prog-defi' + (done && !cl ? " ready" : "") + '"><div class="prog-defi-top"><div class="prog-defi-txt">' +
+      '<div class="prog-defi-name">' + t(d.txt) + '</div>' +
+      '<div class="prog-lbl">' + fmt(t("pReward"), { r: '<b class="' + (d.gold ? "rw-gold" : "rw-dia") + '">' + defiReward(d) + '</b>' }) + '</div></div>' +
+      (cl ? '<span class="shop-tag eq">' + t("pDone") + '</span>'
+          : (done ? '<button class="shop-btn prog-claim" type="button" data-defi="' + d.id + '">' + t("pClaim") + '</button>'
+                  : '<span class="prog-progtxt">' + progNum(v) + ' / ' + progNum(d.need) + '</span>')) +
+      '</div><div class="prog-bar thin"><span style="width:' + Math.round(v / d.need * 100) + '%;background:' + (done ? "#bfe62e" : "#8b5cf6") + '"></span></div></div>';
+  }
+  html += '<div class="prog-row-head"><h3 class="prog-h">' + t("pDefis") + '</h3><b class="prog-count">' + doneCount + ' / ' + DEFIS.length + '</b></div>' +
+    '<div class="prog-defis">' + rows + '</div>';
+  progressRoot.innerHTML = html;
+  var labels = progressRoot.querySelectorAll("[data-shop-label]");
+  for (var j = 0; j < labels.length; j++) labels[j].textContent = t(labels[j].getAttribute("data-shop-label"));
+  walletEls = null; renderWallet();
+}
+function claimDefi(id){
+  var d = null;
+  for (var i = 0; i < DEFIS.length; i++) if (DEFIS[i].id === id) d = DEFIS[i];
+  if (!d || prog.claimed[id] || !defiDone(d)) return;
+  prog.claimed[id] = true;
+  goldCoins += d.gold; diamonds += d.dia;
+  sndGift();
+  saveProgress();
+  renderProgress();
+  renderHUD();
+  updateProgressBadge();
+  shopToast(fmt(t("pToast"), { r: defiReward(d) }));
+}
+function openProgress(){
+  renderProgress();
+  overlayStart.hidden = true; overlayProgress.hidden = false; overlayProgress.scrollTop = 0;
+  scrollCenterOn(overlayProgress, false);
+}
+function closeProgress(){
+  clearTimeout(shopUI.toastT); shopToastEl.hidden = true;
+  walletEls = null;
+  showIntro();
+}
+if (btnProgress){
+  btnProgress.addEventListener("click", openProgress);
+  btnProgressBack.addEventListener("click", closeProgress);
+  progressRoot.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".prog-claim") : null;
+    if (b) claimDefi(b.getAttribute("data-defi"));
+  });
+}
+
 // ---------- Contrôles, navigation et démarrage ----------
 function startGame(){
   document.body.classList.add("in-game");
@@ -2990,6 +3197,7 @@ function startGame(){
   score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
   combo = 0; bestComboRun = 0;
   missionsCheckWeek(); mTrack("games", 1);
+  prog.games++; progLevelHurt = false;
   pandaShownSecond = -1; rebornsUsed = 0; // or et diamants : gardés d'une partie à l'autre
   bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
   bonusTimers = { points:0, shield:0 };
@@ -3055,6 +3263,7 @@ function endGame(){
   btnRestart.disabled = true;
   setPill(null);
   saveProgress();
+  updateProgressBadge();
 }
 
 function updateRebornUI(){
@@ -3290,6 +3499,7 @@ fillBossArtSpans();
 
 loadSave();
 updateMissionBadge();
+updateProgressBadge();
 initBg();
 buildItemSprites();
 renderHUD();
