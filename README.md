@@ -45,3 +45,6 @@ Sur Android ou iPhone, ouvre plutôt La-Trappe-coeur-tout-en-un.html : tout est 
 (styles, code, images), il marche même ouvert seul depuis Drive ou les Fichiers.
 Il est fabriqué à partir des autres fichiers : si tu modifies css/, js/ ou images/,
 demande une nouvelle version tout-en-un.
+
+## Droits
+© 2026 ZiiGi Arts — Tous droits réservés. Voir le fichier `LICENSE`.
