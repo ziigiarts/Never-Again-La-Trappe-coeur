@@ -1,2 +1,47 @@
-# Never-Again-La-Trappe-coeur
-Jeu collection never again
+# Never Again : La Trappe-cœur
+
+Le jeu de la collection **Never Again**, par ZiiGi Arts (@ziigi.arts).
+L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.
+
+## Jouer
+- **Sur ordinateur** : ouvre `index.html`.
+- **Sur téléphone** : ouvre `La-Trappe-coeur-tout-en-un.html` (tout est dans un seul fichier).
+
+## Ce qu'il y a dans le dossier
+| Fichier | Rôle |
+|---|---|
+| `index.html` | La page du jeu : accueil, partie, classement, règles, missions, boutique |
+| `css/style.css` | Couleurs, polices (Chewy et Nunito) et mise en page |
+| `css/boutique.css` | Le look de la boutique |
+| `js/jeu.js` | Tout le code du jeu |
+| `js/boutique-donnees.js` | Ce qui se vend dans la boutique et à quel prix |
+| `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) |
+| `La-Trappe-coeur-tout-en-un.html` | Le jeu complet en un seul fichier, fabriqué à partir des autres |
+Changer un dessin de boss
+-------------------------
+Remplace le fichier dans images/ en gardant le même nom.
+Ou mets un nouveau nom dans js/jeu.js, en haut du fichier, dans BOSS_IMAGES.
+On peut aussi y ajouter des images pour la bobine de fil (spool) et la boule de wasabi (wasabi).
+
+Changer un prix ou une tenue de la boutique
+-------------------------------------------
+Ouvre js/boutique-donnees.js : chaque tenue et chaque coup de pouce a son prix
+(price) et sa monnaie (cur : "gold" pour l'or, "dia" pour les diamants).
+Tu peux aussi y changer le rabais de l'offre du jour, le prix du coffre
+et l'or donné quand on échange 1 diamant.
+
+Polices
+-------
+Les polices Chewy et Nunito viennent de Google Fonts : il faut Internet pour les voir.
+Sans Internet, le jeu marche quand même, avec une police de secours.
+
+Sauvegarde
+----------
+L'or, les diamants, le classement et les achats de la boutique sont gardés dans le navigateur, sur cet appareil.
+
+Jouer sur téléphone
+-------------------
+Sur Android ou iPhone, ouvre plutôt La-Trappe-coeur-tout-en-un.html : tout est dedans
+(styles, code, images), il marche même ouvert seul depuis Drive ou les Fichiers.
+Il est fabriqué à partir des autres fichiers : si tu modifies css/, js/ ou images/,
+demande une nouvelle version tout-en-un.

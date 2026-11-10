@@ -1,0 +1,3331 @@
+// Never Again : La Trappe-cœur — code du jeu
+    (function(){
+"use strict";
+
+// =====================================================================
+//  DESSINS DES BOSS — FACILES À REMPLACER
+//  Chaque ligne contient une image. Pour mettre un nouveau dessin :
+//  remplace tout le texte entre les guillemets par le lien de ton image
+//  (ex. "https://…/mon-boss.png") ou par une image en data:image/…
+//  Conseil : PNG ou WEBP à fond transparent, environ 300 px de large.
+//  Laisse "" (vide) pour revenir au dessin de base, fait en code.
+//  Les règles utilisent automatiquement les mêmes images.
+// =====================================================================
+var BOSS_IMAGES = {
+  butcher: "images/boucher-aveugle.webp", // Le Boucher aveugle — dessin « L'amour aveugle »
+  chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
+  spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
+  wasabi:  ""                 // Boule de wasabi (lancée par le Chef Sushi)
+};
+// Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
+var BOSS_EVERY = 10;
+
+// ---------- État du jeu ----------
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var hudScore = document.getElementById("hudScore");
+var hudLevel = document.getElementById("hudLevel");
+var hudLives = document.getElementById("hudLives");
+var hudGold = document.getElementById("hudGold");
+var hudDiamonds = document.getElementById("hudDiamonds");
+var pandaIndicator = document.getElementById("pandaIndicator");
+var pandaSecondsEl = document.getElementById("pandaSeconds");
+var bonusShieldIndicator = document.getElementById("bonusShieldIndicator");
+var bonusShieldSecondsEl = document.getElementById("bonusShieldSeconds");
+var superPandaIndicator = document.getElementById("superPandaIndicator");
+var superPandaSecondsEl = document.getElementById("superPandaSeconds");
+var statusPill = document.getElementById("statusPill");
+var overlayStart = document.getElementById("overlayStart");
+var overlayOver = document.getElementById("overlayOver");
+var finalScore = document.getElementById("finalScore");
+var gameHud = document.getElementById("gameHud");
+var stageWrap = document.getElementById("stageWrap");
+var gameControls = document.getElementById("gameControls");
+var howtoLine = document.getElementById("howtoLine") || { hidden: true };
+var introMaxLevel = document.getElementById("introMaxLevel");
+var btnStart = document.getElementById("btnStart");
+var btnAgain = document.getElementById("btnAgain");
+var btnMenu = document.getElementById("btnMenu");
+var btnPause = document.getElementById("btnPause");
+var btnRestart = document.getElementById("btnRestart");
+var btnSound = document.getElementById("btnSound");
+var btnReborn = document.getElementById("btnReborn");
+var rebornInfo = document.getElementById("rebornInfo");
+var totalsBox = document.getElementById("totalsBox");
+var totalsGrid = document.getElementById("totalsGrid");
+var overlayBonus = document.getElementById("overlayBonus");
+var bonusSub = document.getElementById("bonusSub");
+var bonusCards = document.getElementById("bonusCards");
+var bonusBar = document.getElementById("bonusRail");
+var bonusChips = document.getElementById("bonusSlots");
+var overlayBoard = document.getElementById("overlayBoard");
+var overlayRules = document.getElementById("overlayRules");
+var overlaySkills = document.getElementById("overlaySkills") || { hidden: true };
+var overlaySkill = document.getElementById("overlaySkill");
+var skillGridHome = document.getElementById("skillGridHome");
+var skillGridGame = document.getElementById("skillGridGame");
+var skillPointsHome = document.getElementById("skillPointsHome");
+var skillPointsGame = document.getElementById("skillPointsGame");
+var skillBar = document.getElementById("skillRail");
+var skillChips = document.getElementById("skillSlots");
+var btnBoard = document.getElementById("btnBoard");
+var btnRules = document.getElementById("btnRules");
+var btnSkills = document.getElementById("btnSkills");
+var btnSkillsBack = document.getElementById("btnSkillsBack");
+var btnBoardBack = document.getElementById("btnBoardBack");
+var btnRulesBack = document.getElementById("btnRulesBack");
+var btnRulesBackTop = document.getElementById("btnRulesBackTop");
+var boardList = document.getElementById("boardList");
+var boardEmpty = document.getElementById("boardEmpty");
+
+var W = 420, H = 540, DPR = 1;
+var S = 1; // facteur d'échelle par rapport à 420 de large
+var state = "idle"; // idle | playing | paused | over | bonus | skill
+var score = 0, caught = 0, lives = 3, maxLives = 3, level = 1, best = 0, bestLevel = 1;
+var goldCoins = 0, diamonds = 0;
+// Le cœur magique ne donne QUE des vies : +1 vie s'il en manque une, rien du
+// tout si les vies sont pleines — jamais de bouclier. Le seul bouclier du jeu
+// est le bouclier BONUS (cartes bonus, sans minuteur : 1/2/3 coups).
+var pandaShownSecond = -1;
+// Totaux cumulatifs de tous les objets ramassés depuis le début (toutes parties confondues)
+var totals = { heart:0, gold:0, broken:0, sushi:0, coin:0, diamond:0, magic:0, gift:0, scroll:0, spool:0, wasabi:0, boss:0 };
+var rebornsUsed = 0;
+var gameHistory = [], runEntry = null; // parties jouées, pour le classement
+var lang = "fr";
+var items = [], popups = [], bgHearts = [];
+var spawnTimer = 0, lastTime = 0;
+var pandaUntil = 0, hurtUntil = 0, shakeUntil = 0, slowUntil = 0;
+var soundOn = true, audioCtx = null;
+var keys = { left:false, right:false };
+var bear = { x: 210, targetX: 210 };
+var pointerActive = false, activePointerId = null;
+// Position du canvas à l'écran, mise en cache (lue au redimensionnement et
+// au défilement, plus à chaque image) : évite de forcer un recalcul de mise
+// en page à chaque image, et le tremblement de l'écran ne décale plus le doigt.
+var canvasLeft = 0, canvasWidth = 0;
+var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+// ---------- Sauvegarde sur l'appareil ----------
+// Or, diamants, totaux, records, classement, langue et son sont gardés
+// d'une visite à l'autre (localStorage). Skills et bonus, eux, repartent
+// toujours à zéro à chaque partie, comme prévu.
+var SAVE_KEY = "neverAgain.trappeCoeur.v1";
+function saveProgress(){
+  try {
+    var hist = gameHistory.slice().sort(function(a, b){ return b.score - a.score; }).slice(0, 10);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      gold: goldCoins, diamonds: diamonds, totals: totals, best: best, bestLevel: bestLevel,
+      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop
+    }));
+  } catch (e) { /* stockage indisponible : le jeu continue sans sauvegarde */ }
+}
+function loadSave(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return;
+    var num = function(v){ v = Number(v); return (isFinite(v) && v >= 0) ? Math.floor(v) : 0; };
+    goldCoins = num(d.gold); diamonds = num(d.diamonds);
+    best = num(d.best); bestLevel = Math.max(1, num(d.bestLevel));
+    if (d.totals) for (var k in totals) totals[k] = num(d.totals[k]);
+    if (Array.isArray(d.history)){
+      gameHistory = d.history.slice(0, 10).map(function(g){
+        return { score: num(g && g.score), hearts: num(g && g.hearts), level: Math.max(1, num(g && g.level)) };
+      });
+    }
+    if (typeof d.lang === "string" && T[d.lang]) lang = d.lang;
+    if (typeof d.sound === "boolean") soundOn = d.sound;
+    if (d.missions && d.missions.week === weekKey()){
+      var ms = freshMissionStats();
+      for (var mk in ms) ms[mk] = num(d.missions.stats && d.missions.stats[mk]);
+      var mc = {};
+      if (d.missions.claimed) for (var ck in d.missions.claimed) if (d.missions.claimed[ck]) mc[ck] = true;
+      missions = { week: d.missions.week, stats: ms, claimed: mc };
+    }
+    // Boutique : tenues achetées, tenue portée, coups de pouce en réserve
+    if (d.shop && typeof d.shop === "object"){
+      if (d.shop.owned) for (var ok in d.shop.owned) if (d.shop.owned[ok] === true) shop.owned[ok] = true;
+      if (d.shop.stock) for (var sk in d.shop.stock) shop.stock[sk] = num(d.shop.stock[sk]);
+      shop.wasabi = d.shop.wasabi === true;
+      if (typeof d.shop.equipped === "string" && shopSkinById(d.shop.equipped) && shopOwns(d.shop.equipped)) shop.equipped = d.shop.equipped;
+    }
+  } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
+}
+
+// ---------- Traductions (FR / EN / ES) ----------
+var T = {
+  fr: {
+    collection: "Collection Never Again · Le jeu",
+    titleHtml: 'Never Again : La Trappe-<span class="coeur">cœur</span>',
+    docTitle: "Never Again : La Trappe-cœur",
+    intro: "L'ourson cousu a besoin de cœurs pour recoudre le sien. Fais-le glisser, attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.",
+    lScore: "Score", lLevel: "Niveau", lLives: "Vies", lGold: "Or", lDiamonds: "Diamants",
+    shieldBadge: "Bouclier bonus actif — coups restants",
+    startTitle: "Prêt, l'ourson ?", startText: "Touche l'écran et glisse ton doigt : l'ourson suit aussitôt, pas besoin de tenir le clic. Lève le doigt et il s'arrête. Tous les 100 points, tu montes d'un niveau et ça tombe plus vite !",
+    play: "Commencer", playAgain: "Rejouer", menuBtn: "Menu principal",
+    overTitle: "Ouille, le cœur est fatigué…", overText: "L'ourson va se recoudre un petit peu et revenir. Belle partie !",
+    pause: "Pause", resume: "Reprendre", restart: "Recommencer", soundOn: "Son : oui", soundOff: "Son : non",
+    howto: "Sur cellulaire : touche l'écran et glisse ton doigt, l'ourson suit aussitôt ; lève le doigt et il s'arrête. Sur ordinateur : la souris ou les flèches ← → du clavier, et Espace ou P pour la pause.",
+    language: "Langue",
+    legendTitle: "Ce qui tombe du ciel",
+    legendSub: "Chaque objet vient d'un dessin de la collection. Les bons font des points, les mauvais font mal, le sushi transforme l'ourson en gros panda — et de rares trésors tombent aussi : de l'or, des diamants, un cœur magique et une boîte cadeau pleine de surprises.",
+    i1t: "Cœur rouge", i1p: "+10 points", i1d: "C'est celui-là qu'il faut attraper. Chaque cœur compte pour monter de niveau.",
+    i2t: "Cœur doré", i2p: "+30 points", i2d: "Rare et précieux ! Il tombe plus vite que les autres, alors ouvre l'œil (le gros, pas le bouton).",
+    i3t: "Cœur brisé", i3p: "−10 points", i3d: "Il ressemble à un vrai cœur, mais il casse ton score. Laisse-le tomber par terre — sauf si le bouclier bonus est actif ou si l'ourson est en super ourson : là, aucun dégât.",
+    i4t: "Sushi", i4p: "Gros panda 5 sec.", i4d: "Clin d'œil à « Trop de sushis ! » : l'ourson se transforme en gros panda, comme dans le dessin. Plus large pour attraper les cœurs, mais plus lourd à déplacer !",
+    i5t: "Couperet", i5p: "−1 vie", i5d: "Directement sorti de « L'amour aveugle ». Celui-là, on n'y touche pas, jamais.",
+    i6t: "Pièce d'or", i6p: "+10 or · rare", i6d: "Une petite pièce qui brille. Elle n'ajoute pas de points : elle remplit ton compteur d'or, affiché dans le bandeau.",
+    i7t: "Cœur en diamant", i7p: "+1 diamant · très rare", i7d: "Le trésor du jeu : il tombe rarement et scintille en bleu. Chaque diamant compte dans ton compteur, dans le bandeau.",
+    i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur rose qui soigne : il te redonne 1 vie, seulement s'il t'en manque une. Si tes vies sont déjà pleines, il ne donne rien du tout — jamais de bouclier. Le seul bouclier du jeu vient des cartes bonus.",
+    i9t: "Boîte cadeau", i9p: "Surprise ! · rare", i9d: "Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or, ou 1 vie (rien si tes vies sont déjà pleines — le cadeau ne donne jamais de bouclier). On ne sait jamais avant de l'ouvrir !",
+    parchT: "Parchemin", parchP: "+1 point de skill · très rare", parchD: "Un rouleau de parchemin très rare (environ 1 % des objets qui tombent). Attrape-le : tu gagnes 1 point de skill, le jeu se met en pause et l'arbre de skills s'ouvre pour placer ton point.",
+    i10t: "Le niveau monte", i10d: "Tous les 100 points, tu montes d'un niveau : les objets tombent un peu plus vite et les couperets tombent de plus en plus souvent. Ton record s'affiche à la fin.",
+    originHtml: "<strong>D'où viennent les obstacles ?</strong> De la collection elle-même : le couperet traînait près de l'ours dans <strong>« L'amour aveugle »</strong>, les sushis débordaient dans <strong>« Trop de sushis ! »</strong>, et les cœurs brisés… c'est toute l'histoire de <strong>Never Again</strong>.",
+    footerHtml: 'Un petit jeu de ZiiGi Arts <span class="sig">@ziigi.arts</span> — l\'ourson cousu te dit merci.',
+    totalsTitle: "Tout ce que tu as ramassé depuis le début",
+    totHeart: "Cœurs rouges", totGoldHeart: "Cœurs dorés", totBroken: "Cœurs brisés", totSushi: "Sushis",
+    totCoin: "Pièces d'or", totDiamond: "Cœurs en diamant", totMagic: "Cœurs magiques", totGift: "Boîtes cadeaux", totScroll: "Parchemins",
+    totSpool: "Bobines de fil", totBoss: "Boss vaincus",
+    popLife: "+1 vie !", popCoin: "+10 or", popDiamond: "+1 diamant !",
+    popSurpriseDiamond: "Surprise : +1 diamant !", popSurpriseGold: "Surprise : +20 or !",
+    popSurpriseLife: "Surprise : +1 vie !",
+    popShieldProtected: "Bouclier ! Protégé !", popShieldBroken: "Bouclier brisé !", popOuch: "Aïe !", popPanda: "Gros panda !", pillPanda: "Gros panda !",
+    popLevel: "Niveau {n} !", popScroll: "+1 point de skill !",
+    finalScore: "Score : {score} · {caught} cœurs attrapés · Or : {gold} · Diamants : {diamonds} · Record : {best} · Combo max : {combo}",
+    rebornBtnGold: "Revenir à la vie — 100 or", rebornBtnDiamond: "Revenir à la vie — 5 diamants",
+    rebornReady: "Tu repars au niveau {level}, avec toutes tes vies.",
+    rebornPayDiamond: "Pas assez d'or, mais tu peux payer avec tes diamants ! Tu repars au niveau {level}, avec toutes tes vies.",
+    rebornNoDiamond: "Pas assez de diamants : il en faut 5, tu en as {x}.",
+    rebornNoEither: "Pas assez pour revenir : il faut 100 or (tu en as {g}) ou 5 diamants (tu en as {d}). Ton or et tes diamants se gardent d'une partie à l'autre !",
+    rebornDone: "Plus de retour possible pour cette partie — c'était ton dernier reborn !",
+    bonusTitle: "Bonus ! Choisis une carte",
+    bonusBarLabel: "Bonus actifs",
+    bonusSub: "Niveau {n} atteint ! Le jeu est en pause — choisis 1 seul bonus parmi ces 3 cartes.",
+    bonusLvl: "Niveau {n}", bonusNext: "Passera au niveau {n}", bonusNew: "Nouveau bonus !",
+    bonusChosen: "{name} — niveau {n} !",
+    bSlowName: "Temps ralenti", bSlowDesc: "Les objets qui tombent sont ralentis pendant {d} secondes. Respire !",
+    pillSlow: "Temps ralenti !",
+    bPointsName: "Bonus X2", bPointsDesc: "Les points des cœurs sont doublés (x2), pendant {d} secondes seulement.",
+    bShieldName: "Bouclier", bShieldDesc1: "Un bouclier sans minuteur : il se brise au premier objet négatif qui le touche (couperet, cœur brisé ou wasabi).", bShieldDesc: "Un bouclier sans minuteur : il absorbe {d} objets négatifs (couperet, cœur brisé ou wasabi), puis il se brise.",
+    bPandaName: "Super ourson", bPandaDesc: "L'ourson devient gros et invincible : aucun dégât pendant {d} secondes.",
+    pillSuperPanda: "Super ourson !", popInvincible: "Invincible !", popFullLives: "Vies déjà pleines !",
+    rbShield: "Le seul bonus sans minuteur : il protège l'ourson du couperet, du cœur brisé et du wasabi, et se brise au premier objet négatif qui le touche. Au niveau 2 il tient 2 coups, au niveau 3 il en tient 3. Son icône s'affiche en haut de la fenêtre de jeu, avec ses coups restants. Le cœur magique ne donne jamais de bouclier.",
+    rbPanda: "L'ourson devient gros et invincible : aucun dégât pendant 5, 10 puis 15 secondes. Son icône s'affiche en haut de la fenêtre de jeu, avec les secondes restantes.",
+    i11t: "Cartes bonus", i11p: "Tous les 5 niveaux", i11d: "Le jeu se met en pause et te propose 3 cartes tirées au hasard parmi les 4 bonus : tu en choisis 1 seule. Les bonus sont ÉPHÉMÈRES : 5 secondes au niveau 1, 10 au niveau 2, 15 au niveau 3 — sauf le bouclier, qui n'a pas de minuteur et se brise au premier objet négatif. Les secondes restantes du temps ralenti et du bonus X2 s'affichent sous leur icône, à droite de la fenêtre de jeu ; le bouclier (avec ses coups restants) et le super ourson (avec son minuteur) s'affichent en haut de la fenêtre de jeu.",
+    i12t: "L'ourson montre comment il va", i12d: "Son visage change avec ses vies : sourire en pleine forme, air triste et petit pansement quand il est blessé, coutures qui se défont et larme à 1 vie — et à 0 vie, il s'allonge sur le côté, les yeux en X, le temps de se recoudre.",
+    boardBtn: "Classement", rulesBtn: "Règles", backBtn: "Retour",
+    boardTitle: "Classement",
+    boardSub: "Tes 10 meilleures parties, gardées sur cet appareil.",
+    boardEmpty: "Aucune partie jouée pour l'instant — lance ta première partie et reviens voir ton classement !",
+    boardMeta: "{hearts} cœurs · niveau {level}",
+    rulesTitle: "Règles du jeu",
+    rHowTitle: "Comment jouer",
+    rHowText: "Touche l'écran et glisse ton doigt : l'ourson suit aussitôt et glisse avec lui, sans avoir à tenir le clic ; dès que tu lèves le doigt, il s'arrête et reste en place. Sur ordinateur, il suit la souris, et les flèches ← → du clavier marchent aussi (Espace ou P pour la pause). Attrape les cœurs qui tombent pour marquer des points, et esquive tout ce qui peut lui faire mal. Les objets que tu laisses tomber par terre ne te coûtent rien.",
+    rLivesTitle: "Vies et niveaux",
+    rLivesText: "Tu commences avec 3 vies. Seul le couperet te fait perdre une vie. Le visage de l'ourson montre comment il va : sourire en pleine forme, pansement quand il est blessé, larme et coutures qui se défont à 1 vie.",
+    rMoneyTitle: "Or et diamants",
+    rGoldText: "Chaque pièce vaut +10 or. L'or ne donne pas de points : il sert à payer le premier reborn, et il se garde d'une partie à l'autre.",
+    rDiamondText: "Le cœur en diamant est très rare : +1 diamant. Les diamants paient un reborn quand l'or ne suffit pas, et le deuxième reborn. Eux aussi se gardent d'une partie à l'autre.",
+    rRebornTitle: "Reborn : revenir à la vie",
+    rRebornText: "Partie terminée ? Tu peux revenir à la vie sans tout recommencer : tu repars au même niveau, avec toutes tes vies et tes bonus. Premier reborn : 100 or, ou 5 diamants si l'or ne suffit pas. Deuxième reborn : 5 diamants. Deux reborns maximum par partie.",
+    rbPoints: "Les points des cœurs sont doublés (x2) pendant 5, 10 puis 15 secondes selon le niveau.",
+    rbSlow: "Les objets qui tombent sont ralentis pendant 5, 10 puis 15 secondes selon le niveau.",
+    skillsBtn: "Skills", skillsTitle: "Arbre de skills",
+    skillsSub: "Les skills sont permanents pendant la partie : attrape un parchemin qui tombe (très rare !) pour gagner 1 point et le placer ici. Effet actif jusqu'à la fin de la partie. Rien n'est gardé d'une partie à l'autre — tout repart à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant).",
+    skillPickSub: "Le jeu est en pause : mets ton point dans 1 skill. Son effet reste actif jusqu'à la fin de la partie.",
+    skillPointsLabel: "{n} point(s) de skill disponible(s)",
+    skillPointsNone: "Aucun point pour l'instant — tu gagnes 1 point quand l'ourson attrape un parchemin pendant une partie.",
+    skillBarLabel: "Skills actifs",
+    skillLvl: "Nv {n}",
+    skillMaxed: "MAX",
+    skillLocked: "Verrouillé",
+    skillReqOne: "Verrouillé — 1 point dans {name} pour débloquer",
+    skillReqEither: "Verrouillé — 1 point dans {a} ou {b} pour débloquer",
+    skillChosen: "{name} — niveau {n} !",
+    sSolidName: "Robustesse", sSolidDesc: "+1 vie par point, et +1 vie maximum aussi. Tes vies max passent à {max}.",
+    sSpeedName: "Vitesse de mouvement", sSpeedDesc: "L'ourson se déplace plus vite : +1 de vitesse par point, jusqu'à la fin de la partie.",
+    sMagnetName: "Aimant", sMagnetDesc: "Les cœurs sont attirés vers l'ourson, de plus loin : +1 d'aimant par point, jusqu'à la fin de la partie.",
+    sChanceName: "Chance", sChanceDesc: "+1 de chance par point (+2 % de cœurs dorés et de diamants), jusqu'à la fin de la partie.",
+    rSkillsTitle: "Skills : permanents pendant la partie",
+    rSkillsText: "Quelle est la différence ? Les BONUS sont éphémères : choisis tous les 5 niveaux, leur effet s'éteint après quelques secondes, ou au premier coup pour le bouclier (les secondes restantes s'affichent sous leur icône, à droite ; les icônes des skills, elles, sont à gauche). Les SKILLS sont permanents pendant la partie : ils s'obtiennent grâce au PARCHEMIN, un objet très rare qui tombe parfois (environ 1 % des objets) — quand l'ourson l'attrape, tu gagnes 1 point, le jeu se met en pause et tu places ton point dans le skill de ton choix ; son effet reste actif jusqu'à la fin de la partie. Mais skills comme bonus repartent à zéro à chaque nouvelle partie : rien n'est sauvegardé d'une partie à l'autre. L'arbre se débloque dans l'ordre : Robustesse est disponible dès le début ; Vitesse de mouvement et Aimant se débloquent avec 1 point dans Robustesse ; Chance se débloque avec 1 point dans Vitesse ou dans Aimant. Les nœuds verrouillés portent un cadenas et ne peuvent pas recevoir de point, et les branches deviennent dorées quand le palier suivant est débloqué.",
+    rsSolid: "+1 vie par point, et tes vies maximum montent aussi de 1 (max 4 levels).",
+    rsSpeed: "L'ourson se déplace plus vite : +1 de vitesse par point (max 4 levels).",
+    rsMagnet: "Attire les cœurs de plus loin : +1 d'aimant par point (max 4 levels).",
+    rsChance: "+1 de chance par point : les cœurs dorés et les cœurs en diamant tombent plus souvent (max 4 levels).",
+    skLegendT: "Arbre de skills", skLegendP: "Parchemin rare", skLegendD: "Quand l'ourson attrape un parchemin (environ 1 % des objets qui tombent), tu mets 1 point dans un skill : son effet reste actif jusqu'à la fin de la partie. Contrairement aux bonus, qui s'éteignent après quelques secondes. Skills et bonus repartent à zéro à chaque nouvelle partie.",
+    comboT: "Combo", comboP: "jusqu'à ×3", comboD: "Attrape des cœurs d'affilée pour faire monter ton combo : tous les 10 cœurs, les points montent (×1,5, ×2, ×2,5 puis ×3 maximum). Il se cumule avec le bonus X2. Un cœur raté, un cœur brisé ou un couperet qui te touche remet le combo à zéro — sauf si le bouclier ou le super ourson te protège.",
+    popCombo: "Combo ×{m} !", popComboLost: "Combo perdu",
+    rOriginTitle: "L'histoire derrière le jeu",
+    missionsBtn: "Missions", missionsTitle: "Missions de la semaine",
+    missionsSub: "Nouvelles missions chaque lundi. Tes progrès se cumulent sur toutes tes parties de la semaine.",
+    missionsReset: "Nouvelles missions dans {d} jour(s)", mClaim: "Récupérer", mClaimed: "Récupéré ✓", popMission: "Mission accomplie !",
+    tierEasy: "Facile", tierMid: "Moyenne", tierHard: "Difficile",
+    mGames: "Jouer {n} parties", mHearts: "Attraper {n} cœurs", mCoins: "Ramasser {n} pièces d'or",
+    mLevel: "Atteindre le niveau {n}", mCombo: "Faire un combo de {n}", mGifts: "Ouvrir {n} boîtes cadeaux",
+    mCleavers: "Laisser tomber {n} couperets au sol", mComboMax: "Atteindre le combo ×3 ({n} cœurs d'affilée)", mLevelNR: "Atteindre le niveau {n} sans reborn",
+    lHeartsTotal: "Cœurs total",
+    lHeartsGame: "Cœurs partie",
+    lMaxLevel: "Niveau max",
+    livesOne: "vie", livesMany: "vies",
+    bossButcher: "Le Boucher aveugle", bossChef: "Le Chef Sushi",
+    popBossIn: "Boss : {name} !", popSpool: "Recousu !", popBossDown: "{name} vaincu !", popBossReward: "+100 points · +3 diamants !",
+    popWasabi: "Wasabi ! Ça pique !", pillWasabi: "Wasabi ! Ralenti",
+    rBossTitle: "Boss : tous les 10 niveaux",
+    rBossText: "Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Sa barre de vie s'affiche en haut. Pour le battre, attrape les bobines de fil qu'il laisse tomber : chaque bobine recoud ton cœur et lui enlève 1 point de vie. Victoire : +100 points, +3 diamants et un parchemin qui tombe. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.",
+    bButcherP: "Niveaux 10, 30, 50…", bButcherD: "Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre au sol montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance à la fois.",
+    bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. Plus il est blessé, plus il en lance.",
+    spoolT: "Bobine de fil", spoolP: "−1 vie au boss", spoolD: "Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et enlever 1 point de vie au boss.",
+    wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! L'ourson avance 2 fois moins vite pendant 3 secondes, et ton combo retombe à zéro. Le bouclier bonus et le super ourson protègent. Elle rebondit sur les bords, et une fois le Chef vaincu, il en tombe parfois pendant le reste de la partie."
+  },
+  en: {
+    collection: "Never Again Collection · The game",
+    titleHtml: 'Never Again: Heart <span class="coeur">Trap</span>',
+    docTitle: "Never Again: Heart Trap",
+    intro: "The stitched bear needs hearts to mend his own. Slide him around, catch the falling hearts… and dodge everything that can hurt him.",
+    lScore: "Score", lLevel: "Level", lLives: "Lives", lGold: "Gold", lDiamonds: "Diamonds",
+    shieldBadge: "Bonus shield active — hits left",
+    startTitle: "Ready, little bear?", startText: "Touch the screen and slide your finger: the bear follows right away, no need to hold a click. Lift your finger and he stops. Every 100 points, you level up and everything falls faster!",
+    play: "Start", playAgain: "Play again", menuBtn: "Main menu",
+    overTitle: "Ouch, that heart is tired…", overText: "The bear will stitch himself up a little and come back. Great game!",
+    pause: "Pause", resume: "Resume", restart: "Restart", soundOn: "Sound: on", soundOff: "Sound: off",
+    howto: "On mobile: touch the screen and slide your finger, the bear follows right away; lift your finger and he stops. On a computer: use the mouse or the ← → arrow keys, and Space or P to pause.",
+    language: "Language",
+    legendTitle: "What falls from the sky",
+    legendSub: "Every object comes from a drawing in the collection. Good ones score points, bad ones hurt, sushi turns the bear into a big panda — and rare treasures fall too: gold, diamonds, a magic heart and a surprise gift box.",
+    i1t: "Red heart", i1p: "+10 points", i1d: "This is the one to catch — it builds your score toward the next level.",
+    i2t: "Golden heart", i2p: "+30 points", i2d: "Rare and precious! It falls faster than the others, so keep your eyes open (the big one, not the button).",
+    i3t: "Broken heart", i3p: "−10 points", i3d: "It looks like a real heart, but it breaks your score. Let it fall to the ground — unless the bonus shield is active or the bear is in super bear mode: then, no damage.",
+    i4t: "Sushi", i4p: "Big panda 5 sec.", i4d: "A nod to “Too Much Sushi!”: the bear turns into a big panda, just like in the drawing. Wider to catch hearts, but heavier to move!",
+    i5t: "Cleaver", i5p: "−1 life", i5d: "Straight out of “Blind Love”. This one, we never, ever touch.",
+    i6t: "Gold coin", i6p: "+10 gold · rare", i6d: "A small shiny coin. It adds no points: it fills your gold counter, shown in the top bar.",
+    i7t: "Diamond heart", i7p: "+1 diamond · very rare", i7d: "The game's treasure: it rarely falls and sparkles blue. Every diamond counts in your counter, in the top bar.",
+    i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing pink heart: it gives you 1 life back, only if you're missing one. If your lives are already full, it gives nothing at all — never a shield. The game's only shield comes from the bonus cards.",
+    i9t: "Gift box", i9p: "Surprise! · rare", i9d: "What's inside? At random: 1 diamond, +20 gold, or 1 life (nothing if your lives are already full — the gift never gives a shield). You never know before you open it!",
+    parchT: "Scroll", parchP: "+1 skill point · very rare", parchD: "A very rare parchment scroll (about 1% of falling objects). Catch it: you earn 1 skill point, the game pauses and the skill tree opens so you can place your point.",
+    i10t: "Level up", i10d: "Every 100 points, you level up: objects fall a little faster and cleavers fall more and more often. Your best score shows at the end.",
+    originHtml: "<strong>Where do the obstacles come from?</strong> From the collection itself: the cleaver was lying near the bear in <strong>“Blind Love”</strong>, the sushi overflowed in <strong>“Too Much Sushi!”</strong>, and broken hearts… that's the whole story of <strong>Never Again</strong>.",
+    footerHtml: 'A little game by ZiiGi Arts <span class="sig">@ziigi.arts</span> — the stitched bear says thank you.',
+    totalsTitle: "Everything you've collected since the beginning",
+    totHeart: "Red hearts", totGoldHeart: "Golden hearts", totBroken: "Broken hearts", totSushi: "Sushi",
+    totCoin: "Gold coins", totDiamond: "Diamond hearts", totMagic: "Magic hearts", totGift: "Gift boxes", totScroll: "Scrolls",
+    totSpool: "Thread spools", totBoss: "Bosses beaten",
+    popLife: "+1 life!", popCoin: "+10 gold", popDiamond: "+1 diamond!",
+    popSurpriseDiamond: "Surprise: +1 diamond!", popSurpriseGold: "Surprise: +20 gold!",
+    popSurpriseLife: "Surprise: +1 life!",
+    popShieldProtected: "Shield! Protected!", popShieldBroken: "Shield broken!", popOuch: "Ouch!", popPanda: "Big panda!", pillPanda: "Big panda!",
+    popLevel: "Level {n}!", popScroll: "+1 skill point!",
+    finalScore: "Score: {score} · {caught} hearts caught · Gold: {gold} · Diamonds: {diamonds} · Best: {best} · Best combo: {combo}",
+    rebornBtnGold: "Come back to life — 100 gold", rebornBtnDiamond: "Come back to life — 5 diamonds",
+    rebornReady: "You restart at level {level}, with all your lives.",
+    rebornPayDiamond: "Not enough gold, but you can pay with your diamonds! You restart at level {level}, with all your lives.",
+    rebornNoDiamond: "Not enough diamonds: you need 5, you have {x}.",
+    rebornNoEither: "Not enough to come back: you need 100 gold (you have {g}) or 5 diamonds (you have {d}). Your gold and diamonds carry over from game to game!",
+    rebornDone: "No reborns left for this game — that was your last one!",
+    bonusTitle: "Bonus! Pick a card",
+    bonusBarLabel: "Active bonuses",
+    bonusSub: "Level {n} reached! The game is paused — pick just 1 bonus from these 3 cards.",
+    bonusLvl: "Level {n}", bonusNext: "Will reach level {n}", bonusNew: "New bonus!",
+    bonusChosen: "{name} — level {n}!",
+    bSlowName: "Slow time", bSlowDesc: "Falling objects slow down for {d} seconds. Breathe!",
+    pillSlow: "Slow time!",
+    bPointsName: "X2 Bonus", bPointsDesc: "Heart points are doubled (x2), for {d} seconds only.",
+    bShieldName: "Shield", bShieldDesc1: "A shield with no timer: it breaks on the first harmful object that touches it (cleaver, broken heart or wasabi).", bShieldDesc: "A shield with no timer: it absorbs {d} harmful objects (cleaver, broken heart or wasabi), then it breaks.",
+    bPandaName: "Super bear", bPandaDesc: "The bear turns big and invincible: no damage for {d} seconds.",
+    pillSuperPanda: "Super bear!", popInvincible: "Invincible!", popFullLives: "Lives already full!",
+    rbShield: "The only bonus with no timer: it protects the bear from the cleaver, the broken heart and wasabi, and breaks on the first harmful object that touches it. At level 2 it takes 2 hits, at level 3 it takes 3. Its icon shows at the top of the game window, with the hits left. The magic heart never gives a shield.",
+    rbPanda: "The bear turns big and invincible: no damage for 5, 10, then 15 seconds. Its icon shows at the top of the game window, with the seconds left.",
+    i11t: "Bonus cards", i11p: "Every 5 levels", i11d: "The game pauses and offers you 3 cards drawn at random from the 4 bonuses: you pick just 1. Bonuses are TEMPORARY: 5 seconds at level 1, 10 at level 2, 15 at level 3 — except the shield, which has no timer and breaks on the first harmful object. The seconds left for slow time and the X2 bonus show under their icon, on the right of the game window; the shield (with its hits left) and super bear (with its countdown) show at the top of the game window.",
+    i12t: "The bear shows how he feels", i12d: "His face changes with his lives: a smile at full health, a sad look and a little bandage when he's hurt, stitches coming undone and a tear at 1 life — and at 0 lives, he lies on his side, eyes in X's, while he stitches himself back up.",
+    boardBtn: "Leaderboard", rulesBtn: "Rules", backBtn: "Back",
+    boardTitle: "Leaderboard",
+    boardSub: "Your 10 best games, saved on this device.",
+    boardEmpty: "No games played yet — play your first game and come back to see your ranking!",
+    boardMeta: "{hearts} hearts · level {level}",
+    rulesTitle: "Game rules",
+    rHowTitle: "How to play",
+    rHowText: "Touch the screen and slide your finger: the bear follows right away and glides along, no click to hold; as soon as you lift your finger, he stops and stays put. On a computer, he follows the mouse, and the ← → arrow keys work too (Space or P to pause). Catch the falling hearts to score points, and dodge everything that can hurt him. Objects you let fall to the ground cost you nothing.",
+    rLivesTitle: "Lives and levels",
+    rLivesText: "You start with 3 lives. Only the cleaver costs you a life. The bear's face shows how he feels: a smile at full health, a bandage when he's hurt, a tear and loose stitches at 1 life.",
+    rMoneyTitle: "Gold and diamonds",
+    rGoldText: "Each coin is worth +10 gold. Gold gives no points: it pays for the first reborn, and it carries over from game to game.",
+    rDiamondText: "The diamond heart is very rare: +1 diamond. Diamonds pay for a reborn when gold isn't enough, and for the second reborn. They carry over from game to game too.",
+    rRebornTitle: "Reborn: back to life",
+    rRebornText: "Game over? You can come back to life without starting over: you resume at the same level, with all your lives and your bonuses. First reborn: 100 gold, or 5 diamonds if you're short on gold. Second reborn: 5 diamonds. Two reborns max per game.",
+    rbPoints: "Heart points are doubled (x2) for 5, 10, then 15 seconds depending on the level.",
+    rbSlow: "Falling objects slow down for 5, 10, then 15 seconds depending on the level.",
+    skillsBtn: "Skills", skillsTitle: "Skill tree",
+    skillsSub: "Skills last for the whole game: catch a falling scroll (very rare!) to earn 1 point and place it here. The effect stays active until the game ends. Nothing is kept from one game to the next — everything starts over at zero each new game. The tree unlocks in order: Toughness first, then Move speed and Magnet (1 point in Toughness), then Luck (1 point in Move speed or Magnet).",
+    skillPickSub: "The game is paused: put your point into 1 skill. Its effect stays active until the end of the game.",
+    skillPointsLabel: "{n} skill point(s) available",
+    skillPointsNone: "No points yet — you earn 1 point when the bear catches a scroll during a game.",
+    skillBarLabel: "Active skills",
+    skillLvl: "Lv {n}",
+    skillMaxed: "MAX",
+    skillLocked: "Locked",
+    skillReqOne: "Locked — 1 point in {name} to unlock",
+    skillReqEither: "Locked — 1 point in {a} or {b} to unlock",
+    skillChosen: "{name} — level {n}!",
+    sSolidName: "Toughness", sSolidDesc: "+1 life per point, and +1 maximum life too. Your max lives go up to {max}.",
+    sSpeedName: "Move speed", sSpeedDesc: "The bear moves faster: +1 speed per point, until the end of the game.",
+    sMagnetName: "Magnet", sMagnetDesc: "Hearts are pulled toward the bear from farther away: +1 magnet per point, until the end of the game.",
+    sChanceName: "Luck", sChanceDesc: "+1 luck per point (+2% golden hearts and diamond hearts), until the end of the game.",
+    rSkillsTitle: "Skills: last for the whole game",
+    rSkillsText: "What's the difference? BONUSES are temporary: picked every 5 levels, their effect fades after a few seconds, or at the first hit for the shield (the seconds left show under their icon, on the right; skill icons are on the left). SKILLS last for the whole game: they come from the SCROLL, a very rare falling object (about 1% of objects) — when the bear catches one, you earn 1 point, the game pauses and you place your point in the skill of your choice; its effect stays active until the game ends. But skills and bonuses alike start over at zero each new game: nothing is saved from one game to the next. The tree unlocks in order: Toughness is available from the start; Move speed and Magnet unlock with 1 point in Toughness; Luck unlocks with 1 point in Move speed or Magnet. Locked nodes show a padlock and cannot receive a point, and branches turn gold when the next tier is unlocked.",
+    rsSolid: "+1 life per point, and your maximum lives go up by 1 too (max 4 levels).",
+    rsSpeed: "The bear moves faster: +1 speed per point (max 4 levels).",
+    rsMagnet: "Pulls hearts from farther away: +1 magnet per point (max 4 levels).",
+    rsChance: "+1 luck per point: golden hearts and diamond hearts fall more often (max 4 levels).",
+    skLegendT: "Skill tree", skLegendP: "Rare scroll", skLegendD: "When the bear catches a scroll (about 1% of falling objects), you put 1 point into a skill: its effect stays active until the end of the game. Unlike bonuses, which fade after a few seconds. Skills and bonuses start over at zero each new game.",
+    comboT: "Combo", comboP: "up to ×3", comboD: "Catch hearts in a row to build your combo: every 10 hearts, points go up (×1.5, ×2, ×2.5, then ×3 max). It stacks with the X2 bonus. A missed heart, a broken heart or a cleaver hit resets the combo — unless the shield or super bear protects you.",
+    popCombo: "Combo ×{m}!", popComboLost: "Combo lost",
+    rOriginTitle: "The story behind the game",
+    missionsBtn: "Missions", missionsTitle: "Weekly missions",
+    missionsSub: "New missions every Monday. Your progress adds up across all your games of the week.",
+    missionsReset: "New missions in {d} day(s)", mClaim: "Claim", mClaimed: "Claimed ✓", popMission: "Mission complete!",
+    tierEasy: "Easy", tierMid: "Medium", tierHard: "Hard",
+    mGames: "Play {n} games", mHearts: "Catch {n} hearts", mCoins: "Collect {n} gold coins",
+    mLevel: "Reach level {n}", mCombo: "Get a {n} combo", mGifts: "Open {n} gift boxes",
+    mCleavers: "Let {n} cleavers hit the ground", mComboMax: "Reach the ×3 combo ({n} hearts in a row)", mLevelNR: "Reach level {n} without a reborn",
+    lHeartsTotal: "Total hearts",
+    lHeartsGame: "Game hearts",
+    lMaxLevel: "Best level",
+    livesOne: "life", livesMany: "lives",
+    bossButcher: "The Blind Butcher", bossChef: "The Sushi Chef",
+    popBossIn: "Boss: {name}!", popSpool: "Stitched!", popBossDown: "{name} defeated!", popBossReward: "+100 points · +3 diamonds!",
+    popWasabi: "Wasabi! It burns!", pillWasabi: "Wasabi! Slowed",
+    rBossTitle: "Bosses: every 10 levels",
+    rBossText: "At levels 10, 20, 30… a boss appears at the top of the screen and normal objects stop falling. Its health bar shows at the top. To beat it, catch the thread spools it drops: each spool stitches your heart and takes 1 health point off the boss. Victory: +100 points, +3 diamonds and a falling scroll. The Blind Butcher and the Sushi Chef take turns, a little tougher each time they come back.",
+    bButcherP: "Levels 10, 30, 50…", bButcherD: "Straight out of “Blind Love”. He can't see a thing, so he throws his cleavers almost at random. A red line and a shadow on the ground show where each one will land: get out of the way! The more hurt he is, the more he throws at once.",
+    bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. The more hurt he is, the more he throws.",
+    spoolT: "Thread spool", spoolP: "−1 boss health", spoolD: "It only falls during a boss. Catch it to stitch your heart… and take 1 health point off the boss.",
+    wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! The bear moves half as fast for 3 seconds, and your combo drops to zero. The bonus shield and super bear protect you. It bounces off the edges, and once the Chef is beaten, one sometimes falls for the rest of the game."
+  },
+  es: {
+    collection: "Colección Never Again · El juego",
+    titleHtml: 'Never Again: La Trampa de <span class="coeur">Corazones</span>',
+    docTitle: "Never Again: La Trampa de Corazones",
+    intro: "El osito cosido necesita corazones para remendar el suyo. Deslízalo, atrapa los corazones que caen… y esquiva todo lo que pueda hacerle daño.",
+    lScore: "Puntos", lLevel: "Nivel", lLives: "Vidas", lGold: "Oro", lDiamonds: "Diamantes",
+    shieldBadge: "Escudo bonus activo — golpes restantes",
+    startTitle: "¿Listo, osito?", startText: "Toca la pantalla y desliza tu dedo: el osito te sigue enseguida, sin tener que mantener el clic. Levanta el dedo y se detiene. ¡Cada 100 puntos subes de nivel y todo cae más rápido!",
+    play: "Empezar", playAgain: "Jugar otra vez", menuBtn: "Menú principal",
+    overTitle: "Ay, ese corazón está cansado…", overText: "El osito se coserá un poquito y volverá. ¡Buena partida!",
+    pause: "Pausa", resume: "Continuar", restart: "Reiniciar", soundOn: "Sonido: sí", soundOff: "Sonido: no",
+    howto: "En el celular: toca la pantalla y desliza tu dedo, el osito te sigue enseguida; levanta el dedo y se detiene. En la computadora: el ratón o las flechas ← → del teclado, y Espacio o P para pausar.",
+    language: "Idioma",
+    legendTitle: "Lo que cae del cielo",
+    legendSub: "Cada objeto viene de un dibujo de la colección. Los buenos dan puntos, los malos hacen daño, el sushi convierte al osito en un panda gigante — y también caen tesoros raros: oro, diamantes, un corazón mágico y una caja de regalo sorpresa.",
+    i1t: "Corazón rojo", i1p: "+10 puntos", i1d: "Este es el que hay que atrapar: suma a tu puntaje para subir de nivel.",
+    i2t: "Corazón dorado", i2p: "+30 puntos", i2d: "¡Raro y precioso! Cae más rápido que los demás, así que abre bien el ojo (el grande, no el botón).",
+    i3t: "Corazón roto", i3p: "−10 puntos", i3d: "Parece un corazón de verdad, pero rompe tu puntaje. Déjalo caer al suelo — a menos que el escudo bonus esté activo o el osito esté en modo súper osito: entonces, ningún daño.",
+    i4t: "Sushi", i4p: "Panda gigante 5 seg.", i4d: "Un guiño a «¡Demasiado sushi!»: el osito se convierte en un panda gigante, como en el dibujo. ¡Más ancho para atrapar corazones, pero más pesado de mover!",
+    i5t: "Cuchillo", i5p: "−1 vida", i5d: "Directo de «Amor ciego». Ese no se toca, nunca.",
+    i6t: "Moneda de oro", i6p: "+10 oro · raro", i6d: "Una monedita que brilla. No suma puntos: llena tu contador de oro, mostrado en la barra superior.",
+    i7t: "Corazón de diamante", i7p: "+1 diamante · muy raro", i7d: "El tesoro del juego: cae pocas veces y brilla en azul. Cada diamante cuenta en tu contador, en la barra superior.",
+    i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón rosa que cura: te devuelve 1 vida, solo si te falta una. Si tus vidas ya están llenas, no da nada — nunca un escudo. El único escudo del juego viene de las cartas bonus.",
+    i9t: "Caja de regalo", i9p: "¡Sorpresa! · raro", i9d: "¿Qué hay dentro? Al azar: 1 diamante, +20 oro, o 1 vida (nada si tus vidas ya están llenas — el regalo nunca da un escudo). ¡Nunca se sabe antes de abrirla!",
+    parchT: "Pergamino", parchP: "+1 punto de skill · muy raro", parchD: "Un pergamino muy raro (aproximadamente el 1 % de los objetos que caen). Atrápalo: ganas 1 punto de skill, el juego se pausa y el árbol de skills se abre para colocar tu punto.",
+    i10t: "Subida de nivel", i10d: "Cada 100 puntos subes de nivel: los objetos caen un poco más rápido y los cuchillos caen cada vez más seguido. Tu récord se muestra al final.",
+    originHtml: "<strong>¿De dónde vienen los obstáculos?</strong> De la propia colección: el cuchillo estaba junto al oso en <strong>«Amor ciego»</strong>, el sushi rebosaba en <strong>«¡Demasiado sushi!»</strong>, y los corazones rotos… esa es toda la historia de <strong>Never Again</strong>.",
+    footerHtml: 'Un jueguito de ZiiGi Arts <span class="sig">@ziigi.arts</span> — el osito cosido te dice gracias.',
+    totalsTitle: "Todo lo que has recogido desde el principio",
+    totHeart: "Corazones rojos", totGoldHeart: "Corazones dorados", totBroken: "Corazones rotos", totSushi: "Sushi",
+    totCoin: "Monedas de oro", totDiamond: "Corazones de diamante", totMagic: "Corazones mágicos", totGift: "Cajas de regalo", totScroll: "Pergaminos",
+    totSpool: "Carretes de hilo", totBoss: "Jefes vencidos",
+    popLife: "¡+1 vida!", popCoin: "+10 oro", popDiamond: "¡+1 diamante!",
+    popSurpriseDiamond: "¡Sorpresa: +1 diamante!", popSurpriseGold: "¡Sorpresa: +20 oro!",
+    popSurpriseLife: "¡Sorpresa: +1 vida!",
+    popShieldProtected: "¡Escudo! ¡Protegido!", popShieldBroken: "¡Escudo roto!", popOuch: "¡Ay!", popPanda: "¡Panda gigante!", pillPanda: "¡Panda gigante!",
+    popLevel: "¡Nivel {n}!", popScroll: "¡+1 punto de skill!",
+    finalScore: "Puntos: {score} · {caught} corazones atrapados · Oro: {gold} · Diamantes: {diamonds} · Récord: {best} · Combo máx.: {combo}",
+    rebornBtnGold: "Volver a la vida — 100 oro", rebornBtnDiamond: "Volver a la vida — 5 diamantes",
+    rebornReady: "Vuelves al nivel {level}, con todas tus vidas.",
+    rebornPayDiamond: "No tienes suficiente oro, ¡pero puedes pagar con tus diamantes! Vuelves al nivel {level}, con todas tus vidas.",
+    rebornNoDiamond: "No tienes suficientes diamantes: necesitas 5, tienes {x}.",
+    rebornNoEither: "No tienes suficiente para volver: necesitas 100 oro (tienes {g}) o 5 diamantes (tienes {d}). ¡Tu oro y tus diamantes se guardan de una partida a otra!",
+    rebornDone: "Ya no quedan retornos para esta partida — ¡era el último!",
+    bonusTitle: "¡Bonus! Elige una carta",
+    bonusBarLabel: "Bonus activos",
+    bonusSub: "¡Nivel {n} alcanzado! El juego está en pausa — elige solo 1 bonus entre estas 3 cartas.",
+    bonusLvl: "Nivel {n}", bonusNext: "Pasará al nivel {n}", bonusNew: "¡Bonus nuevo!",
+    bonusChosen: "¡{name} — nivel {n}!",
+    bSlowName: "Tiempo lento", bSlowDesc: "Los objetos que caen se ralentizan durante {d} segundos. ¡Respira!",
+    pillSlow: "¡Tiempo lento!",
+    bPointsName: "Bonus X2", bPointsDesc: "Los puntos de los corazones se duplican (x2), durante {d} segundos solamente.",
+    bShieldName: "Escudo", bShieldDesc1: "Un escudo sin temporizador: se rompe con el primer objeto dañino que lo toca (cuchillo, corazón roto o wasabi).", bShieldDesc: "Un escudo sin temporizador: absorbe {d} objetos dañinos (cuchillo, corazón roto o wasabi) y luego se rompe.",
+    bPandaName: "Súper osito", bPandaDesc: "El osito se vuelve grande e invencible: ningún daño durante {d} segundos.",
+    pillSuperPanda: "¡Súper osito!", popInvincible: "¡Invencible!", popFullLives: "¡Vidas ya llenas!",
+    rbShield: "El único bonus sin temporizador: protege al osito del cuchillo, del corazón roto y del wasabi, y se rompe con el primer objeto dañino que lo toca. En el nivel 2 aguanta 2 golpes, en el nivel 3 aguanta 3. Su icono se muestra en la parte superior de la ventana de juego, con los golpes restantes. El corazón mágico nunca da un escudo.",
+    rbPanda: "El osito se vuelve grande e invencible: ningún daño durante 5, 10 y luego 15 segundos. Su icono se muestra en la parte superior de la ventana de juego, con los segundos restantes.",
+    i11t: "Cartas bonus", i11p: "Cada 5 niveles", i11d: "El juego se pausa y te ofrece 3 cartas al azar entre los 4 bonus: eliges solo 1. Los bonus son TEMPORALES: 5 segundos en el nivel 1, 10 en el 2, 15 en el 3 — salvo el escudo, que no tiene temporizador y se rompe con el primer objeto dañino. Los segundos restantes del tiempo lento y del bonus X2 se muestran bajo su icono, a la derecha de la ventana de juego; el escudo (con sus golpes restantes) y el súper osito (con su temporizador) se muestran en la parte superior de la ventana de juego.",
+    i12t: "El osito muestra cómo se siente", i12d: "Su cara cambia con sus vidas: sonrisa con la salud llena, aire triste y una curita cuando está herido, costuras que se deshacen y una lágrima con 1 vida — y con 0 vidas, se acuesta de lado, con los ojos en X, mientras se vuelve a coser.",
+    boardBtn: "Clasificación", rulesBtn: "Reglas", backBtn: "Volver",
+    boardTitle: "Clasificación",
+    boardSub: "Tus 10 mejores partidas, guardadas en este dispositivo.",
+    boardEmpty: "Todavía no has jugado ninguna partida — ¡juega la primera y vuelve a ver tu clasificación!",
+    boardMeta: "{hearts} corazones · nivel {level}",
+    rulesTitle: "Reglas del juego",
+    rHowTitle: "Cómo jugar",
+    rHowText: "Toca la pantalla y desliza tu dedo: el osito te sigue enseguida y se desliza con él, sin tener que mantener el clic; en cuanto levantas el dedo, se detiene y se queda en su sitio. En la computadora, sigue el ratón, y las flechas ← → del teclado también funcionan (Espacio o P para pausar). Atrapa los corazones que caen para ganar puntos y esquiva todo lo que pueda hacerle daño. Los objetos que dejas caer al suelo no te cuestan nada.",
+    rLivesTitle: "Vidas y niveles",
+    rLivesText: "Empiezas con 3 vidas. Solo el cuchillo te hace perder una vida. La cara del osito muestra cómo se siente: sonrisa con la salud llena, una curita cuando está herido, una lágrima y costuras sueltas con 1 vida.",
+    rMoneyTitle: "Oro y diamantes",
+    rGoldText: "Cada moneda vale +10 de oro. El oro no da puntos: sirve para pagar el primer reborn, y se guarda de una partida a otra.",
+    rDiamondText: "El corazón de diamante es muy raro: +1 diamante. Los diamantes pagan un reborn cuando el oro no alcanza, y el segundo reborn. También se guardan de una partida a otra.",
+    rRebornTitle: "Reborn: volver a la vida",
+    rRebornText: "¿Fin de la partida? Puedes volver a la vida sin empezar de cero: vuelves al mismo nivel, con todas tus vidas y tus bonus. Primer reborn: 100 de oro, o 5 diamantes si el oro no alcanza. Segundo reborn: 5 diamantes. Máximo dos reborns por partida.",
+    rbPoints: "Los puntos de los corazones se duplican (x2) durante 5, 10 y luego 15 segundos según el nivel.",
+    rbSlow: "Los objetos que caen se ralentizan durante 5, 10 y luego 15 segundos según el nivel.",
+    skillsBtn: "Skills", skillsTitle: "Árbol de skills",
+    skillsSub: "Los skills duran toda la partida: atrapa un pergamino que cae (¡muy raro!) para ganar 1 punto y colocarlo aquí. El efecto queda activo hasta que termina la partida. Nada se guarda de una partida a otra — todo vuelve a cero en cada partida nueva. El árbol se desbloquea en orden: Robustez primero, luego Velocidad e Imán (1 punto en Robustez), luego Suerte (1 punto en Velocidad o Imán).",
+    skillPickSub: "El juego está en pausa: pon tu punto en 1 skill. Su efecto queda activo hasta el final de la partida.",
+    skillPointsLabel: "{n} punto(s) de skill disponible(s)",
+    skillPointsNone: "Todavía no tienes puntos — ganas 1 punto cuando el osito atrapa un pergamino durante una partida.",
+    skillBarLabel: "Skills activos",
+    skillLvl: "Nv {n}",
+    skillMaxed: "MÁX",
+    skillLocked: "Bloqueado",
+    skillReqOne: "Bloqueado — 1 punto en {name} para desbloquear",
+    skillReqEither: "Bloqueado — 1 punto en {a} o {b} para desbloquear",
+    skillChosen: "¡{name} — nivel {n}!",
+    sSolidName: "Robustez", sSolidDesc: "+1 vida por punto, y +1 vida máxima también. Tus vidas máximas suben a {max}.",
+    sSpeedName: "Velocidad de movimiento", sSpeedDesc: "El osito se mueve más rápido: +1 de velocidad por punto, hasta el final de la partida.",
+    sMagnetName: "Imán", sMagnetDesc: "Los corazones son atraídos hacia el osito desde más lejos: +1 de imán por punto, hasta el final de la partida.",
+    sChanceName: "Suerte", sChanceDesc: "+1 de suerte por punto (+2 % de corazones dorados y de diamante), hasta el final de la partida.",
+    rSkillsTitle: "Skills: duran toda la partida",
+    rSkillsText: "¿Cuál es la diferencia? Los BONUS son temporales: se eligen cada 5 niveles y su efecto se apaga después de unos segundos, o al primer golpe en el caso del escudo (los segundos restantes se muestran bajo su icono, a la derecha; los iconos de los skills están a la izquierda). Los SKILLS duran toda la partida: se obtienen con el PERGAMINO, un objeto muy raro que cae a veces (aproximadamente el 1 % de los objetos) — cuando el osito lo atrapa, ganas 1 punto, el juego se pausa y colocas tu punto en el skill que quieras; su efecto queda activo hasta el final de la partida. Pero tanto los skills como los bonus vuelven a cero en cada partida nueva: nada se guarda de una partida a otra. El árbol se desbloquea en orden: Robustez está disponible desde el principio; Velocidad de movimiento e Imán se desbloquean con 1 punto en Robustez; Suerte se desbloquea con 1 punto en Velocidad o en Imán. Los nodos bloqueados llevan un candado y no pueden recibir puntos, y las ramas se vuelven doradas cuando el siguiente nivel está desbloqueado.",
+    rsSolid: "+1 vida por punto, y tus vidas máximas suben en 1 también (máx. 4 niveles).",
+    rsSpeed: "El osito se mueve más rápido: +1 de velocidad por punto (máx. 4 niveles).",
+    rsMagnet: "Atrae los corazones desde más lejos: +1 de imán por punto (máx. 4 niveles).",
+    rsChance: "+1 de suerte por punto: los corazones dorados y de diamante caen más seguido (máx. 4 niveles).",
+    skLegendT: "Árbol de skills", skLegendP: "Pergamino raro", skLegendD: "Cuando el osito atrapa un pergamino (aproximadamente el 1 % de los objetos que caen), pones 1 punto en un skill: su efecto queda activo hasta el final de la partida. A diferencia de los bonus, que se apagan después de unos segundos. Skills y bonus vuelven a cero en cada partida nueva.",
+    comboT: "Combo", comboP: "hasta ×3", comboD: "Atrapa corazones seguidos para subir tu combo: cada 10 corazones, los puntos suben (×1,5, ×2, ×2,5 y luego ×3 máximo). Se suma al bonus X2. Un corazón perdido, un corazón roto o un cuchillo que te golpea reinicia el combo — salvo si el escudo o el súper osito te protege.",
+    popCombo: "¡Combo ×{m}!", popComboLost: "Combo perdido",
+    rOriginTitle: "La historia detrás del juego",
+    missionsBtn: "Misiones", missionsTitle: "Misiones de la semana",
+    missionsSub: "Nuevas misiones cada lunes. Tu progreso se suma en todas tus partidas de la semana.",
+    missionsReset: "Nuevas misiones en {d} día(s)", mClaim: "Recoger", mClaimed: "Recogido ✓", popMission: "¡Misión cumplida!",
+    tierEasy: "Fácil", tierMid: "Media", tierHard: "Difícil",
+    mGames: "Jugar {n} partidas", mHearts: "Atrapar {n} corazones", mCoins: "Recoger {n} monedas de oro",
+    mLevel: "Llegar al nivel {n}", mCombo: "Hacer un combo de {n}", mGifts: "Abrir {n} cajas de regalo",
+    mCleavers: "Dejar caer {n} cuchillos al suelo", mComboMax: "Llegar al combo ×3 ({n} corazones seguidos)", mLevelNR: "Llegar al nivel {n} sin reborn",
+    lHeartsTotal: "Total corazones",
+    lHeartsGame: "Corazones",
+    lMaxLevel: "Nivel máx.",
+    livesOne: "vida", livesMany: "vidas",
+    bossButcher: "El Carnicero Ciego", bossChef: "El Chef Sushi",
+    popBossIn: "¡Jefe: {name}!", popSpool: "¡Cosido!", popBossDown: "¡{name} vencido!", popBossReward: "¡+100 puntos · +3 diamantes!",
+    popWasabi: "¡Wasabi! ¡Pica!", pillWasabi: "¡Wasabi! Lento",
+    rBossTitle: "Jefes: cada 10 niveles",
+    rBossText: "En los niveles 10, 20, 30… aparece un jefe arriba de la pantalla y los objetos normales dejan de caer. Su barra de vida se muestra arriba. Para vencerlo, atrapa los carretes de hilo que deja caer: cada carrete cose tu corazón y le quita 1 punto de vida al jefe. Victoria: +100 puntos, +3 diamantes y un pergamino que cae. El Carnicero Ciego y el Chef Sushi se turnan, un poco más fuertes cada vez que vuelven.",
+    bButcherP: "Niveles 10, 30, 50…", bButcherD: "Directo de «Amor ciego». No ve nada, así que lanza sus cuchillos casi al azar. Una línea roja y una sombra en el suelo muestran dónde caerá cada uno: ¡apártate! Cuanto más herido está, más lanza a la vez.",
+    bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. Cuanto más herido está, más lanza.",
+    spoolT: "Carrete de hilo", spoolP: "−1 vida al jefe", spoolD: "Solo cae durante un jefe. Atrápalo para coser tu corazón… y quitarle 1 punto de vida al jefe.",
+    wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! El osito avanza la mitad de rápido durante 3 segundos, y tu combo vuelve a cero. El escudo bonus y el súper osito te protegen. Rebota en los bordes y, una vez vencido el Chef, a veces cae alguna durante el resto de la partida."
+  }
+};
+
+function t(key){ return (T[lang] && T[lang][key]) || T.fr[key] || key; }
+
+function fmt(str, vars){
+  return String(str).replace(/\{(\w+)\}/g, function(m, k){ return (vars && vars[k] != null) ? vars[k] : m; });
+}
+
+function applyLanguage(){
+  document.documentElement.lang = lang;
+  var nodes = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < nodes.length; i++){
+    var key = nodes[i].getAttribute("data-i18n");
+    if (T[lang][key]) nodes[i].textContent = T[lang][key];
+  }
+  document.getElementById("gameTitle").innerHTML = t("titleHtml");
+  if (T[lang].docTitle) document.title = T[lang].docTitle;
+  document.getElementById("originBox").innerHTML = t("originHtml");
+  document.getElementById("siteFooter").innerHTML = t("footerHtml");
+  btnStart.textContent = t("play");
+  btnAgain.textContent = t("playAgain");
+  btnRestart.textContent = t("restart");
+  btnSound.textContent = soundOn ? t("soundOn") : t("soundOff");
+  btnSound.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  btnPause.textContent = (state === "paused") ? t("resume") : t("pause");
+  var lb = document.querySelectorAll(".lang-btn");
+  for (var j = 0; j < lb.length; j++) lb[j].classList.toggle("is-active", lb[j].getAttribute("data-lang") === lang);
+  if (state === "over"){ renderTotals(); updateRebornUI(); finalScore.textContent = finalScoreText(); }
+  if (state === "bonus") renderBonusCards(currentBonusChoices);
+  if (state === "skill" || !overlaySkills.hidden) renderSkillGrids();
+  if (!overlayBoard.hidden) renderBoard();
+  if (overlayMissions && !overlayMissions.hidden) renderMissions();
+  if (overlayShop && !overlayShop.hidden) renderShop();
+  if (shopUI.confirm) renderShopConfirm();
+  livesKey = ""; // pour réécrire l'étiquette des vies dans la nouvelle langue
+  renderHUD();
+  lastBonusRailHtml = null;
+  renderBonusBar(performance.now());
+  renderSkillRail();
+}
+
+
+// ---------- Objets qui tombent ----------
+function heartPath(x, y, s){
+  ctx.beginPath();
+  ctx.moveTo(x, y + s*0.92);
+  ctx.bezierCurveTo(x - s*1.05, y + s*0.28, x - s*0.92, y - s*0.62, x - s*0.42, y - s*0.62);
+  ctx.bezierCurveTo(x - s*0.14, y - s*0.62, x, y - s*0.34, x, y - s*0.12);
+  ctx.bezierCurveTo(x, y - s*0.34, x + s*0.14, y - s*0.62, x + s*0.42, y - s*0.62);
+  ctx.bezierCurveTo(x + s*0.92, y - s*0.62, x + s*1.05, y + s*0.28, x, y + s*0.92);
+  ctx.closePath();
+}
+
+function drawHeartItem(it){
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  ctx.rotate(it.rot);
+  if (it.type === "gold"){
+    ctx.shadowColor = "rgba(255,181,32,.85)"; ctx.shadowBlur = 16;
+    heartPath(0, 0, it.s); ctx.fillStyle = "#ffb520"; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2; ctx.strokeStyle = "#d98a00"; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-it.s*.45, -it.s*.3); ctx.lineTo(-it.s*.28, it.s*.05);
+    ctx.strokeStyle = "rgba(255,243,207,.9)"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke();
+  } else if (it.type === "broken"){
+    heartPath(0, 0, it.s); ctx.fillStyle = "#8d7bb5"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#5d4a86"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -it.s*.45); ctx.lineTo(-it.s*.18, -it.s*.05); ctx.lineTo(it.s*.08, it.s*.22); ctx.lineTo(-it.s*.12, it.s*.5); ctx.lineTo(0, it.s*.78);
+    ctx.strokeStyle = "#2c1c4d"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
+  } else {
+    heartPath(0, 0, it.s); ctx.fillStyle = "#ff3b5c"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#c2183f"; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-it.s*.45, -it.s*.28); ctx.lineTo(-it.s*.3, it.s*.02);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Graphiques temporaires des nouveaux objets, dans le même style plat que le reste.
+function drawCoin(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot * .4);
+  ctx.shadowColor = "rgba(255,181,32,.8)"; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(0, 0, it.s * .82, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffb520"; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2.2; ctx.strokeStyle = "#d98a00"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, it.s * .55, 0, Math.PI * 2);
+  ctx.lineWidth = 1.8; ctx.strokeStyle = "#d98a00"; ctx.stroke();
+  // Petite étoile au centre
+  ctx.beginPath();
+  var r1 = it.s * .34, r2 = it.s * .15;
+  for (var i = 0; i < 10; i++){
+    var a = -Math.PI/2 + i * Math.PI/5, r = (i % 2 === 0) ? r1 : r2;
+    if (i === 0) ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r); else ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fillStyle = "#fff3cf"; ctx.fill();
+  ctx.restore();
+}
+
+function drawDiamondHeart(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  ctx.shadowColor = "rgba(94,230,245,.9)"; ctx.shadowBlur = 16;
+  heartPath(0, 0, it.s); ctx.fillStyle = "#7ce7f4"; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#0e9bb5"; ctx.stroke();
+  // Facettes façon diamant
+  ctx.beginPath();
+  ctx.moveTo(-it.s*.82, -it.s*.18); ctx.lineTo(it.s*.82, -it.s*.18);
+  ctx.moveTo(0, -it.s*.5); ctx.lineTo(-it.s*.34, -it.s*.18); ctx.lineTo(0, it.s*.72); ctx.lineTo(it.s*.34, -it.s*.18); ctx.lineTo(0, -it.s*.5);
+  ctx.strokeStyle = "rgba(230,251,255,.9)"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+}
+
+function drawMagicHeart(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  ctx.shadowColor = "rgba(255,92,162,.9)"; ctx.shadowBlur = 16;
+  heartPath(0, 0, it.s); ctx.fillStyle = "#ff5ca2"; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#d61c69"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-it.s*.45, -it.s*.28); ctx.lineTo(-it.s*.3, it.s*.02);
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke();
+  // Étincelles autour
+  ctx.fillStyle = "#fff0f7";
+  var tw = .7 + Math.sin(it.sway * 6) * .3;
+  [[-1.05,-.75,.20],[1.0,-.55,.15],[.85,.45,.13]].forEach(function(sp){
+    var sx = sp[0]*it.s, sy = sp[1]*it.s, r = sp[2]*it.s*tw;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r*.32, sy - r*.32); ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r*.32, sy + r*.32); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r*.32, sy + r*.32); ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r*.32, sy - r*.32);
+    ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawGift(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  var w = it.s * 1.9, h = it.s * 1.55;
+  // Boîte violette
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w/2, -h*.18, w, h*.68, 3); else ctx.rect(-w/2, -h*.18, w, h*.68);
+  ctx.fillStyle = "#7c3aed"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#5b21b6"; ctx.stroke();
+  // Couvercle rose
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w*.56, -h*.5, w*1.12, h*.36, 4); else ctx.rect(-w*.56, -h*.5, w*1.12, h*.36);
+  ctx.fillStyle = "#ff2e88"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#c2185b"; ctx.stroke();
+  // Ruban doré vertical
+  ctx.fillStyle = "#ffb520";
+  ctx.fillRect(-it.s*.16, -h*.5, it.s*.32, h);
+  // Boucle du ruban
+  ctx.beginPath(); ctx.ellipse(-it.s*.3, -h*.62, it.s*.3, it.s*.17, -.5, 0, Math.PI*2); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = "#d98a00"; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(it.s*.3, -h*.62, it.s*.3, it.s*.17, .5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// Parchemin : un rouleau beige noué d'un ruban rouge, avec des lignes d'écriture.
+// C'est lui qui donne les points de skill (voir la capture dans la boucle de jeu).
+function drawScroll(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot * .6);
+  var w = it.s * 1.75, h = it.s * 2.05;
+  ctx.shadowColor = "rgba(243,226,184,.75)"; ctx.shadowBlur = 13;
+  // Corps du parchemin
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w/2, -h/2 + it.s*.18, w, h - it.s*.36, 3); else ctx.rect(-w/2, -h/2 + it.s*.18, w, h - it.s*.36);
+  ctx.fillStyle = "#f3e2b8"; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#c9a45c"; ctx.stroke();
+  // Rouleaux en haut et en bas (ellipses)
+  ctx.beginPath(); ctx.ellipse(0, -h/2 + it.s*.18, w/2, it.s*.30, 0, 0, Math.PI*2);
+  ctx.fillStyle = "#e8cf96"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -h/2 + it.s*.18, w*.26, it.s*.15, 0, 0, Math.PI*2);
+  ctx.fillStyle = "#d9b96e"; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, h/2 - it.s*.18, w/2, it.s*.30, 0, 0, Math.PI*2);
+  ctx.fillStyle = "#e8cf96"; ctx.fill(); ctx.stroke();
+  // Lignes d'écriture
+  ctx.beginPath();
+  ctx.moveTo(-w*.3, -h*.12); ctx.lineTo(w*.3, -h*.12);
+  ctx.moveTo(-w*.3, h*.06); ctx.lineTo(w*.3, h*.06);
+  ctx.moveTo(-w*.3, h*.24); ctx.lineTo(w*.12, h*.24);
+  ctx.strokeStyle = "rgba(150,110,50,.75)"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.stroke();
+  // Ruban rouge noué au milieu
+  ctx.fillStyle = "#ff3b5c";
+  ctx.fillRect(-w/2, -it.s*.13, w, it.s*.26);
+  ctx.beginPath(); ctx.arc(0, 0, it.s*.17, 0, Math.PI*2);
+  ctx.fillStyle = "#ffb520"; ctx.fill();
+  ctx.lineWidth = 1.4; ctx.strokeStyle = "#d98a00"; ctx.stroke();
+  ctx.restore();
+}
+
+function drawSushi(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  var w = it.s*2.1, h = it.s*1.15;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w/2, -h*0.1, w, h*0.85, h*0.4); else ctx.rect(-w/2, -h*0.1, w, h*0.85);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#d9d2e8"; ctx.stroke();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w*0.36, -h*0.62, w*0.72, h*0.68, h*0.3); else ctx.rect(-w*0.36, -h*0.62, w*0.72, h*0.68);
+  ctx.fillStyle = "#ff8a4c"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#e56a26"; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-w*0.16, -h*0.55); ctx.lineTo(-w*0.18, h*0.0);
+  ctx.moveTo(0, -h*0.58); ctx.lineTo(-w*0.02, h*0.02);
+  ctx.moveTo(w*0.16, -h*0.55); ctx.lineTo(w*0.14, h*0.0);
+  ctx.strokeStyle = "rgba(255,217,189,.95)"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.stroke();
+  ctx.restore();
+}
+
+function drawCleaver(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  var w = it.s*2.2, h = it.s*1.5;
+  ctx.beginPath();
+  ctx.moveTo(-w/2, -h/2);
+  ctx.lineTo(w*0.18, -h/2);
+  ctx.lineTo(w*0.18, h*0.08);
+  ctx.quadraticCurveTo(w*0.18, h/2, -w*0.08, h/2);
+  ctx.lineTo(-w/2, h/2);
+  ctx.closePath();
+  ctx.fillStyle = "#cfd6e4"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#8b96ad"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-w*0.32, -h*0.26, it.s*0.14, 0, Math.PI*2);
+  ctx.fillStyle = "#221038"; ctx.fill();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(w*0.18, -h*0.4, w*0.34, h*0.3, h*0.14); else ctx.rect(w*0.18, -h*0.4, w*0.34, h*0.3);
+  ctx.fillStyle = "#8a5a2b"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#5f3c17"; ctx.stroke();
+  ctx.restore();
+}
+
+// Bobine de fil (boss) : c'est en l'attrapant qu'on blesse le boss.
+// Dessin de base — remplaçable par une image dans BOSS_IMAGES.spool.
+function drawSpool(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot * .5);
+  var s = it.s;
+  ctx.shadowColor = "rgba(215,246,81,.85)"; ctx.shadowBlur = 14;
+  ctx.fillStyle = "#ff5ca2"; ctx.strokeStyle = "#d61c69"; ctx.lineWidth = 2;
+  ctx.fillRect(-s*.6, -s*.6, s*1.2, s*1.2);
+  ctx.shadowBlur = 0;
+  ctx.strokeRect(-s*.6, -s*.6, s*1.2, s*1.2);
+  ctx.beginPath();
+  for (var i = -2; i <= 2; i++){ ctx.moveTo(-s*.6, i*s*.22 - s*.05); ctx.lineTo(s*.6, i*s*.22 + s*.05); }
+  ctx.strokeStyle = "rgba(255,240,247,.85)"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = "#c98a4b"; ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 2;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-s*.92, -s*.98, s*1.84, s*.4, 4); else ctx.rect(-s*.92, -s*.98, s*1.84, s*.4);
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-s*.92, s*.58, s*1.84, s*.4, 4); else ctx.rect(-s*.92, s*.58, s*1.84, s*.4);
+  ctx.fill(); ctx.stroke();
+  // aiguille plantée dans la bobine
+  ctx.beginPath(); ctx.moveTo(s*.2, -s*.2); ctx.lineTo(s*1.05, -s*1.05);
+  ctx.strokeStyle = "#e6ebf5"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.stroke();
+  ctx.restore();
+}
+
+// Boule de wasabi (lancée par le Chef Sushi) — remplaçable par BOSS_IMAGES.wasabi.
+// Un vrai monticule de wasabi : une spirale comme la pâte qu'on pose à côté
+// des sushis, pas une simple boule verte.
+function drawWasabi(it){
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  var s = it.s;
+  ctx.lineCap = "round";
+  // monticule en spirale : base large, pointe recourbée en haut
+  ctx.beginPath();
+  ctx.moveTo(-s*.8, s*.55);
+  ctx.bezierCurveTo(-s*.82, -s*.15, -s*.5, -s*.5, -s*.12, -s*.62);
+  ctx.quadraticCurveTo(s*.05, -s*.95, s*.22, -s*.7);
+  ctx.bezierCurveTo(s*.55, -s*.55, s*.82, -s*.1, s*.8, s*.55);
+  ctx.quadraticCurveTo(0, s*.8, -s*.8, s*.55);
+  ctx.closePath();
+  ctx.fillStyle = "#7ccf3a"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#3f8a14"; ctx.stroke();
+  // spirale de la pâte
+  ctx.beginPath();
+  ctx.moveTo(-s*.55, s*.15); ctx.quadraticCurveTo(-s*.1, -s*.05, s*.4, s*.05);
+  ctx.moveTo(-s*.4, s*0.4); ctx.quadraticCurveTo(0, s*.25, s*.5, s*.35);
+  ctx.strokeStyle = "rgba(63,138,20,.55)"; ctx.lineWidth = 1.8; ctx.stroke();
+  // reflet
+  ctx.beginPath(); ctx.arc(-s*.38, -s*.32, s*.16, 0, Math.PI*2);
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+  // petits yeux fâchés
+  ctx.fillStyle = "#1d3a08";
+  ctx.beginPath(); ctx.arc(-s*.25, s*.1, s*.09, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s*.25, s*.1, s*.09, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s*.42, -s*.08); ctx.lineTo(-s*.1, s*.02); ctx.moveTo(s*.42, -s*.08); ctx.lineTo(s*.1, s*.02);
+  ctx.strokeStyle = "#1d3a08"; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- Sprites pré-rendus des objets qui tombent ----------
+// Chaque objet est dessiné UNE seule fois, au démarrage, dans un canvas hors
+// écran (halo compris), puis la boucle ne fait que poser l'image toute prête.
+// Taille réduite de 512 à 320 px (zoom 2,5) : même rendu à l'écran, même
+// sur écran Retina, mais environ 2,5× moins de mémoire graphique — utile
+// sur les petits téléphones. En cas de souci, itemSprites reste à null et
+// la boucle retombe sur le dessin vectoriel d'origine.
+var SPR_SIZE = 320, SPR_S = 26, SPR_ZOOM = 2.5;
+var itemSprites = null;
+function buildItemSprites(){
+  var realCtx = ctx;
+  try {
+    var drawFns = { heart: drawHeartItem, gold: drawHeartItem, broken: drawHeartItem, coin: drawCoin, diamond: drawDiamondHeart, magic: drawMagicHeart, gift: drawGift, scroll: drawScroll, sushi: drawSushi, cleaver: drawCleaver, spool: drawSpool, wasabi: drawWasabi };
+    var built = {};
+    for (var key in drawFns){
+      var c = document.createElement("canvas");
+      c.width = SPR_SIZE; c.height = SPR_SIZE;
+      var sctx = c.getContext("2d");
+      sctx.translate(SPR_SIZE / 2, SPR_SIZE / 2);
+      sctx.scale(SPR_ZOOM, SPR_ZOOM);
+      ctx = sctx;
+      drawFns[key]({ type: key, x: 0, y: 0, s: SPR_S, rot: 0, sway: 1.3 });
+      built[key] = c;
+    }
+    itemSprites = built;
+  } catch (err) { itemSprites = null; }
+  ctx = realCtx;
+}
+function drawItemSprite(it){
+  var disp = SPR_SIZE * it.s / (SPR_S * SPR_ZOOM);
+  var rotF = it.type === "coin" ? .4 : (it.type === "scroll" ? .6 : (it.type === "spool" ? .5 : (it.type === "wasabi" ? 0 : 1)));
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  ctx.rotate(it.rot * rotF);
+  ctx.drawImage(itemSprites[it.type], -disp / 2, -disp / 2, disp, disp);
+  ctx.restore();
+}
+
+function pickType(){
+  // Chance : le SKILL Chance ajoute +2 % par point, pour toute la partie,
+  // pris sur la part des cœurs rouges.
+  var luckSkill = skillLevels.chancePerm * 0.02;
+  var goldP = 0.06 + luckSkill;    // cœur doré : 6 % de base
+  var diamondP = 0.01 + luckSkill; // diamant : 1 % de base
+  var heartP = 0.47 - (goldP - 0.06) - (diamondP - 0.01) - (chefBeaten ? 0.03 : 0); // 47 % : les 2 % retirés au parchemin vont aux cœurs rouges
+  // Couperets : leur part augmente avec le niveau (+2 points de % par
+  // niveau : 12 % au niveau 1, 20 % au niveau 5, plafond de 30 % à
+  // partir du niveau 10). La part gagnée est prise sur les cœurs rouges.
+  var cleaverP = Math.min(0.30, 0.12 + (level - 1) * 0.02);
+  heartP -= (cleaverP - 0.12);
+  if (heartP < 0.10) heartP = 0.10;
+  var r = Math.random(), acc = 0;
+  acc += heartP;   if (r < acc) return "heart";
+  acc += goldP;    if (r < acc) return "gold";
+  acc += 0.14;     if (r < acc) return "broken";
+  acc += 0.10;     if (r < acc) return "sushi";
+  acc += cleaverP; if (r < acc) return "cleaver";
+  acc += 0.05;     if (r < acc) return "coin";    // rare : +10 or
+  acc += diamondP; if (r < acc) return "diamond"; // très rare : +1 diamant
+  acc += 0.03;     if (r < acc) return "magic";   // rare : +1 vie seulement, jamais de bouclier
+  acc += 0.01;     if (r < acc) return "scroll";  // très rare : +1 point de skill (1 %)
+  // Wasabi : rare (3 %), seulement une fois le Chef Sushi vaincu dans la partie
+  if (chefBeaten){ acc += 0.03; if (r < acc) return "wasabi"; }
+  return "gift";                                  // rare : surprise au hasard
+}
+
+// ---------- Placement juste des objets ----------
+// Avant de faire apparaître un objet, on vérifie qu'un joueur parfait
+// pourrait encore attraper TOUS les cœurs à l'écran sans toucher un
+// couperet ni un cœur brisé : on suit, dans le temps, toutes les
+// positions que l'ourson peut atteindre (avec la vitesse du clavier,
+// la plus lente) et on teste plusieurs positions de départ pour le
+// nouvel objet. Résultat : ça peut être difficile, jamais impossible,
+// et un cœur ne tombe jamais pile en face d'un mauvais objet.
+var lastCatchInfo = null;
+function isGoodHeart(type){ return type === "heart" || type === "gold" || type === "magic" || type === "diamond"; }
+function isHazard(type){ return type === "cleaver" || type === "broken"; }
+
+function fairGeometry(){
+  var ci = lastCatchInfo;
+  var halfW = ci ? ci.halfW : 52*S;
+  return {
+    y: ci ? ci.y : H - 110*S,
+    winH: ci ? ci.winH : 58*S,
+    catchR: Math.max(12*S, halfW - 12*S),   // marge : pas besoin d'être au pixel près
+    hazardR: halfW + 10*S,                  // marge pour le balancement des objets
+    speed: 170 * S * (1 + skillLevels.speed * 0.25) * 0.85 * (lastLoopNow < wasabiUntil ? 0.5 : 1),
+    minX: Math.min(W/2, 46*S), maxX: Math.max(W/2, W - 46*S)
+  };
+}
+
+// Instants (en secondes) où l'objet entre et sort de la zone d'attrapage.
+function itemWindow(it, g){
+  if (it.vy <= 0) return null;
+  var tIn = (g.y - it.y) / it.vy, tOut = (g.y + g.winH - it.y) / it.vy;
+  if (tOut < 0) return null; // déjà passé
+  return { tIn: Math.max(0, tIn), tOut: tOut, tRaw: tIn };
+}
+
+function scheduleFeasible(list, g, startLo, startHi){
+  var ev = [];
+  for (var i=0;i<list.length;i++){
+    var it = list[i], good = isGoodHeart(it.type), bad = isHazard(it.type);
+    if ((!good && !bad) || it.dead) continue;
+    // Objets lancés en arc par le Chef Sushi : trajectoire trop variable, on ne les compte pas.
+    if (it.vx) continue;
+    var w = itemWindow(it, g); if (!w) continue;
+    // Un cœur est attrapé dès qu'il entre dans la zone. S'il y est déjà,
+    // c'est trop tard pour lui : on ne le compte plus.
+    if (good){ if (w.tRaw >= 0) ev.push({ t: w.tRaw, x: it.x, kind: 1 }); }
+    else {
+      // Un mauvais objet reste dangereux pendant toute sa traversée de la zone.
+      ev.push({ t: w.tIn, x: it.x, kind: 0, id: i });
+      ev.push({ t: w.tOut, x: it.x, kind: 2, id: i });
+    }
+  }
+  // À temps égal : le danger commence avant le cœur, et finit après.
+  ev.sort(function(a, b){ return (a.t - b.t) || (a.kind - b.kind); });
+  var ivs = [[startLo, startHi]], tPrev = 0, active = [];
+  for (var k=0;k<ev.length;k++){
+    var e = ev[k], grow = g.speed * Math.max(0, e.t - tPrev);
+    tPrev = Math.max(tPrev, e.t);
+    // L'ourson peut s'être déplacé, mais sans traverser un danger actif.
+    var grown = [];
+    for (var a=0;a<ivs.length;a++){
+      var o0 = ivs[a][0], o1 = ivs[a][1];
+      var lo = Math.max(g.minX, o0 - grow), hi = Math.min(g.maxX, o1 + grow);
+      for (var h=0;h<active.length;h++){
+        var hx = active[h].x;
+        if (o1 <= hx - g.hazardR) hi = Math.min(hi, hx - g.hazardR);
+        else if (o0 >= hx + g.hazardR) lo = Math.max(lo, hx + g.hazardR);
+      }
+      if (lo <= hi) grown.push([lo, hi]);
+    }
+    grown.sort(function(p, q){ return p[0] - q[0]; });
+    var merged = [];
+    for (var m=0;m<grown.length;m++){
+      if (merged.length && grown[m][0] <= merged[merged.length-1][1]) merged[merged.length-1][1] = Math.max(merged[merged.length-1][1], grown[m][1]);
+      else merged.push(grown[m]);
+    }
+    var next = [];
+    if (e.kind === 2){
+      for (var r=0;r<active.length;r++) if (active[r].id === e.id){ active.splice(r, 1); break; }
+      next = merged;
+    } else {
+      for (var b=0;b<merged.length;b++){
+        var L = merged[b][0], Hh = merged[b][1];
+        if (e.kind === 1){
+          // Il doit être sous le cœur.
+          L = Math.max(L, e.x - g.catchR); Hh = Math.min(Hh, e.x + g.catchR);
+          if (L <= Hh) next.push([L, Hh]);
+        } else {
+          // Il doit être hors de portée du mauvais objet qui arrive.
+          var cL = e.x - g.hazardR, cH = e.x + g.hazardR;
+          if (L <= cL) next.push([L, Math.min(Hh, cL)]);
+          if (Hh >= cH) next.push([Math.max(L, cH), Hh]);
+        }
+      }
+      if (e.kind === 0) active.push({ id: e.id, x: e.x });
+    }
+    if (!next.length) return false;
+    ivs = next;
+  }
+  return true;
+}
+
+function spawn(forcedType){
+  var type = forcedType || pickType();
+  // La vitesse de chute monte de 16 % par niveau, plafonnée au niveau 15
+  // (×3,24) : au-delà, les objets devenaient trop rapides pour être lisibles.
+  var speedBase = (95 + Math.random()*55) * (1 + Math.min(level - 1, 14)*0.16);
+  if (type === "gold") speedBase *= 1.3;
+  var it = {
+    type: type,
+    x: 30*S + Math.random() * (W - 60*S),
+    y: -30,
+    vy: speedBase * (H/540),
+    s: (type === "sushi" || type === "cleaver" || type === "gift") ? 15*S + Math.random()*3*S : 17*S + Math.random()*4*S,
+    rot: (Math.random() - .5) * .3,
+    vr: (Math.random() - .5) * .8,
+    sway: Math.random() * Math.PI * 2
+  };
+  // Le wasabi part en biais et rebondit sur les bords
+  if (type === "wasabi"){ it.vx = (Math.random() < .5 ? -1 : 1) * (90 + Math.random() * 70) * S; it.s = 15*S; }
+
+  if (isGoodHeart(type) || isHazard(type)){
+    var g = fairGeometry();
+    // Petite réserve de sécurité au moment du placement.
+    g.speed *= 0.9; g.catchR -= 4*S; g.hazardR += 4*S;
+    var trial = items.concat(bossWarningItems(), [it]);
+    var xMin = 30*S, xMax = W - 30*S;
+    // D'abord depuis la vraie position de l'ourson ; si le joueur a déjà
+    // laissé filer un cœur, on vérifie au moins qu'un joueur parfait
+    // placé n'importe où pourrait s'en sortir.
+    var starts = [[bear.x, bear.x], [g.minX, g.maxX]];
+    var found = false;
+    for (var st=0; st<starts.length && !found; st++){
+      // 16 essais au hasard, puis une grille régulière pour ne rien rater.
+      for (var tries=0; tries<16+36; tries++){
+        if ((tries > 0 || st > 0) && tries < 16) it.x = xMin + Math.random() * (xMax - xMin);
+        else if (tries >= 16) it.x = xMin + ((tries - 16 + Math.random()) / 36) * (xMax - xMin);
+        if (scheduleFeasible(trial, g, starts[st][0], starts[st][1])){ found = true; break; }
+      }
+    }
+    if (!found){
+      // Aucun endroit sûr pour ce mauvais objet : on ne le lance pas.
+      if (isHazard(type)) return;
+      // Pour un cœur : on le place au moins loin de tout mauvais objet
+      // qui arrive au même moment.
+      var w0 = itemWindow(it, g), bestX = it.x, bestD = -1;
+      for (var c=0;c<28;c++){
+        var cx = xMin + Math.random() * (xMax - xMin), dmin = Infinity;
+        for (var q=0;q<items.length;q++){
+          var o = items[q]; if (!isHazard(o.type)) continue;
+          var wo = itemWindow(o, g); if (!wo || !w0) continue;
+          if (wo.tOut + 0.3 < w0.tIn || w0.tOut + 0.3 < wo.tIn) continue;
+          dmin = Math.min(dmin, Math.abs(o.x - cx));
+        }
+        if (dmin > bestD){ bestD = dmin; bestX = cx; }
+      }
+      it.x = bestX;
+    }
+  }
+  items.push(it);
+}
+
+// Avertissements du Boucher : le couperet n'est pas encore lancé, mais on
+// sait déjà où et quand il tombera. On le compte comme un vrai couperet.
+function bossWarningItems(){
+  var out = [];
+  if (!boss || !boss.warnings) return out;
+  var vy = 600 * (H/540), y0 = bossCenterY() + 20*S;
+  for (var i=0;i<boss.warnings.length;i++){
+    var w = boss.warnings[i];
+    out.push({ type: "cleaver", x: w.x, y: y0 - vy * Math.max(0, w.t), vy: vy });
+  }
+  return out;
+}
+
+// Trouve une position x juste pour un objet du boss (cœur ou couperet du
+// Boucher) ; renvoie null s'il n'y a aucun endroit sûr.
+function fairBossX(probe, preferX){
+  var g = fairGeometry();
+  g.speed *= 0.9; g.catchR -= 4*S; g.hazardR += 4*S;
+  var trial = items.concat(bossWarningItems(), [probe]);
+  var margin = 30*S, starts = [[bear.x, bear.x], [g.minX, g.maxX]];
+  for (var st=0; st<starts.length; st++){
+    for (var k=0; k<16+36; k++){
+      if (k === 0 && st === 0 && preferX != null) probe.x = preferX;
+      else if (k < 16) probe.x = margin + Math.random() * (W - 2*margin);
+      else probe.x = margin + ((k - 16 + Math.random()) / 36) * (W - 2*margin);
+      if (scheduleFeasible(trial, g, starts[st][0], starts[st][1])) return probe.x;
+    }
+  }
+  return null;
+}
+
+function addPopup(x, y, text, color){
+  popups.push({ x:x, y:y, text:text, color:color, t:0 });
+}
+
+// ---------- Combo ----------
+// Chaque cœur (rouge ou doré) attrapé d'affilée fait monter le combo.
+// Tous les 10 cœurs, le multiplicateur de points monte de 0,5 :
+// ×1 (0-9), ×1,5 (10-19), ×2 (20-29), ×2,5 (30-39), ×3 maximum (40+).
+// Il se cumule avec le bonus X2. Un cœur raté, un cœur brisé attrapé ou
+// un couperet qui touche l'ourson remet le combo à zéro — sauf si le
+// bouclier ou le super ourson le protège.
+var combo = 0, bestComboRun = 0;
+function comboMult(){ return Math.min(3, 1 + Math.floor(combo / 10) * 0.5); }
+function fmtMult(m){
+  var str = (m % 1) ? m.toFixed(1) : String(m);
+  return lang === "en" ? str : str.replace(".", ",");
+}
+function addCombo(){
+  var before = comboMult();
+  combo++;
+  if (combo > bestComboRun) bestComboRun = combo;
+  mTrack("combo", combo, true);
+  var after = comboMult();
+  if (after > before){
+    addPopup(W/2, H*0.42, fmt(t("popCombo"), { m: fmtMult(after) }), "#d7f651");
+    sndCombo();
+  }
+}
+function breakCombo(x, y){
+  if (combo >= 5) addPopup(x, y, t("popComboLost"), "#c9b8e8");
+  combo = 0;
+}
+// Compteur de combo dessiné en bas à gauche de la scène (derrière l'ourson).
+function drawCombo(){
+  if (combo < 2) return;
+  var m = comboMult(), size = Math.round(15*S + 4);
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(23,11,42,.85)";
+  ctx.font = "400 " + size + "px 'Chewy', sans-serif";
+  var line1 = "Combo " + combo, y1 = H - 16;
+  ctx.globalAlpha = .9;
+  ctx.strokeText(line1, 12, y1);
+  ctx.fillStyle = "#ffffff"; ctx.fillText(line1, 12, y1);
+  if (m > 1){
+    ctx.font = "400 " + Math.round(size * 1.35) + "px 'Chewy', sans-serif";
+    var line2 = "×" + fmtMult(m), y2 = y1 - size - 4;
+    ctx.strokeText(line2, 12, y2);
+    ctx.fillStyle = "#d7f651"; ctx.fillText(line2, 12, y2);
+  }
+  ctx.restore();
+}
+
+
+// ---------- Boss : Le Boucher aveugle et le Chef Sushi ----------
+// Tous les BOSS_EVERY niveaux (10, 20, 30…), un boss arrive en haut de la
+// scène. Les objets normaux arrêtent de tomber pendant le combat. Le boss
+// laisse tomber des BOBINES DE FIL : chaque bobine attrapée lui enlève
+// 1 point de vie. Les deux boss viennent à tour de rôle (Boucher, Chef,
+// Boucher…), avec +2 points de vie à chaque nouveau tour.
+//  - Boucher aveugle : une ligne rouge + une ombre au sol annoncent où
+//    chaque couperet va tomber ; plus il est blessé, plus il en lance.
+//  - Chef Sushi : lance des sushis (gros panda) et des boules de wasabi
+//    (ourson ralenti 3 s) en arc ; plus il est blessé, plus il en lance.
+// Victoire : +100 points, +3 diamants, et un parchemin tombe du boss.
+// Le temps du boss avance avec dt : il est donc figé pendant les pauses.
+var bossArt = {};
+function loadBossArt(){
+  for (var k in BOSS_IMAGES){
+    if (!BOSS_IMAGES[k]) continue;
+    var im = new Image();
+    im.src = BOSS_IMAGES[k];
+    bossArt[k] = im;
+  }
+}
+function artReady(key){
+  var im = bossArt[key];
+  return !!(im && im.complete && im.naturalWidth > 0);
+}
+// Dessine l'image perso centrée sur x,y (taille max = size). Retourne false s'il n'y en a pas.
+function drawArt(key, x, y, size){
+  if (!artReady(key)) return false;
+  var im = bossArt[key], r = im.naturalWidth / im.naturalHeight;
+  var w = r >= 1 ? size : size * r, h = r >= 1 ? size / r : size;
+  ctx.drawImage(im, x - w/2, y - h/2, w, h);
+  return true;
+}
+
+var boss = null, bossCount = 0, nextBossLevel = BOSS_EVERY, wasabiUntil = 0, bossOnShown = false;
+var chefBeaten = false; // le Chef Sushi a été vaincu dans cette partie → wasabis rares ensuite
+var lastLoopNow = 0;
+
+function bossNameKey(kind){ return kind === "butcher" ? "bossButcher" : "bossChef"; }
+function bossCenterY(){ return 92 + 58*S; }
+
+function spawnBossItem(type, x, y, vy, vx){
+  var big = (type === "cleaver" || type === "sushi");
+  items.push({
+    type: type, x: x, y: y,
+    vy: vy * (H/540), vx: (vx || 0) * S,
+    s: big ? 16*S : (type === "spool" ? 17*S : 15*S),
+    rot: (Math.random() - .5) * .3, vr: (Math.random() - .5) * .8,
+    sway: Math.random() * Math.PI * 2, fromBoss: true
+  });
+}
+
+function startBoss(){
+  while (nextBossLevel <= level) nextBossLevel += BOSS_EVERY;
+  var kind = (bossCount % 2 === 0) ? "butcher" : "chef";
+  var cycle = Math.floor(bossCount / 2);
+  bossCount++;
+  var hp = 6 + cycle * 2;
+  boss = { kind: kind, hp: hp, maxHp: hp, t: 0, phase: "enter", phaseT: 0, attackT: 1.0, spoolT: 1.6, warnings: [], hitT: 0, x: W/2 };
+  // On fait de la place : les couperets normaux encore en l'air disparaissent
+  for (var i = 0; i < items.length; i++) if (!items[i].fromBoss && items[i].type === "cleaver") items[i].dead = true;
+  addPopup(W/2, H*0.5, fmt(t("popBossIn"), { name: t(bossNameKey(kind)) }), "#ff5ca2");
+  sndBoss();
+}
+
+function updateBoss(dt){
+  if (!boss) return;
+  boss.t += dt; boss.phaseT += dt;
+  if (boss.hitT > 0) boss.hitT -= dt;
+  var range = Math.max(0, W/2 - 72*S);
+  boss.x = W/2 + Math.sin(boss.t * (boss.kind === "chef" ? 1.05 : 0.7)) * range;
+  if (boss.phase === "enter"){
+    if (boss.phaseT > 1.4){ boss.phase = "fight"; boss.phaseT = 0; }
+    return;
+  }
+  if (boss.phase === "leave"){
+    if (boss.phaseT > 1.3){ boss = null; spawnTimer = 0.8; }
+    return;
+  }
+  var by = bossCenterY();
+  var rage = 1 - boss.hp / boss.maxHp; // 0 au début → presque 1 quand il est très blessé
+  // Bobines de fil : c'est en les attrapant qu'on blesse le boss
+  boss.spoolT -= dt;
+  if (boss.spoolT <= 0){
+    spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
+    boss.spoolT = 2.3 + Math.random() * 0.8;
+  }
+  // Boucher : quand l'avertissement est fini, le couperet tombe pile à cet endroit
+  for (var i = boss.warnings.length - 1; i >= 0; i--){
+    var w = boss.warnings[i];
+    w.t -= dt;
+    if (w.t <= 0){ spawnBossItem("cleaver", w.x, by + 20*S, 600, 0); boss.warnings.splice(i, 1); }
+  }
+  boss.attackT -= dt;
+  if (boss.attackT > 0) return;
+  var margin = 30*S;
+  if (boss.kind === "butcher"){
+    var n = 1 + Math.min(2, Math.floor(rage * 3)); // 1, puis 2, puis 3 couperets à la fois
+    for (var k = 0; k < n; k++){
+      // Il est aveugle mais il entend : un couperet sur deux vise à peu près l'ourson
+      var x = (k === 0 && Math.random() < 0.5) ? bear.x + (Math.random() - .5) * 50*S : margin + Math.random() * (W - 2*margin);
+      x = Math.max(margin, Math.min(W - margin, x));
+      // Jamais pile sur un cœur qu'on pourrait encore attraper
+      var cvy = 600 * (H/540);
+      var fx = fairBossX({ type: "cleaver", x: x, y: by + 20*S - cvy * 0.95, vy: cvy }, x);
+      if (fx !== null) boss.warnings.push({ x: fx, t: 0.95, total: 0.95 });
+    }
+    // De temps en temps, un cœur rouge tombe quand même — à un endroit atteignable
+    if (Math.random() < 0.4){
+      var hx = fairBossX({ type: "heart", x: 0, y: -20, vy: 140 * (H/540) }, null);
+      if (hx !== null) spawnBossItem("heart", hx, -20, 140, 0);
+    }
+    boss.attackT = 1.75 - rage * 0.6;
+    sndWarn();
+  } else {
+    var throws = rage >= 0.5 ? 2 : 1;
+    // Un wasabi en plus, une attaque sur deux
+    if (Math.random() < 0.5) spawnBossItem("wasabi", boss.x, by + 30*S, 160 + Math.random()*50 + rage*60, (Math.random() < .5 ? -1 : 1) * (150 + Math.random() * 110));
+    for (var q = 0; q < throws; q++){
+      var r = Math.random();
+      // Plus de wasabi qu'avant : 55 % (avant 35 %), sushi 30 %, cœur 15 %
+      var type = r < 0.30 ? "sushi" : (r < 0.85 ? "wasabi" : "heart");
+      // Le wasabi part fort sur le côté pour rebondir sur les bords
+      var tvx = type === "wasabi" ? (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 120) : (Math.random() - .5) * 230;
+      spawnBossItem(type, boss.x, by + 30*S, 170 + Math.random()*60 + rage*70, tvx);
+    }
+    boss.attackT = 1.05 - rage * 0.35;
+  }
+}
+
+function hitBoss(x, y){
+  addPopup(x, y - 14, t("popSpool"), "#d7f651");
+  if (!boss || boss.phase !== "fight") return;
+  boss.hp--;
+  boss.hitT = 0.35;
+  sndBossHit();
+  if (boss.hp <= 0){
+    boss.phase = "leave"; boss.phaseT = 0; boss.warnings = [];
+    // Les attaques du boss encore en l'air disparaissent (les cœurs restent)
+    for (var i = 0; i < items.length; i++) if (items[i].fromBoss && items[i].type !== "heart") items[i].dead = true;
+    totals.boss++;
+    if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
+    diamonds += 3;
+    score += 100;
+    addPopup(W/2, H*0.36, fmt(t("popBossDown"), { name: t(bossNameKey(boss.kind)) }), "#ffb520");
+    addPopup(W/2, H*0.36 + 28, t("popBossReward"), "#5ee6f5");
+    spawnBossItem("scroll", boss.x, bossCenterY() + 30*S, 130, 0);
+    sndGold();
+    saveProgress();
+  }
+}
+
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+}
+
+// Dessins de base des boss (utilisés seulement si BOSS_IMAGES est vide ou ne charge pas).
+function drawBossFallback(kind, x, y, s){
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === "butcher"){
+    rr(-40*s, 4*s, 80*s, 56*s, 18*s); ctx.fillStyle = "#8b5cf6"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#5b21b6"; ctx.stroke();
+    rr(-26*s, 12*s, 52*s, 48*s, 10*s); ctx.fillStyle = "#fdfaff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -26*s, 34*s, 0, Math.PI*2); ctx.fillStyle = "#d7f651"; ctx.fill(); ctx.strokeStyle = "#8fb31d"; ctx.stroke();
+    ctx.fillStyle = "#241536"; ctx.fillRect(-35*s, -38*s, 70*s, 13*s); // bandeau sur les yeux
+    ctx.beginPath(); ctx.moveTo(-10*s, -6*s); ctx.quadraticCurveTo(0, -12*s, 10*s, -6*s);
+    ctx.strokeStyle = "#4a5c08"; ctx.lineWidth = 2.4; ctx.stroke();
+    drawCleaver({ x: 54*s, y: -6*s, s: 18*s, rot: -0.6 });
+  } else {
+    ctx.beginPath(); ctx.ellipse(0, 6*s, 58*s, 46*s, 0, 0, Math.PI*2); ctx.fillStyle = "#fdfaff"; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = "#241536"; ctx.stroke();
+    ctx.fillStyle = "#241536";
+    ctx.beginPath(); ctx.ellipse(-24*s, 0, 15*s, 19*s, 0.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(24*s, 0, 15*s, 19*s, -0.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(24*s, 0, 9*s, 0, Math.PI*2); ctx.fillStyle = "#e6d84a"; ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(-26*s, -66*s, 52*s, 22*s); // toque de chef
+    ctx.beginPath(); ctx.arc(-16*s, -66*s, 13*s, 0, Math.PI*2); ctx.arc(0, -72*s, 15*s, 0, Math.PI*2); ctx.arc(16*s, -66*s, 13*s, 0, Math.PI*2); ctx.fill();
+    drawSushi({ x: 0, y: 40*s, s: 14*s, rot: 0 });
+  }
+  ctx.restore();
+}
+
+function drawBoss(now){
+  if (!boss) return;
+  var by = bossCenterY();
+  // Avertissements du Boucher : ligne rouge clignotante + ombre au sol qui grossit
+  for (var i = 0; i < boss.warnings.length; i++){
+    var w = boss.warnings[i], p = 1 - w.t / w.total;
+    ctx.save();
+    ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(p * 13));
+    ctx.setLineDash([10, 8]); ctx.strokeStyle = "#ff3b5c"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(w.x, by + 40*S); ctx.lineTo(w.x, H - 10); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = .3 + .5 * p;
+    ctx.beginPath(); ctx.ellipse(w.x, H - 10, (14 + 24*p) * S, (5 + 4*p) * S, 0, 0, Math.PI*2);
+    ctx.fillStyle = "#ff3b5c"; ctx.fill();
+    ctx.restore();
+  }
+  var off = 0, alpha = 1;
+  if (boss.phase === "enter") off = -(1 - Math.min(1, boss.phaseT / 1.4)) * 190*S;
+  if (boss.phase === "leave"){ var lp = Math.min(1, boss.phaseT / 1.3); off = -lp * 190*S; alpha = 1 - lp * .7; }
+  var bob = Math.sin(boss.t * 3) * 4*S;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (boss.hitT > 0 && Math.floor(now / 60) % 2 === 0) ctx.globalAlpha = alpha * .4;
+  var size = (boss.kind === "butcher" ? 160 : 140) * S;
+  if (!drawArt(boss.kind, boss.x, by + off + bob, size)) drawBossFallback(boss.kind, boss.x, by + off + bob, S);
+  ctx.restore();
+  // Barre de vie + nom du boss, en haut de la scène
+  if (boss.phase !== "leave"){
+    var bw = Math.min(W * 0.62, 270*S), bx = W/2 - bw/2, barY = 66, bh = 16;
+    var fill = boss.phase === "enter" ? Math.min(1, boss.phaseT / 1.2) : boss.hp / boss.maxHp;
+    ctx.save();
+    rr(bx - 3, barY - 3, bw + 6, bh + 6, 10); ctx.fillStyle = "rgba(18,7,34,.8)"; ctx.fill();
+    rr(bx, barY, bw, bh, 8); ctx.fillStyle = "#3a2060"; ctx.fill();
+    if (fill > 0){ rr(bx, barY, Math.max(bh, bw * fill), bh, 8); ctx.fillStyle = boss.kind === "butcher" ? "#ff3b5c" : "#7ccf3a"; ctx.fill(); }
+    ctx.font = "400 12px 'Chewy', sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(18,7,34,.9)";
+    var label = t(bossNameKey(boss.kind));
+    ctx.strokeText(label, W/2, barY + 12); ctx.fillStyle = "#ffffff"; ctx.fillText(label, W/2, barY + 12);
+    ctx.restore();
+  }
+}
+
+// Images des boss dans les règles : les mêmes que BOSS_IMAGES
+// (ou un petit dessin de base si l'image est vide).
+function fillBossArtSpans(){
+  var spans = document.querySelectorAll("[data-boss-art]");
+  for (var i = 0; i < spans.length; i++){
+    var key = spans[i].getAttribute("data-boss-art");
+    if (BOSS_IMAGES[key]){
+      spans[i].innerHTML = '<img class="boss-art" alt="" src="' + BOSS_IMAGES[key] + '">';
+    } else {
+      var c = document.createElement("canvas");
+      c.width = 96; c.height = 96;
+      c.style.width = "40px"; c.style.height = "40px";
+      var realCtx = ctx;
+      ctx = c.getContext("2d");
+      try {
+        if (key === "spool") drawSpool({ x: 48, y: 48, s: 30, rot: 0 });
+        else if (key === "wasabi") drawWasabi({ x: 48, y: 48, s: 40, rot: 0 });
+        else { ctx.translate(48, 52); ctx.scale(.55, .55); drawBossFallback(key, 0, 0, 1); }
+      } catch (e) {}
+      ctx = realCtx;
+      spans[i].innerHTML = "";
+      spans[i].appendChild(c);
+    }
+  }
+}
+
+
+// ---------- Missions de la semaine ----------
+// 9 missions fixes pour le test. Les progrès se cumulent sur toutes les
+// parties de la semaine et repartent à zéro chaque lundi (heure locale).
+// stat = compteur suivi ; les stats « max » gardent la meilleure valeur.
+var MISSIONS = [
+  { id:"m1", tier:"easy", stat:"games",    target:10,  gold:50,  dia:0, txt:"mGames" },
+  { id:"m2", tier:"easy", stat:"hearts",   target:150, gold:50,  dia:0, txt:"mHearts" },
+  { id:"m3", tier:"easy", stat:"coins",    target:10,  gold:50,  dia:0, txt:"mCoins" },
+  { id:"m4", tier:"mid",  stat:"level",    target:8,   gold:120, dia:1, txt:"mLevel" },
+  { id:"m5", tier:"mid",  stat:"combo",    target:30,  gold:120, dia:1, txt:"mCombo" },
+  { id:"m6", tier:"mid",  stat:"gifts",    target:5,   gold:120, dia:1, txt:"mGifts" },
+  { id:"m7", tier:"mid",  stat:"cleavers", target:40,  gold:120, dia:1, txt:"mCleavers" },
+  { id:"m8", tier:"hard", stat:"combo",    target:40,  gold:200, dia:3, txt:"mComboMax" },
+  { id:"m9", tier:"hard", stat:"levelNR",  target:12,  gold:0,   dia:5, txt:"mLevelNR" }
+];
+var overlayMissions = document.getElementById("overlayMissions");
+var missionList = document.getElementById("missionList");
+var missionsResetEl = document.getElementById("missionsReset");
+var btnMissions = document.getElementById("btnMissions");
+var btnMissionsBack = document.getElementById("btnMissionsBack");
+function freshMissionStats(){ return { games:0, hearts:0, coins:0, level:0, combo:0, gifts:0, cleavers:0, levelNR:0 }; }
+function weekKey(){
+  var d = new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // lundi de la semaine
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+var missions = { week: weekKey(), stats: freshMissionStats(), claimed: {} };
+function missionsCheckWeek(){
+  var wk = weekKey();
+  if (missions.week !== wk) missions = { week: wk, stats: freshMissionStats(), claimed: {} };
+}
+function missionDone(m){ return (missions.stats[m.stat] || 0) >= m.target; }
+// Ajoute à un compteur (ou garde le max) et annonce les missions qui viennent d'être réussies.
+function mTrack(stat, value, isMax){
+  var before = missions.stats[stat] || 0;
+  var after = isMax ? Math.max(before, value) : before + value;
+  if (after === before) return;
+  missions.stats[stat] = after;
+  var newly = false;
+  for (var i = 0; i < MISSIONS.length; i++){
+    var m = MISSIONS[i];
+    if (m.stat === stat && before < m.target && after >= m.target) newly = true;
+  }
+  if (newly){
+    if (state === "playing") addPopup(W/2, H*0.22, t("popMission"), "#ffcf4d");
+    updateMissionBadge();
+    saveProgress();
+  }
+}
+function daysToReset(){ return 7 - ((new Date().getDay() + 6) % 7); }
+var MINI_COIN = '<svg width="16" height="16" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="3"/><circle cx="22" cy="22" r="11" fill="none" stroke="#d98a00" stroke-width="2.5"/></svg>';
+var MINI_DIA = '<svg width="17" height="15" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>';
+function renderMissions(){
+  missionsCheckWeek();
+  missionsResetEl.textContent = fmt(t("missionsReset"), { d: daysToReset() });
+  var html = "";
+  for (var i = 0; i < MISSIONS.length; i++){
+    var m = MISSIONS[i], val = Math.min(missions.stats[m.stat] || 0, m.target);
+    var done = missionDone(m), cl = !!missions.claimed[m.id];
+    var reward = (m.gold ? '<span>' + m.gold + " " + MINI_COIN + '</span>' : '') + (m.dia ? '<span>' + m.dia + " " + MINI_DIA + '</span>' : '');
+    var tierKey = { easy:"tierEasy", mid:"tierMid", hard:"tierHard" }[m.tier];
+    html += '<div class="mission-row tier-' + m.tier + (done ? " done" : "") + (cl ? " claimed" : "") + '">' +
+      '<div class="m-top"><span class="m-tier">' + t(tierKey) + '</span><span class="m-reward">' + reward + '</span></div>' +
+      '<div class="m-name">' + fmt(t(m.txt), { n: m.target }) + '</div>' +
+      '<div class="m-bar" aria-hidden="true"><span style="width:' + Math.round(val / m.target * 100) + '%"></span></div>' +
+      '<div class="m-bottom"><span class="m-prog">' + val + ' / ' + m.target + '</span>' +
+      (cl ? '<span class="m-claimed">' + t("mClaimed") + '</span>'
+          : (done ? '<button class="m-claim" type="button" data-mission="' + m.id + '">' + t("mClaim") + '</button>' : '')) +
+      '</div></div>';
+  }
+  missionList.innerHTML = html;
+}
+function claimMission(id){
+  var m = null;
+  for (var i = 0; i < MISSIONS.length; i++) if (MISSIONS[i].id === id) m = MISSIONS[i];
+  if (!m || missions.claimed[id] || !missionDone(m)) return;
+  missions.claimed[id] = true;
+  goldCoins += m.gold; diamonds += m.dia;
+  sndGift();
+  saveProgress();
+  renderMissions();
+  renderHUD();
+  updateMissionBadge();
+}
+// Pastille rose sur le bouton Missions quand une récompense attend.
+function updateMissionBadge(){
+  missionsCheckWeek();
+  var any = false;
+  for (var i = 0; i < MISSIONS.length; i++) if (missionDone(MISSIONS[i]) && !missions.claimed[MISSIONS[i].id]) any = true;
+  btnMissions.classList.toggle("has-badge", any);
+}
+missionList.addEventListener("click", function(e){
+  var b = e.target && e.target.closest ? e.target.closest(".m-claim") : null;
+  if (b) claimMission(b.getAttribute("data-mission"));
+});
+
+
+// ---------- Skills — permanents pendant la partie ----------
+// Les 4 skills de ZiiGi, 4 levels maximum chacun. Les points de skill
+// viennent du PARCHEMIN, un objet rare. Quand l'ourson l'attrape, le joueur
+// gagne 1 point, la partie se met en pause et l'arbre s'ouvre pour placer
+// le point. L'effet reste actif jusqu'à la fin de la partie en cours, puis
+// tout repart à zéro à la partie suivante.
+var SKILL_KEYS = ["solid", "speed", "magnetPerm", "chancePerm"];
+var SKILL_MAX = { solid:4, speed:4, magnetPerm:4, chancePerm:4 };
+var skillLevels = { solid:0, speed:0, magnetPerm:0, chancePerm:0 };
+var skillPoints = 0;
+
+// Prérequis de l'arbre, dans l'ordre : Robustesse (solid) est disponible
+// dès le début. Vitesse et Aimant se débloquent avec 1 point dans
+// Robustesse. Chance se débloque avec 1 point dans Vitesse OU Aimant.
+function skillUnlocked(key){
+  if (key === "solid") return true;
+  if (key === "speed" || key === "magnetPerm") return skillLevels.solid >= 1;
+  if (key === "chancePerm") return skillLevels.speed >= 1 || skillLevels.magnetPerm >= 1;
+  return true;
+}
+
+// Le prérequis manquant d'un nœud verrouillé, dans la langue du jeu.
+function skillReqText(key){
+  if (key === "speed" || key === "magnetPerm") return fmt(t("skillReqOne"), { name: t("sSolidName") });
+  if (key === "chancePerm") return fmt(t("skillReqEither"), { a: t("sSpeedName"), b: t("sMagnetName") });
+  return t("skillLocked");
+}
+
+// Petit cadenas affiché sur les nœuds verrouillés.
+var SKILL_LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10 V7 a5 5 0 0 1 10 0 V10" fill="none" stroke="#ffb520" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="#ffb520"/><circle cx="12" cy="14.6" r="1.9" fill="#241536"/><rect x="11" y="14.6" width="2" height="3" fill="#241536"/></svg>';
+
+function skillIcon(key, size){
+  var s = size || 40;
+  if (key === "solid") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/><path d="M23 12 V26 M16 19 H30" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/></svg>';
+  if (key === "speed") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M4 12 H22 M2 21 H26 M4 30 H22" stroke="#0e9bb5" stroke-width="3.4" stroke-linecap="round"/><path d="M30 8 L42 21 L30 34 L33 21 Z" fill="#ffb520" stroke="#d98a00" stroke-width="2" stroke-linejoin="round"/></svg>';
+  if (key === "magnetPerm") return bonusIcon("magnet", s);
+  // chancePerm : trèfle
+  return bonusIcon("luck", s);
+}
+
+function skillNameKey(key){
+  return { solid:"sSolidName", speed:"sSpeedName", magnetPerm:"sMagnetName", chancePerm:"sChanceName" }[key];
+}
+
+function skillDescFor(key, next){
+  if (key === "solid") return fmt(t("sSolidDesc"), { max: 3 + next });
+  return t({ speed:"sSpeedDesc", magnetPerm:"sMagnetDesc", chancePerm:"sChanceDesc" }[key]);
+}
+
+// Icônes des skills choisis, à gauche de la scène : permanents
+// pendant la partie, donc AUCUN minuteur — juste le niveau du skill.
+function renderSkillRail(){
+  var html = "";
+  for (var i = 0; i < SKILL_KEYS.length; i++){
+    var key = SKILL_KEYS[i], lvl = skillLevels[key];
+    if (lvl <= 0) continue;
+    var label = t(skillNameKey(key)) + " — " + fmt(t("skillLvl"), { n: lvl });
+    html += '<span class="skill-slot" role="img" aria-label="' + label + '" title="' + label + '">' +
+            skillIcon(key, 22) +
+            '<span class="slot-lvl" aria-hidden="true">' + fmt(t("skillLvl"), { n: lvl }) + '</span></span>';
+  }
+  skillChips.innerHTML = html;
+  skillBar.setAttribute("aria-label", t("skillBarLabel"));
+  if (html) skillBar.classList.add("show"); else skillBar.classList.remove("show");
+}
+
+// Un NŒUD de l'arbre : médaillon rond (icône + anneau de progression), nom,
+// description et 4 petits points de level qui se remplissent un par un.
+function skillNodeHtml(key){
+  var lvl = skillLevels[key], max = SKILL_MAX[key], maxed = lvl >= max;
+  var locked = !maxed && !skillUnlocked(key);
+  var pips = "";
+  for (var p = 1; p <= max; p++) pips += '<span class="pip' + (p <= lvl ? " on" : "") + '"></span>';
+  var canPick = skillPoints > 0 && !maxed && !locked;
+  var cls = "skill-node" + (maxed ? " is-maxed" : (locked ? " is-locked" : (canPick ? " is-available" : "")));
+  var stateHtml = maxed ? t("skillMaxed") : (locked ? skillReqText(key) : fmt(t("skillLvl"), { n: lvl }) + " / " + max);
+  var label = t(skillNameKey(key)) + " — " + stateHtml;
+  return '<button class="' + cls + '" type="button" data-skill="' + key + '"' + (canPick ? "" : " disabled") + ' aria-label="' + label + '">' +
+    (locked ? '<span class="node-lock" aria-hidden="true">' + SKILL_LOCK_SVG + '</span>' : '') +
+    '<span class="node-medallion" style="--pct:' + (lvl * 25) + '%" aria-hidden="true"><span class="node-medallion-in">' + skillIcon(key, 34) + '</span></span>' +
+    '<span class="node-name">' + t(skillNameKey(key)) + '</span>' +
+    '<p>' + skillDescFor(key, lvl + 1) + '</p>' +
+    '<span class="lvl-pips" aria-hidden="true">' + pips + '</span>' +
+    '<span class="node-state' + (locked ? " req" : "") + '" aria-hidden="true">' + stateHtml + '</span>' +
+    '</button>';
+}
+
+// Branches de l'arbre (SVG) : « split » sépare le tronc vers les 2 nœuds du
+// milieu, « join » les rassemble vers le nœud du bas.
+function treeBranchSplit(lit){
+  return '<div class="tree-branch' + (lit ? " is-lit" : "") + '" aria-hidden="true"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><path d="M100 0 V11 M100 11 C100 23, 50 19, 50 36 M100 11 C100 23, 150 19, 150 36" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>';
+}
+function treeBranchJoin(lit){
+  return '<div class="tree-branch' + (lit ? " is-lit" : "") + '" aria-hidden="true"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><path d="M50 0 C50 13, 100 9, 100 21 M150 0 C150 13, 100 9, 100 21 M100 21 V36" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>';
+}
+var TREE_BRANCH_TRUNK = '<div class="tree-branch trunk" aria-hidden="true"><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M100 0 V24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>';
+
+function renderSkillGrids(){
+  var badge = skillPoints > 0 ? fmt(t("skillPointsLabel"), { n: skillPoints }) : t("skillPointsNone");
+  if (skillPointsHome) skillPointsHome.textContent = badge;
+  if (skillPointsGame) skillPointsGame.textContent = badge;
+  var html =
+    '<div class="tree-row single">' + skillNodeHtml("solid") + '</div>' +
+    treeBranchSplit(skillLevels.solid >= 1) +
+    '<div class="tree-row double">' + skillNodeHtml("speed") + skillNodeHtml("magnetPerm") + '</div>' +
+    treeBranchJoin(skillLevels.speed >= 1 || skillLevels.magnetPerm >= 1) +
+    '<div class="tree-row single">' + skillNodeHtml("chancePerm") + '</div>' +
+    TREE_BRANCH_TRUNK +
+    '<div class="tree-root" aria-hidden="true"><svg width="26" height="24" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff2e88" stroke="#c2185b" stroke-width="2"/></svg></div>';
+  if (skillGridHome) skillGridHome.innerHTML = html;
+  if (skillGridGame) skillGridGame.innerHTML = html;
+}
+// Un seul écouteur par arbre (délégation) au lieu d'en recréer un par nœud
+// à chaque affichage.
+function onSkillTreeClick(e){
+  var node = e.target && e.target.closest ? e.target.closest(".skill-node") : null;
+  if (node && !node.disabled) pickSkill(node.getAttribute("data-skill"));
+}
+if (skillGridHome) skillGridHome.addEventListener("click", onSkillTreeClick);
+if (skillGridGame) skillGridGame.addEventListener("click", onSkillTreeClick);
+
+function openSkillChoice(){
+  if (skillPoints <= 0) return false;
+  var anyOpen = false;
+  for (var i = 0; i < SKILL_KEYS.length; i++) if (skillUnlocked(SKILL_KEYS[i]) && skillLevels[SKILL_KEYS[i]] < SKILL_MAX[SKILL_KEYS[i]]) anyOpen = true;
+  if (!anyOpen){ skillPoints = 0; return false; } // tous les skills au max : pas de pause
+  state = "skill";
+  syncHud();
+  statusPill.classList.remove("show"); pillText = null;
+  btnPause.disabled = true;
+  renderSkillGrids();
+  overlaySkill.hidden = false;
+  sndLevel();
+  return true;
+}
+
+function pickSkill(key){
+  if (!key || skillPoints <= 0 || skillLevels[key] >= SKILL_MAX[key]) return;
+  if (!skillUnlocked(key)) return;
+  var inGame = (state === "skill");
+  skillLevels[key]++;
+  skillPoints--;
+  if (key === "solid"){
+    maxLives++; lives++; // Robustesse : +1 vie, tout de suite et jusqu'à la fin de la partie
+  }
+  renderSkillRail();
+  renderHUD();
+  renderSkillGrids();
+  if (inGame){
+    addPopup(W/2, H*0.3, fmt(t("skillChosen"), { name: t(skillNameKey(key)), n: skillLevels[key] }), "#d7f651");
+    if (skillPoints > 0) return; // plusieurs points en banque : on reste dans l'arbre
+    overlaySkill.hidden = true;
+    state = "playing";
+    syncHud();
+    btnPause.disabled = false;
+    btnPause.textContent = t("pause");
+    sndGift();
+    maybeOpenReward();
+  }
+}
+
+
+// ---------- Bonus — éphémères pendant la partie ----------
+var BONUS_KEYS = ["slowmo", "points", "shield", "panda"];
+var bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
+var bonusTimers = { points:0, shield:0 }; // fin d'effet (timestamp) par bonus actif
+var bonusActiveLevels = { points:0, shield:0, panda:0, slowmo:0 }; // palier de l'effet en cours
+var superPandaUntil = 0;
+var bonusShieldShownSecond = -1, superPandaShownSecond = -1;
+// Bouclier bonus : le seul bonus SANS minuteur. Il compte des coups (1, 2 ou 3
+// selon son niveau) et se brise au premier objet négatif qui le touche.
+var bonusShieldHits = 0;
+var nextBonusLevel = 5;
+var lastBonusRailHtml = null;
+
+function bonusDuration(key, lvl){
+  return 5 * lvl; // les 4 bonus : 5 / 10 / 15 s selon le niveau
+}
+
+function pointsMult(now){
+  return (now < bonusTimers.points) ? 2 : 1;
+}
+
+function bonusShieldActive(now){ return bonusShieldHits > 0; }
+
+// Un objet négatif (couperet, cœur brisé, wasabi) touche le bouclier : un coup en moins.
+function useBonusShield(x, y){
+  bonusShieldHits = Math.max(0, bonusShieldHits - 1);
+  addPopup(x, y - 14, t(bonusShieldHits > 0 ? "popShieldProtected" : "popShieldBroken"), "#ffb520");
+  sndShieldBreak();
+}
+
+function superPandaActive(now){ return now < superPandaUntil; }
+
+// Minuteurs GELÉS pendant les pauses : avant, le bouton Pause, l'arbre de
+// skills ou les cartes bonus laissaient filer le temps des bonus et du mode
+// panda — on revenait au jeu avec un bonus déjà terminé. Ici, tant que le
+// jeu n'est pas en cours, chaque image repousse leur fin d'autant.
+function freezeTimers(ms, now){
+  if (pandaUntil > now) pandaUntil += ms;
+  if (slowUntil > now) slowUntil += ms;
+  if (superPandaUntil > now) superPandaUntil += ms;
+  if (bonusTimers.points > now) bonusTimers.points += ms;
+  if (bonusTimers.shield > now) bonusTimers.shield += ms;
+  if (wasabiUntil > now) wasabiUntil += ms;
+}
+
+// Icônes d'état en haut du cadre (panda, bouclier, super panda) avec les
+// secondes restantes. Le DOM n'est touché que quand la seconde affichée
+// change, plus à chaque image.
+function renderPandaIndicator(now){
+  if (now < pandaUntil){
+    var secsP = Math.max(0, Math.ceil((pandaUntil - now) / 1000));
+    if (secsP !== pandaShownSecond){
+      if (pandaShownSecond < 0) pandaIndicator.classList.add("show");
+      pandaShownSecond = secsP;
+      pandaSecondsEl.textContent = secsP + " s";
+      pandaIndicator.setAttribute("aria-label", t("pillPanda") + " — " + secsP + " s");
+    }
+  } else if (pandaShownSecond !== -1){
+    pandaIndicator.classList.remove("show");
+    pandaShownSecond = -1;
+  }
+}
+
+function renderBonusShieldIndicator(now){
+  if (bonusShieldActive(now)){
+    var secs = bonusShieldHits; // coups restants (plus de secondes)
+    if (secs !== bonusShieldShownSecond){
+      if (bonusShieldShownSecond < 0) bonusShieldIndicator.classList.add("show");
+      bonusShieldShownSecond = secs;
+      bonusShieldSecondsEl.textContent = "×" + secs;
+      bonusShieldIndicator.setAttribute("aria-label", t("shieldBadge") + " — " + secs);
+    }
+  } else if (bonusShieldShownSecond !== -1){
+    bonusShieldIndicator.classList.remove("show");
+    bonusShieldShownSecond = -1;
+  }
+}
+
+function renderSuperPandaIndicator(now){
+  if (superPandaActive(now)){
+    var secs2 = Math.max(0, Math.ceil((superPandaUntil - now) / 1000));
+    if (secs2 !== superPandaShownSecond){
+      if (superPandaShownSecond < 0) superPandaIndicator.classList.add("show");
+      superPandaShownSecond = secs2;
+      superPandaSecondsEl.textContent = secs2 + " s";
+      superPandaIndicator.setAttribute("aria-label", t("pillSuperPanda") + " — " + secs2 + " s");
+    }
+  } else if (superPandaShownSecond !== -1){
+    superPandaIndicator.classList.remove("show");
+    superPandaShownSecond = -1;
+  }
+}
+
+// Bandeau d'état (super panda / temps ralenti / wasabi) : texte réécrit
+// seulement quand il change.
+var pillText = null;
+function setPill(txt){
+  if (txt === null){
+    if (pillText !== null){ statusPill.classList.remove("show"); pillText = null; }
+    return;
+  }
+  if (txt !== pillText){
+    statusPill.textContent = txt;
+    if (pillText === null) statusPill.classList.add("show");
+    pillText = txt;
+  }
+}
+
+var currentBonusChoices = [];
+
+function bonusIcon(key, size){
+  var s = size || 40;
+  if (key === "slowmo") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M18 2 h10 v4 h-10 Z" fill="#5b21b6"/><circle cx="23" cy="23" r="16" fill="#ffffff" stroke="#5b21b6" stroke-width="2.5"/><path d="M23 14 V23 L30 27" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="23" r="2.4" fill="#ff2e88"/></svg>';
+  if (key === "points") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><text x="23" y="31" text-anchor="middle" font-family="\'Chewy\',sans-serif" font-weight="800" font-size="26" fill="#7c3aed">×2</text></svg>';
+  if (key === "shield") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 3 L38 8.5 V21 C38 30.5 32.5 36.5 23 40 C13.5 36.5 8 30.5 8 21 V8.5 Z" fill="#ffb520" stroke="#d98a00" stroke-width="2.2"/><path d="M23 12.5 C21.6 10.6 19 10.1 17.3 11.4 C15.3 12.9 15.2 15.9 17.1 18.3 C18.8 20.4 21.2 22.3 23 23.6 C24.8 22.3 27.2 20.4 28.9 18.3 C30.8 15.9 30.7 12.9 28.7 11.4 C27 10.1 24.4 10.6 23 12.5 Z" fill="#fff3cf"/></svg>';
+  if (key === "panda") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="11" cy="14" r="7" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2"/><circle cx="37" cy="14" r="7" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2"/><circle cx="24" cy="28" r="16" fill="#d7f651" stroke="#8fb31d" stroke-width="2.2"/><circle cx="18" cy="26" r="3.6" fill="#3b2b20"/><circle cx="30.5" cy="26" r="4.4" fill="#1d1030"/><circle cx="32" cy="24.5" r="1.4" fill="#fff"/><ellipse cx="24" cy="34" rx="5.5" ry="4" fill="#f2ffb0"/><ellipse cx="24" cy="32.5" rx="2" ry="1.5" fill="#ff5ca2"/><path d="M24 1 L25.6 5 L29.8 5.3 L26.6 8 L27.6 12.1 L24 9.8 L20.4 12.1 L21.4 8 L18.2 5.3 L22.4 5 Z" fill="#ffb520" stroke="#d98a00" stroke-width="1"/></svg>';
+  // Icônes réservées aux SKILLS (aimant et chance permanents) :
+  if (key === "magnet") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M11 4 h9 v13 a3 3 0 0 0 6 0 V4 h9 v13 a12 12 0 0 1 -24 0 Z" fill="#e63950" stroke="#b3122e" stroke-width="2"/><rect x="11" y="4" width="9" height="7" fill="#cfd6e4"/><rect x="26" y="4" width="9" height="7" fill="#cfd6e4"/></svg>';
+  // luck (skill chance)
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 24 C23 30 21 35 17 39" fill="none" stroke="#2e7d1e" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="13" r="8" fill="#57b52a" stroke="#2e7d1e" stroke-width="2"/><circle cx="32" cy="13" r="8" fill="#57b52a" stroke="#2e7d1e" stroke-width="2"/><circle cx="14" cy="27" r="8" fill="#57b52a" stroke="#2e7d1e" stroke-width="2"/><circle cx="32" cy="27" r="8" fill="#3d9b1f" stroke="#2e7d1e" stroke-width="2"/></svg>';
+}
+
+function bonusNameKey(key){
+  return { slowmo:"bSlowName", points:"bPointsName", shield:"bShieldName", panda:"bPandaName" }[key];
+}
+
+function bonusDescFor(key, next){
+  if (key === "shield") return fmt(t(next > 1 ? "bShieldDesc" : "bShieldDesc1"), { d: next }); // en coups, pas en secondes
+  return fmt(t({ slowmo:"bSlowDesc", points:"bPointsDesc", shield:"bShieldDesc", panda:"bPandaDesc" }[key]), { d: bonusDuration(key, next) });
+}
+
+// Icônes des bonus ACTIFS temps ralenti et points x2, à DROITE de la scène.
+function renderBonusBar(now){
+  var active = [
+    { key:"slowmo", until: slowUntil,          lvl: bonusActiveLevels.slowmo },
+    { key:"points", until: bonusTimers.points, lvl: bonusActiveLevels.points }
+  ];
+  var html = "";
+  for (var i = 0; i < active.length; i++){
+    var a = active[i];
+    if (!(now < a.until) || a.lvl <= 0) continue;
+    var secs = Math.max(0, Math.ceil((a.until - now) / 1000));
+    var label = t(bonusNameKey(a.key)) + " — " + fmt(t("bonusLvl"), { n: a.lvl }) + " — " + secs + " s";
+    html += '<span class="bonus-slot" role="img" aria-label="' + label + '" title="' + label + '">' +
+            bonusIcon(a.key, 22) +
+            '<span class="slot-seconds" aria-hidden="true">' + secs + " s</span></span>";
+  }
+  if (html === lastBonusRailHtml) return;
+  lastBonusRailHtml = html;
+  bonusChips.innerHTML = html;
+  bonusBar.setAttribute("aria-label", t("bonusBarLabel"));
+  if (html) bonusBar.classList.add("show"); else bonusBar.classList.remove("show");
+}
+
+function renderBonusCards(choices){
+  bonusSub.textContent = fmt(t("bonusSub"), { n: level });
+  var html = "";
+  for (var i = 0; i < choices.length; i++){
+    var key = choices[i], cur = bonusLevels[key], next = cur + 1;
+    html += '<button class="bonus-card" type="button" data-bonus="' + key + '">' +
+      '<span class="bonus-art">' + bonusIcon(key, 40) + '</span>' +
+      '<h3>' + t(bonusNameKey(key)) + '</h3>' +
+      '<p>' + bonusDescFor(key, next) + '</p>' +
+      '<span class="bonus-next">' + fmt(t("bonusNext"), { n: next }) + '</span>' +
+      '<span class="bonus-cur">' + (cur > 0 ? fmt(t("bonusLvl"), { n: cur }) : t("bonusNew")) + '</span>' +
+      '</button>';
+  }
+  bonusCards.innerHTML = html;
+}
+bonusCards.addEventListener("click", function(e){
+  var card = e.target && e.target.closest ? e.target.closest(".bonus-card") : null;
+  if (card) pickBonus(card.getAttribute("data-bonus"));
+});
+
+function openBonusChoice(){
+  var pool = [];
+  for (var i = 0; i < BONUS_KEYS.length; i++) if (bonusLevels[BONUS_KEYS[i]] < 3) pool.push(BONUS_KEYS[i]);
+  while (nextBonusLevel <= level) nextBonusLevel += 5;
+  if (!pool.length) return false; // tous les bonus sont au niveau 3 : on continue sans pause
+  for (var s = pool.length - 1; s > 0; s--){
+    var r = Math.floor(Math.random() * (s + 1)), tmp = pool[s]; pool[s] = pool[r]; pool[r] = tmp;
+  }
+  currentBonusChoices = pool.slice(0, 3);
+  state = "bonus";
+  syncHud();
+  statusPill.classList.remove("show"); pillText = null;
+  btnPause.disabled = true;
+  renderBonusCards(currentBonusChoices);
+  overlayBonus.hidden = false;
+  sndLevel();
+  return true;
+}
+
+function pickBonus(key){
+  if (state !== "bonus" || !key || bonusLevels[key] >= 3) return;
+  var next = bonusLevels[key] + 1;
+  bonusLevels[key] = next;
+  var nowMs = performance.now();
+  if (key === "slowmo"){
+    bonusActiveLevels.slowmo = next;
+    slowUntil = nowMs + bonusDuration("slowmo", next) * 1000;
+  } else if (key === "points"){
+    bonusActiveLevels.points = next;
+    bonusTimers.points = nowMs + bonusDuration("points", next) * 1000;
+  } else if (key === "shield"){
+    bonusActiveLevels.shield = next;
+    bonusShieldHits = next; // niveau 1 : 1 coup, niveau 2 : 2 coups, niveau 3 : 3 coups
+  } else if (key === "panda"){
+    bonusActiveLevels.panda = next;
+    superPandaUntil = nowMs + bonusDuration("panda", next) * 1000;
+  }
+  overlayBonus.hidden = true;
+  state = "playing";
+  syncHud();
+  btnPause.disabled = false;
+  btnPause.textContent = t("pause");
+  addPopup(W/2, H*0.3, fmt(t("bonusChosen"), { name: t(bonusNameKey(key)), n: next }), "#ffb520");
+  renderHUD();
+  lastBonusRailHtml = null;
+  renderBonusBar(nowMs);
+  sndGift();
+  maybeOpenReward();
+}
+
+// Aux niveaux 5, 10, 15, 20… : cartes bonus. Aux niveaux 10, 20, 30… : boss
+// (après la carte bonus si les deux tombent au même niveau).
+function maybeOpenReward(){
+  if (state !== "playing" || lives <= 0) return;
+  if (level >= nextBonusLevel){ if (openBonusChoice()) return; }
+  if (!boss && level >= nextBossLevel) startBoss();
+}
+
+
+// ---------- Écrans et affichage ----------
+function heartSVG(off){
+  return '<svg viewBox="0 0 46 42" class="'+(off?"off":"")+'" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c"/></svg>';
+}
+
+// Les cœurs de vie ne sont reconstruits que si les vies ont changé
+// (avant : à chaque objet attrapé).
+var livesKey = "";
+function renderLives(){
+  var shown = Math.max(maxLives, lives);
+  var key = lives + "/" + shown;
+  if (key === livesKey) return;
+  livesKey = key;
+  var html = "";
+  for (var i=0;i<shown;i++) html += heartSVG(i >= lives);
+  hudLives.innerHTML = html;
+  hudLives.setAttribute("aria-label", lives + " " + (lives > 1 ? t("livesMany") : t("livesOne")));
+}
+
+function renderHUD(){
+  hudScore.textContent = score;
+  hudLevel.textContent = level;
+  hudGold.textContent = goldCoins;
+  hudDiamonds.textContent = diamonds;
+  renderWallet();
+  renderLives();
+}
+
+// Porte-monnaie : les éléments sont cherchés une seule fois puis gardés.
+var walletEls = null;
+function renderWallet(){
+  if (!walletEls){
+    walletEls = {
+      g: document.querySelectorAll(".js-gold"), d: document.querySelectorAll(".js-diamonds"),
+      h: document.querySelectorAll(".js-hearts"), hg: document.querySelectorAll(".js-hearts-game")
+    };
+  }
+  var heartsTotal = totals.heart + totals.gold, i;
+  for (i = 0; i < walletEls.g.length; i++) walletEls.g[i].textContent = goldCoins;
+  for (i = 0; i < walletEls.d.length; i++) walletEls.d[i].textContent = diamonds;
+  for (i = 0; i < walletEls.h.length; i++) walletEls.h[i].textContent = heartsTotal;
+  for (i = 0; i < walletEls.hg.length; i++) walletEls.hg[i].textContent = caught;
+  if (introMaxLevel) introMaxLevel.textContent = bestLevel;
+}
+
+function syncHud(){
+  gameHud.hidden = !(state === "playing" || state === "paused" || state === "bonus" || state === "skill");
+}
+
+// Cœur magique et surprise de la boîte cadeau : +1 vie SEULEMENT, et seulement
+// s'il en manque une. Retourne vrai si une vie a été gagnée.
+function gainLife(x, y){
+  if (lives < maxLives){
+    lives++;
+    addPopup(x, y - 14, t("popLife"), "#ff8ac2");
+    return true;
+  }
+  addPopup(x, y - 14, t("popFullLives"), "#ff8ac2");
+  return false;
+}
+
+function renderTotals(){
+  var rows = [
+    ["totHeart", totals.heart], ["totGoldHeart", totals.gold],
+    ["totBroken", totals.broken], ["totSushi", totals.sushi],
+    ["totCoin", totals.coin], ["totDiamond", totals.diamond],
+    ["totMagic", totals.magic], ["totGift", totals.gift],
+    ["totScroll", totals.scroll], ["totSpool", totals.spool],
+    ["totBoss", totals.boss]
+  ];
+  var html = "";
+  for (var i = 0; i < rows.length; i++){
+    html += '<div class="tot-row"><span>' + t(rows[i][0]) + '</span><b>' + rows[i][1] + '</b></div>';
+  }
+  totalsGrid.innerHTML = html;
+  totalsBox.hidden = false;
+}
+
+function renderBoard(){
+  var sorted = gameHistory.slice().sort(function(a, b){ return b.score - a.score; });
+  boardEmpty.hidden = sorted.length > 0;
+  var html = "";
+  for (var i = 0; i < Math.min(sorted.length, 10); i++){
+    var g = sorted[i];
+    html += '<div class="board-row"><span class="board-rank">' + (i + 1) + '</span>' +
+            '<span class="board-score">' + g.score + '</span>' +
+            '<span class="board-meta">' + fmt(t("boardMeta"), { hearts: g.hearts, level: g.level }) + '</span></div>';
+  }
+  boardList.innerHTML = html;
+}
+
+function showIntro(){
+  document.body.classList.remove("in-game");
+  overlayBoard.hidden = true;
+  overlayRules.hidden = true;
+  overlaySkills.hidden = true;
+  overlayMissions.hidden = true;
+  if (overlayShop) overlayShop.hidden = true;
+  overlayStart.hidden = false;
+  updateMissionBadge();
+  stageWrap.hidden = true;
+  gameControls.hidden = true;
+  howtoLine.hidden = true;
+}
+
+// Retour à l'écran d'accueil depuis l'écran de fin : avant, une fois la
+// première partie finie, l'accueil (et donc le classement, les règles et
+// l'arbre de skills) n'était plus jamais accessible sans recharger la page.
+function goToMenu(){
+  state = "idle";
+  items = []; popups = [];
+  boss = null;
+  overlayOver.hidden = true;
+  overlayBonus.hidden = true;
+  overlaySkill.hidden = true;
+  setPill(null);
+  btnPause.disabled = true;
+  btnRestart.disabled = true;
+  syncHud();
+  renderHUD();
+  showIntro();
+  scrollCenterOn(overlayStart, !reduceMotion);
+}
+
+// Centre un élément dans la fenêtre, entièrement visible sans défiler.
+function scrollCenterOn(el, smooth){
+  if (!el) return;
+  var rect = el.getBoundingClientRect();
+  var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+  var target = (window.pageYOffset || 0) + rect.top - Math.max(0, (vh - rect.height) / 2);
+  if (target < 0) target = 0;
+  try { window.scrollTo({ top: target, left: 0, behavior: smooth ? "smooth" : "auto" }); }
+  catch(e){ window.scrollTo(0, target); }
+}
+
+function centerGameFrame(){
+  if (!stageWrap || stageWrap.hidden) return;
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ scrollCenterOn(stageWrap, !reduceMotion); updateCanvasRect(); });
+  });
+}
+
+function centerOnOpen(){
+  if (stageWrap && !stageWrap.hidden){ scrollCenterOn(stageWrap, false); return; }
+  if (overlayStart && !overlayStart.hidden) scrollCenterOn(overlayStart, false);
+}
+
+
+// ---------- Audio ----------
+function beep(freq, dur, type, vol){
+  if (!soundOn) return;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){ /* le jeu continue sans son */ }
+}
+
+function sndCatch(){ beep(660, .12, "sine", .12); setTimeout(function(){ beep(990, .14, "sine", .10); }, 55); }
+function sndGold(){ beep(880, .1, "triangle", .13); setTimeout(function(){ beep(1174, .1, "triangle", .13); }, 70); setTimeout(function(){ beep(1568, .18, "triangle", .12); }, 140); }
+function sndCombo(){ beep(784, .08, "triangle", .11); setTimeout(function(){ beep(988, .08, "triangle", .11); }, 60); setTimeout(function(){ beep(1318, .16, "triangle", .11); }, 120); }
+function sndHurt(){ beep(180, .25, "sawtooth", .10); }
+function sndPanda(){ beep(392, .12, "triangle", .12); setTimeout(function(){ beep(523, .12, "triangle", .12); }, 90); setTimeout(function(){ beep(659, .2, "triangle", .12); }, 180); }
+function sndLevel(){ beep(523, .1, "triangle", .12); setTimeout(function(){ beep(784, .16, "triangle", .12); }, 90); }
+function sndCoin(){ beep(1318, .09, "square", .07); setTimeout(function(){ beep(1760, .16, "square", .06); }, 65); }
+function sndDiamond(){ beep(1046, .1, "sine", .11); setTimeout(function(){ beep(1318, .1, "sine", .11); }, 70); setTimeout(function(){ beep(1568, .1, "sine", .11); }, 140); setTimeout(function(){ beep(2093, .2, "sine", .10); }, 210); }
+function sndMagic(){ beep(587, .11, "sine", .11); setTimeout(function(){ beep(880, .11, "sine", .11); }, 80); setTimeout(function(){ beep(1174, .2, "sine", .11); }, 160); }
+function sndShieldBreak(){ beep(740, .1, "triangle", .12); setTimeout(function(){ beep(494, .18, "triangle", .11); }, 80); }
+function sndGift(){ beep(659, .09, "triangle", .12); setTimeout(function(){ beep(880, .09, "triangle", .12); }, 70); setTimeout(function(){ beep(1108, .09, "triangle", .12); }, 140); setTimeout(function(){ beep(1479, .22, "triangle", .12); }, 210); }
+function sndBoss(){ beep(196, .25, "sawtooth", .09); setTimeout(function(){ beep(165, .25, "sawtooth", .09); }, 220); setTimeout(function(){ beep(131, .45, "sawtooth", .09); }, 440); }
+function sndWarn(){ beep(880, .06, "square", .05); }
+function sndBossHit(){ beep(523, .08, "square", .08); setTimeout(function(){ beep(392, .14, "square", .08); }, 60); }
+
+
+// ---------- Dessin de l'ourson, fond et boucle de jeu ----------
+function updateCanvasRect(){
+  var r = canvas.getBoundingClientRect();
+  canvasLeft = r.left; canvasWidth = r.width;
+}
+
+function resize(){
+  var rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0) return; // scène cachée : rien à mesurer
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = rect.width; H = rect.height;
+  canvasLeft = rect.left; canvasWidth = rect.width;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  S = W / 420;
+  if (bear.x > W) bear.x = W / 2;
+  bear.targetX = Math.max(40*S, Math.min(W - 40*S, bear.targetX));
+}
+
+window.addEventListener("resize", resize);
+window.addEventListener("scroll", updateCanvasRect, { passive: true });
+
+function initBg(){
+  bgHearts = [];
+  for (var i=0;i<14;i++){
+    bgHearts.push({
+      x: Math.random(), y: Math.random(),
+      s: 6 + Math.random()*10,
+      a: .10 + Math.random()*.16,
+      v: .008 + Math.random()*.02,
+      c: Math.random() < .5 ? "#ff5ca2" : "#a78bfa"
+    });
+  }
+}
+
+// L'ourson cousu : grosse tête jaune, patch violet, œil bouton, corps violet, cœur dans les pattes.
+// En mode panda (après un sushi) : pelage blanc et noir, oreilles noires, taches autour
+// des yeux, et nettement plus gros.
+function drawBear(now){
+  // Super ourson (bonus) : l'ourson garde ses couleurs, devient géant et doré.
+  // Gros panda (sushi) : pelage panda. Le super ourson l'emporte s'ils se cumulent.
+  var superB = superPandaActive(now);
+  var panda = now < pandaUntil && !superB;
+  var sk = equippedColors(); // tenue choisie à la boutique (le gros panda du sushi l'emporte)
+  var s = S * (superB ? 1.5 : (panda ? 1.38 : 1));
+  var baseY = H - 12*S;
+  var x = bear.x;
+  var mood = lives <= 0 ? "dead" : (lives === 1 ? "critical" : (lives >= maxLives ? "ok" : "hurt"));
+  var bob = mood === "dead" ? 0 : (state === "playing" ? Math.sin(now/280)*2*s : Math.sin(now/600)*2.5*s);
+  var hurt = now < hurtUntil;
+  ctx.save();
+  ctx.translate(x, baseY + bob);
+  if (mood === "dead") ctx.rotate(-1.25); // allongé sur le côté
+  if (hurt && Math.floor(now/70) % 2 === 0) ctx.globalAlpha = .45;
+
+  // Bulle du bouclier BONUS autour de l'ourson (tant qu'il lui reste des coups)
+  if (bonusShieldActive(now)){
+    ctx.beginPath(); ctx.arc(0, -62*s, 100*s, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(94,230,245,.10)"; ctx.fill();
+    ctx.setLineDash([9*s, 7*s]); ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(94,230,245,.85)"; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(-100*s*.72, -62*s - 100*s*.68, 5*s, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(230,251,255,.9)"; ctx.fill();
+  }
+
+  var headR = 40*s;
+  var bodyW = 56*s, bodyH = 52*s;
+  var headY = -bodyH - headR + 16*s;
+
+  // Super ourson : halo doré qui pulse derrière lui
+  if (superB){
+    var pulse = .75 + Math.sin(now/180) * .25;
+    var aura = ctx.createRadialGradient(0, -62*s, 10*s, 0, -62*s, 92*s);
+    aura.addColorStop(0, "rgba(255,207,77," + (.55 * pulse) + ")");
+    aura.addColorStop(1, "rgba(255,181,32,0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(0, -62*s, 92*s, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Pieds lisses (pas d'orteils)
+  ctx.fillStyle = panda ? "#2e2438" : sk.feet;
+  ctx.beginPath(); ctx.ellipse(-26*s, -4*s, 17*s, 9*s, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(26*s, -4*s, 17*s, 9*s, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "rgba(46,16,84,.5)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(-26*s, -4*s, 17*s, 9*s, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(26*s, -4*s, 17*s, 9*s, 0, 0, Math.PI*2); ctx.stroke();
+
+  // Corps violet
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-bodyW/2, -bodyH, bodyW, bodyH, 22*s); else ctx.rect(-bodyW/2, -bodyH, bodyW, bodyH);
+  ctx.fillStyle = panda ? "#fdfaff" : sk.body; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = panda ? "#4a3f5c" : sk.bodyStroke; ctx.stroke();
+  // Ventre jaune (clair en mode panda)
+  ctx.beginPath(); ctx.ellipse(0, -bodyH*0.42, bodyW*0.30, bodyH*0.32, 0, 0, Math.PI*2);
+  ctx.fillStyle = panda ? "#efe6f7" : sk.belly; ctx.fill();
+  ctx.setLineDash([4*s, 4*s]); ctx.strokeStyle = panda ? "rgba(74,63,92,.55)" : "rgba(91,33,182,.65)"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Pattes lisses (pas de doigts), levées pour attraper
+  ctx.fillStyle = panda ? "#2e2438" : sk.paw;
+  ctx.strokeStyle = panda ? "#171021" : sk.pawStroke; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(-bodyW/2 - 6*s, -bodyH + 8*s, 11*s, 15*s, 0.6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(bodyW/2 + 6*s, -bodyH + 8*s, 11*s, 15*s, -0.6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // Oreilles
+  ctx.fillStyle = panda ? "#2e2438" : sk.ear; ctx.strokeStyle = panda ? "#171021" : sk.bodyStroke; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(-headR*0.72, headY - headR*0.68, 13*s, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(headR*0.72, headY - headR*0.68, 13*s, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = panda ? "#57496b" : sk.earIn;
+  ctx.beginPath(); ctx.arc(-headR*0.72, headY - headR*0.68, 6.5*s, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(headR*0.72, headY - headR*0.68, 6.5*s, 0, Math.PI*2); ctx.fill();
+
+  // Tête jaune (grosse) — blanche en mode panda ; légèrement verte quand le wasabi pique
+  ctx.beginPath(); ctx.arc(0, headY, headR, 0, Math.PI*2);
+  ctx.fillStyle = panda ? "#fdfaff" : sk.head; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = panda ? "#4a3f5c" : sk.headStroke; ctx.stroke();
+  if (now < wasabiUntil){
+    ctx.beginPath(); ctx.arc(0, headY, headR, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(124,207,58,.35)"; ctx.fill();
+  }
+
+  // Patch violet cousu sur un côté de la tête
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, headY, headR, 0, Math.PI*2); ctx.clip();
+  ctx.beginPath(); ctx.arc(headR*0.95, headY - headR*0.55, headR*0.52, 0, Math.PI*2);
+  ctx.fillStyle = sk.patch; ctx.fill();
+  ctx.setLineDash([5*s, 4*s]); ctx.strokeStyle = sk.bodyStroke; ctx.lineWidth = 2; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Couture sur le front
+  ctx.beginPath(); ctx.moveTo(-headR*0.35, headY - headR*0.62); ctx.lineTo(-headR*0.05, headY - headR*0.78);
+  ctx.setLineDash([4*s, 3.5*s]); ctx.strokeStyle = "rgba(90,110,10,.75)"; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
+
+  // Pansement sur le front quand l'ourson est blessé ou très blessé
+  if (mood === "hurt" || mood === "critical"){
+    ctx.save();
+    ctx.translate(-headR*0.44, headY - headR*0.58); ctx.rotate(-0.45);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-13*s, -6*s, 26*s, 12*s, 6*s); else ctx.rect(-13*s, -6*s, 26*s, 12*s);
+    ctx.fillStyle = "#ffe3b3"; ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = "#d9a45c"; ctx.stroke();
+    ctx.fillStyle = "#d9a45c";
+    ctx.beginPath(); ctx.arc(-6.5*s, 0, 1.6*s, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6.5*s, 0, 1.6*s, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 2.1*s, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // Très blessé : un fil pend de la couture du front, elle se défait
+  if (mood === "critical"){
+    ctx.beginPath();
+    ctx.moveTo(-headR*0.05, headY - headR*0.78);
+    ctx.quadraticCurveTo(-headR*0.01, headY - headR*0.55, -headR*0.14, headY - headR*0.42);
+    ctx.quadraticCurveTo(-headR*0.23, headY - headR*0.31, -headR*0.12, headY - headR*0.27);
+    ctx.strokeStyle = "#5b21b6"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.stroke();
+  }
+
+  // Taches noires de panda autour des yeux (gros panda du sushi ou tenue Panda gourmand)
+  if (panda || (sk.eyePatch && sk.eyePatch !== "none")){
+    ctx.fillStyle = "#2e2438";
+    ctx.beginPath(); ctx.ellipse(-headR*0.38, headY - headR*0.08, 13.5*s, 17*s, 0.35, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(headR*0.36, headY - headR*0.08, 14.5*s, 18*s, -0.35, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Œil bouton (gauche) : rond foncé avec croix de fil — un X quand l'ourson est mort
+  var bx = -headR*0.38, by = headY - headR*0.08;
+  if (mood === "dead"){
+    ctx.beginPath();
+    ctx.moveTo(bx - 6*s, by - 6*s); ctx.lineTo(bx + 6*s, by + 6*s);
+    ctx.moveTo(bx + 6*s, by - 6*s); ctx.lineTo(bx - 6*s, by + 6*s);
+    ctx.strokeStyle = "#241708"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(bx, by, 8.5*s, 0, Math.PI*2);
+    ctx.fillStyle = "#3b2b20"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#241708"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - 4.5*s, by - 4.5*s); ctx.lineTo(bx + 4.5*s, by + 4.5*s);
+    ctx.moveTo(bx + 4.5*s, by - 4.5*s); ctx.lineTo(bx - 4.5*s, by + 4.5*s);
+    ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  // Gros œil noir (droite) — un X quand l'ourson est mort
+  var ex = headR*0.36, ey = headY - headR*0.08;
+  if (mood === "dead"){
+    ctx.beginPath();
+    ctx.moveTo(ex - 7*s, ey - 7*s); ctx.lineTo(ex + 7*s, ey + 7*s);
+    ctx.moveTo(ex + 7*s, ey - 7*s); ctx.lineTo(ex - 7*s, ey + 7*s);
+    ctx.strokeStyle = "#1d1030"; ctx.lineWidth = 2.8; ctx.lineCap = "round"; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(ex, ey, 10.5*s, 0, Math.PI*2);
+    ctx.fillStyle = "#1d1030"; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + 3.5*s, ey - 3.5*s, 3.4*s, 0, Math.PI*2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex - 2.5*s, ey + 3*s, 1.7*s, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fill();
+    // Très blessé : une petite larme sous le gros œil
+    if (mood === "critical"){
+      ctx.beginPath();
+      ctx.moveTo(ex + 5*s, ey + 13*s);
+      ctx.quadraticCurveTo(ex + 10*s, ey + 21*s, ex + 5*s, ey + 24*s);
+      ctx.quadraticCurveTo(ex, ey + 21*s, ex + 5*s, ey + 13*s);
+      ctx.fillStyle = "#7ce7f4"; ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = "#0e9bb5"; ctx.stroke();
+    }
+  }
+
+  // Sourcils tristes quand l'ourson est blessé (plus marqués quand il est très blessé)
+  if (mood === "hurt" || mood === "critical"){
+    var browLift = mood === "critical" ? 2.5*s : 0;
+    ctx.beginPath();
+    ctx.moveTo(bx - 9*s, by - 14*s); ctx.lineTo(bx + 8*s, by - 17*s - browLift);
+    ctx.moveTo(ex + 9*s, ey - 14*s); ctx.lineTo(ex - 8*s, ey - 17*s - browLift);
+    ctx.strokeStyle = panda ? "#fdfaff" : "#4a5c08"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke();
+  }
+
+  // Museau + bouche cousue
+  ctx.beginPath(); ctx.ellipse(0, headY + headR*0.34, 15*s, 10.5*s, 0, 0, Math.PI*2);
+  ctx.fillStyle = panda ? "#ffffff" : "#f2ffb0"; ctx.fill();
+  ctx.setLineDash([3.5*s, 3.5*s]); ctx.strokeStyle = panda ? "rgba(74,63,92,.6)" : "rgba(143,179,29,.8)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.ellipse(0, headY + headR*0.24, 4.6*s, 3.4*s, 0, 0, Math.PI*2);
+  ctx.fillStyle = "#ff5ca2"; ctx.fill();
+  ctx.strokeStyle = panda ? "#4a3f5c" : "#4a5c08"; ctx.lineWidth = 2; ctx.lineCap = "round";
+  if (mood === "critical"){
+    ctx.beginPath();
+    ctx.moveTo(-9*s, headY + headR*0.50);
+    ctx.quadraticCurveTo(-4.5*s, headY + headR*0.40, 0, headY + headR*0.50);
+    ctx.quadraticCurveTo(4.5*s, headY + headR*0.40, 9*s, headY + headR*0.50);
+    ctx.stroke();
+  } else if (mood === "dead"){
+    ctx.beginPath(); ctx.moveTo(-8*s, headY + headR*0.47); ctx.lineTo(8*s, headY + headR*0.47);
+    ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-9*s, headY + headR*0.44); ctx.quadraticCurveTo(0, headY + headR*(mood === "hurt" ? 0.475 : 0.56), 9*s, headY + headR*0.44);
+    ctx.stroke();
+    for (var i=-1;i<=1;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*6*s, headY + headR*0.44 + (i===0?4.4:2.6)*s);
+      ctx.lineTo(i*6*s, headY + headR*0.44 + (i===0?9.5:7.5)*s);
+      ctx.stroke();
+    }
+  }
+
+  // Super ourson : une étoile dorée qui flotte au-dessus de la tête
+  if (superB){
+    var sy0 = headY - headR - 16*s + Math.sin(now/220) * 3*s, sr1 = 13*s, sr2 = 5.5*s;
+    ctx.beginPath();
+    for (var si = 0; si < 10; si++){
+      var sa = -Math.PI/2 + si * Math.PI/5, sr = (si % 2 === 0) ? sr1 : sr2;
+      if (si === 0) ctx.moveTo(Math.cos(sa)*sr, sy0 + Math.sin(sa)*sr); else ctx.lineTo(Math.cos(sa)*sr, sy0 + Math.sin(sa)*sr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#ffcf4d"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#d98a00"; ctx.lineJoin = "round"; ctx.stroke();
+  }
+
+  // Cœur tenu sur le ventre : fissuré quand l'ourson est très blessé, terne quand il est mort
+  heartPath(0, -bodyH*0.46, 11*s);
+  ctx.fillStyle = mood === "dead" ? "#8d84a3" : "#ff3b5c"; ctx.fill();
+  ctx.lineWidth = 1.8; ctx.strokeStyle = mood === "dead" ? "#5d5470" : "#c2183f"; ctx.stroke();
+  if (mood === "critical"){
+    ctx.beginPath();
+    ctx.moveTo(0, -bodyH*0.46 - 6*s); ctx.lineTo(-2.5*s, -bodyH*0.46); ctx.lineTo(1.5*s, -bodyH*0.46 + 4*s); ctx.lineTo(0, -bodyH*0.46 + 8*s);
+    ctx.strokeStyle = "#7a1030"; ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bodyW/2 - 3*s, -bodyH*0.74);
+    ctx.quadraticCurveTo(bodyW/2 + 8*s, -bodyH*0.56, bodyW/2 + 2*s, -bodyH*0.40);
+    ctx.quadraticCurveTo(bodyW/2 - 3*s, -bodyH*0.28, bodyW/2 + 4*s, -bodyH*0.23);
+    ctx.strokeStyle = "#3d1470"; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // Zone d'attrapage (utilisée pour les collisions)
+  return { x: x, y: baseY + bob + headY - headR - 6*s, halfW: 52*s, winH: 58*s };
+}
+
+function loop(ts){
+  if (!lastTime) lastTime = ts;
+  var rawMs = ts - lastTime;
+  var dt = Math.min(rawMs/1000, 0.05);
+  lastTime = ts;
+  var now = ts;
+  lastLoopNow = now;
+
+  // Pause, cartes bonus, arbre de skills : les minuteurs ne s'écoulent pas.
+  if (state === "paused" || state === "bonus" || state === "skill") freezeTimers(rawMs, now);
+
+  // Accueil (scène cachée) : on ne dessine rien — avant, la boucle dessinait
+  // tout le jeu en continu dans un canvas invisible et vidait la batterie.
+  if (stageWrap.hidden){ requestAnimationFrame(loop); return; }
+
+  renderPandaIndicator(now);
+  renderBonusShieldIndicator(now);
+  renderSuperPandaIndicator(now);
+  renderBonusBar(now);
+  // Pendant un boss, la pastille d'état descend en bas de la scène (le haut est au boss)
+  if (!!boss !== bossOnShown){ bossOnShown = !!boss; stageWrap.classList.toggle("boss-on", bossOnShown); }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Cœurs décoratifs du fond
+  for (var i=0;i<bgHearts.length;i++){
+    var b = bgHearts[i];
+    b.y -= b.v * dt * 8;
+    if (b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
+    ctx.globalAlpha = b.a;
+    heartPath(b.x * W, b.y * H, b.s * S);
+    ctx.fillStyle = b.c; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Sol en points de couture
+  ctx.beginPath(); ctx.moveTo(10, H - 4); ctx.lineTo(W - 10, H - 4);
+  ctx.setLineDash([8, 7]); ctx.strokeStyle = "rgba(255,92,162,.4)"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
+
+  // Déplacement de l'ourson
+  if (state === "playing"){
+    // Skill Vitesse de mouvement : +25 % par point (×1,00 → ×2,00).
+    // Wasabi (boss Chef Sushi) : ×0,5 pendant 3 s.
+    var speedMult = (1 + skillLevels.speed * 0.25) * (now < wasabiUntil ? 0.5 : 1);
+    // Clavier : base 170 px/s, × speedMult.
+    var keySpeed = 170 * S * speedMult;
+    if (keys.left) bear.targetX -= keySpeed * dt;
+    if (keys.right) bear.targetX += keySpeed * dt;
+    var isPanda = now < pandaUntil || superPandaActive(now);
+    var half = (isPanda ? 64 : 46)*S;
+    if (half > W / 2) half = W / 2;
+    bear.targetX = Math.max(half, Math.min(W - half, bear.targetX));
+    // Suivi du doigt / de la souris : les événements ne font qu'enregistrer
+    // la position la plus fraîche ; la boucle avance l'ourson vers elle à
+    // chaque image (amorti exponentiel rapide + plafond de vitesse).
+    var following = followActive(now);
+    if (following){
+      if (canvasWidth > 0){
+        var scaleF = W / canvasWidth;
+        var pxF = (inputX - canvasLeft) * scaleF;
+        var aimF = Math.max(half, Math.min(W - half, pxF));
+        var kF = 1 - Math.exp(-dt * 30);
+        var stepF = (aimF - bear.x) * kF;
+        // Plafond de glissement : 350 px/s × speedMult.
+        var maxStepF = 350 * S * speedMult * dt;
+        if (stepF > maxStepF) stepF = maxStepF;
+        else if (stepF < -maxStepF) stepF = -maxStepF;
+        bear.x += stepF;
+        if (Math.abs(aimF - bear.x) < 0.4) bear.x = aimF;
+        bear.targetX = bear.x; // le clavier repart d'ici si le doigt se lève
+      }
+    } else {
+      if (followWas) bear.targetX = bear.x;
+      bear.x = bear.targetX;
+    }
+    followWas = following;
+    if (superPandaActive(now)){
+      setPill("⭐ " + t("pillSuperPanda") + " " + Math.ceil((superPandaUntil - now)/1000) + " s");
+    } else if (now < slowUntil){
+      setPill("🐌 " + t("pillSlow") + " " + Math.ceil((slowUntil - now)/1000) + " s");
+    } else if (now < wasabiUntil){
+      setPill("🌶️ " + t("pillWasabi") + " " + Math.ceil((wasabiUntil - now)/1000) + " s");
+    } else setPill(null);
+
+    // Apparition des objets : pendant un boss, c'est le boss qui lance tout
+    if (boss){
+      updateBoss(dt);
+    } else {
+      spawnTimer -= dt;
+      var interval = Math.max(0.42, 0.95 - (level-1)*0.07);
+      if (spawnTimer <= 0){ spawn(); spawnTimer = interval * (0.75 + Math.random()*0.5); }
+    }
+  }
+
+  // Le boss est dessiné derrière le combo, l'ourson et les objets
+  drawBoss(now);
+  drawCombo();
+  var catchInfo = drawBear(now);
+  lastCatchInfo = catchInfo;
+
+  // Objets qui tombent
+  var remaining = [];
+  var slowF = now < slowUntil ? 0.5 : 1; // bonus temps ralenti : tout tombe 2× plus lentement
+  var magnetLvl = skillLevels.magnetPerm + (shopMagnetRun && level <= 3 ? 1 : 0); // + aimant de départ (boutique)
+  for (var j=0;j<items.length;j++){
+    var it = items[j];
+    if (it.dead) continue; // retiré (arrivée ou fin d'un boss)
+    if (state === "playing"){
+      it.y += it.vy * dt * slowF;
+      it.rot += it.vr * dt * .4;
+      it.x += Math.sin(now/500 + it.sway) * 12 * dt;
+      // Objets lancés en arc par le Chef Sushi : vitesse de côté, rebond sur les bords
+      if (it.vx){
+        it.x += it.vx * dt * slowF;
+        if (it.x < 20*S){ it.x = 20*S; it.vx = -it.vx; }
+        if (it.x > W - 20*S){ it.x = W - 20*S; it.vx = -it.vx; }
+      }
+      // Aimant (skill) : attire les cœurs rouges et dorés.
+      if (magnetLvl > 0 && (it.type === "heart" || it.type === "gold")){
+        var mdx = bear.x - it.x, mdy = (catchInfo.y + 20) - it.y;
+        var mdist = Math.sqrt(mdx*mdx + mdy*mdy);
+        var mradius = (60 + magnetLvl * 50) * S;
+        if (mdist > 1 && mdist < mradius){
+          var mpull = (0.75 + magnetLvl * 0.8) * (1 - mdist / (mradius * 1.6));
+          it.x += mdx * Math.min(1, mpull) * dt;
+        }
+      }
+    }
+    if ((it.type === "spool" || it.type === "wasabi") && drawArt(it.type, it.x, it.y, it.s * 2.2)) { /* image perso */ }
+    else if (itemSprites && itemSprites[it.type]) drawItemSprite(it);
+    else if (it.type === "heart" || it.type === "gold" || it.type === "broken") drawHeartItem(it);
+    else if (it.type === "coin") drawCoin(it);
+    else if (it.type === "diamond") drawDiamondHeart(it);
+    else if (it.type === "magic") drawMagicHeart(it);
+    else if (it.type === "gift") drawGift(it);
+    else if (it.type === "scroll") drawScroll(it);
+    else if (it.type === "sushi") drawSushi(it);
+    else if (it.type === "spool") drawSpool(it);
+    else if (it.type === "wasabi") drawWasabi(it);
+    else drawCleaver(it);
+
+    if (state === "playing"){
+      var caughtIt = Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH;
+      var missed = it.y > H + 34;
+      if (caughtIt){
+        if (it.type === "heart"){
+          var heartPts = Math.round(10 * pointsMult(now) * comboMult());
+          score += heartPts; caught++; totals.heart++; addPopup(it.x, it.y - 14, "+" + heartPts, "#ff5ca2"); sndCatch();
+          addCombo(); mTrack("hearts", 1);
+        } else if (it.type === "gold"){
+          var goldPts = Math.round(30 * pointsMult(now) * comboMult());
+          score += goldPts; caught++; totals.gold++; addPopup(it.x, it.y - 14, "+" + goldPts, "#ffb520"); sndGold();
+          addCombo(); mTrack("hearts", 1);
+        } else if (it.type === "broken"){
+          totals.broken++;
+          if (superPandaActive(now)){
+            addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
+          } else if (bonusShieldActive(now)){
+            useBonusShield(it.x, it.y);
+          } else {
+            score = Math.max(0, score - 10);
+            addPopup(it.x, it.y - 14, "−10", "#c9b8e8"); sndHurt();
+            breakCombo(it.x, it.y - 44);
+          }
+        } else if (it.type === "sushi"){
+          totals.sushi++;
+          pandaUntil = now + 5000;
+          addPopup(it.x, it.y - 14, t("popPanda"), "#ffffff"); sndPanda();
+        } else if (it.type === "coin"){
+          goldCoins += 10; totals.coin++; mTrack("coins", 1);
+          addPopup(it.x, it.y - 14, t("popCoin"), "#ffcf4d"); sndCoin();
+        } else if (it.type === "diamond"){
+          diamonds += 1; totals.diamond++;
+          addPopup(it.x, it.y - 14, t("popDiamond"), "#5ee6f5"); sndDiamond();
+        } else if (it.type === "magic"){
+          totals.magic++;
+          if (gainLife(it.x, it.y)) sndMagic();
+        } else if (it.type === "gift"){
+          totals.gift++; mTrack("gifts", 1);
+          var roll = Math.random();
+          if (roll < 1/3){
+            diamonds += 1;
+            addPopup(it.x, it.y - 14, t("popSurpriseDiamond"), "#5ee6f5");
+          } else if (roll < 2/3){
+            goldCoins += 20;
+            addPopup(it.x, it.y - 14, t("popSurpriseGold"), "#ffcf4d");
+          } else {
+            var beforeLives = lives;
+            gainLife(it.x, it.y);
+            popups.pop(); // remplace le texte générique par l'annonce de la surprise
+            if (lives > beforeLives) addPopup(it.x, it.y - 14, t("popSurpriseLife"), "#ff8ac2");
+            else addPopup(it.x, it.y - 14, t("popFullLives"), "#ff8ac2");
+          }
+          sndGift();
+        } else if (it.type === "scroll"){
+          totals.scroll++;
+          skillPoints++;
+          addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
+          openSkillChoice();
+        } else if (it.type === "spool"){
+          totals.spool++;
+          hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
+        } else if (it.type === "wasabi"){
+          totals.wasabi++;
+          if (superPandaActive(now)){
+            addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
+          } else if (bonusShieldActive(now)){
+            useBonusShield(it.x, it.y);
+          } else {
+            wasabiUntil = now + 3000; // ourson 2× plus lent pendant 3 s
+            score = Math.max(0, score - 5);
+            addPopup(it.x, it.y - 14, t("popWasabi"), "#7ccf3a"); sndHurt();
+            breakCombo(it.x, it.y - 44);
+          }
+        } else if (it.type === "cleaver"){
+          if (superPandaActive(now)){
+            addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
+          } else if (bonusShieldActive(now)){
+            useBonusShield(it.x, it.y);
+          } else {
+            lives--; hurtUntil = now + 450; shakeUntil = now + 300;
+            addPopup(it.x, it.y - 14, t("popOuch"), "#c9b8e8"); sndHurt();
+            breakCombo(it.x, it.y - 44);
+          }
+        }
+        var newLevel = Math.floor(score/100) + 1;
+        if (newLevel < level) newLevel = level;
+        if (newLevel !== level){
+          level = newLevel;
+          if (level > bestLevel) bestLevel = level;
+          mTrack("level", level, true);
+          if (rebornsUsed === 0) mTrack("levelNR", level, true);
+          addPopup(W/2, H*0.3, fmt(t("popLevel"), { n: level }), "#d7f651");
+          sndLevel();
+        }
+        renderHUD();
+        if (lives <= 0){ endGame(); }
+        else { maybeOpenReward(); }
+        continue;
+      }
+      if (missed){
+        // Un cœur rouge ou doré qui touche le sol casse le combo
+        if (it.type === "cleaver") mTrack("cleavers", 1);
+        if (it.type === "heart" || it.type === "gold") breakCombo(Math.max(60*S, Math.min(W - 60*S, it.x)), H - 60*S);
+        continue;
+      }
+    }
+    remaining.push(it);
+  }
+  items = remaining;
+
+  // Flash rouge quand l'ourson est touché
+  if (now < hurtUntil){
+    ctx.fillStyle = "rgba(255,59,92," + (0.16 * (hurtUntil - now)/450) + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
+  // Tremblement léger (désactivé si l'appareil demande moins d'animations)
+  if (now < shakeUntil && !reduceMotion){
+    canvas.style.transform = "translate(" + ((Math.random()-.5)*5) + "px," + ((Math.random()-.5)*3) + "px)";
+  } else if (canvas.style.transform){
+    canvas.style.transform = "";
+  }
+
+  // Popups de points
+  if (popups.length){
+    var pops = [];
+    ctx.font = "400 " + Math.round(19*S + 3) + "px 'Chewy', sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(23,11,42,.85)";
+    for (var k=0;k<popups.length;k++){
+      var p = popups[k]; p.t += dt; p.y -= 42*dt;
+      if (p.t < 0.9){
+        ctx.globalAlpha = 1 - p.t/0.9;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+        pops.push(p);
+      }
+    }
+    ctx.globalAlpha = 1;
+    popups = pops;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+
+// ---------- Boutique ----------
+// Les tenues achetées, la tenue portée et les coups de pouce en réserve sont
+// gardés sur l'appareil (avec l'or et les diamants). Prix et tenues : voir
+// js/boutique-donnees.js.
+var SHOP = window.BOUTIQUE || { tenues: [], coupsDePouce: [], offreTenues: [], offreRabais: 0, coffrePrix: 300, echangeOr: 100 };
+var shop = { owned: { classique: true }, equipped: "classique", stock: {}, wasabi: false };
+var shopUI = { tab: "tenues", sel: null, confirm: null, clock: null, toastT: null };
+var shopMagnetRun = false; // aimant de départ actif pendant cette partie
+var overlayShop = document.getElementById("overlayShop");
+var shopRoot = document.getElementById("shopRoot");
+var shopConfirmEl = document.getElementById("shopConfirm");
+var shopToastEl = document.getElementById("shopToast");
+var btnShop = document.getElementById("btnShop");
+var btnShopBack = document.getElementById("btnShopBack");
+
+(function addShopTexts(){
+  var add = {
+    fr: {
+      shopBtn: "Boutique", shopTitle: "Boutique", shopOffer: "Offre du jour", shopTry: "Essayer",
+      shopTabSkins: "Tenues", shopTabBoosts: "Coups de pouce", shopTabTreasures: "Trésors", shopFitting: "Essayage",
+      shopEquipped: "Équipé", shopEquip: "Équiper", shopOwned: "À toi", shopLocked: "Boss niv. 20", shopBeatChef: "Bats le Chef Sushi",
+      shopBuy: "Acheter · {price}", shopGold: "{n} or", shopDia1: "{n} diamant", shopDiaN: "{n} diamants", shopClock: "{h} h {m}",
+      shopBoostNote: "Pour ta prochaine partie seulement. Ils s'activent dès que tu touches Commencer.",
+      shopChestT: "Coffre de l'atelier", shopChestD: "Au hasard : de l'or, un coup de pouce ou, rarement, une tenue.", shopChestBtn: "Ouvrir · {price}",
+      shopSwapT: "Échanger 1 diamant", shopSwapD: "contre {n} or", shopSwapBtn: "Échanger",
+      shopConfirmSkin: "Acheter {name} ?", shopConfirmBoost: "Prendre {name} ?", shopConfirmChest: "Ouvrir le coffre ?",
+      shopConfirmSkinD: "Une tenue pour toujours. Elle ne change rien au jeu, c'est juste pour le style.",
+      shopConfirmBoostD: "Il sera actif dès ta prochaine partie.", shopConfirmChestD: "Une surprise de l'atelier !",
+      shopSumPrice: "Prix", shopSumAfter: "Il te restera", shopSumHave: "Tu as",
+      shopYes: "Oui, je le prends !", shopNo: "Pas maintenant", shopPoor: "Pas assez pour l'instant… encore quelques parties !",
+      shopToastBought: "{name} est à toi !", shopToastEquipped: "{name} est équipé !", shopToastBoost: "{name} ajouté !",
+      shopToastChestGold: "Coffre : +{n} or !", shopToastChestBoost: "Coffre : {name} !", shopToastChestSkin: "Coffre : {name}, une nouvelle tenue !",
+      shopToastSwap: "+{n} or !", shopToastNoDia: "Pas assez de diamants.", shopToastLocked: "Atteins le niveau 20 et bats le Chef Sushi.",
+      popBoosts: "Coups de pouce : {list}"
+    },
+    en: {
+      shopBtn: "Shop", shopTitle: "Shop", shopOffer: "Deal of the day", shopTry: "Try on",
+      shopTabSkins: "Outfits", shopTabBoosts: "Boosts", shopTabTreasures: "Treasures", shopFitting: "Fitting",
+      shopEquipped: "Equipped", shopEquip: "Equip", shopOwned: "Yours", shopLocked: "Boss lv. 20", shopBeatChef: "Beat the Sushi Chef",
+      shopBuy: "Buy · {price}", shopGold: "{n} gold", shopDia1: "{n} diamond", shopDiaN: "{n} diamonds", shopClock: "{h} h {m}",
+      shopBoostNote: "For your next game only. They switch on as soon as you tap Start.",
+      shopChestT: "Workshop chest", shopChestD: "At random: gold, a boost or, rarely, an outfit.", shopChestBtn: "Open · {price}",
+      shopSwapT: "Trade 1 diamond", shopSwapD: "for {n} gold", shopSwapBtn: "Trade",
+      shopConfirmSkin: "Buy {name}?", shopConfirmBoost: "Get {name}?", shopConfirmChest: "Open the chest?",
+      shopConfirmSkinD: "An outfit forever. It doesn't change the game, it's just for style.",
+      shopConfirmBoostD: "It will be active in your next game.", shopConfirmChestD: "A surprise from the workshop!",
+      shopSumPrice: "Price", shopSumAfter: "You'll have left", shopSumHave: "You have",
+      shopYes: "Yes, I'll take it!", shopNo: "Not now", shopPoor: "Not enough yet… a few more games!",
+      shopToastBought: "{name} is yours!", shopToastEquipped: "{name} equipped!", shopToastBoost: "{name} added!",
+      shopToastChestGold: "Chest: +{n} gold!", shopToastChestBoost: "Chest: {name}!", shopToastChestSkin: "Chest: {name}, a new outfit!",
+      shopToastSwap: "+{n} gold!", shopToastNoDia: "Not enough diamonds.", shopToastLocked: "Reach level 20 and beat the Sushi Chef.",
+      popBoosts: "Boosts: {list}"
+    },
+    es: {
+      shopBtn: "Tienda", shopTitle: "Tienda", shopOffer: "Oferta del día", shopTry: "Probar",
+      shopTabSkins: "Trajes", shopTabBoosts: "Empujones", shopTabTreasures: "Tesoros", shopFitting: "Probador",
+      shopEquipped: "Equipado", shopEquip: "Equipar", shopOwned: "Tuyo", shopLocked: "Jefe niv. 20", shopBeatChef: "Vence al Chef Sushi",
+      shopBuy: "Comprar · {price}", shopGold: "{n} de oro", shopDia1: "{n} diamante", shopDiaN: "{n} diamantes", shopClock: "{h} h {m}",
+      shopBoostNote: "Solo para tu próxima partida. Se activan en cuanto tocas Empezar.",
+      shopChestT: "Cofre del taller", shopChestD: "Al azar: oro, un empujón o, rara vez, un traje.", shopChestBtn: "Abrir · {price}",
+      shopSwapT: "Cambiar 1 diamante", shopSwapD: "por {n} de oro", shopSwapBtn: "Cambiar",
+      shopConfirmSkin: "¿Comprar {name}?", shopConfirmBoost: "¿Llevar {name}?", shopConfirmChest: "¿Abrir el cofre?",
+      shopConfirmSkinD: "Un traje para siempre. No cambia el juego, es solo por estilo.",
+      shopConfirmBoostD: "Estará activo en tu próxima partida.", shopConfirmChestD: "¡Una sorpresa del taller!",
+      shopSumPrice: "Precio", shopSumAfter: "Te quedará", shopSumHave: "Tienes",
+      shopYes: "¡Sí, me lo llevo!", shopNo: "Ahora no", shopPoor: "Aún no alcanza… ¡unas partidas más!",
+      shopToastBought: "¡{name} es tuyo!", shopToastEquipped: "¡{name} equipado!", shopToastBoost: "¡{name} añadido!",
+      shopToastChestGold: "Cofre: ¡+{n} de oro!", shopToastChestBoost: "Cofre: ¡{name}!", shopToastChestSkin: "Cofre: ¡{name}, un traje nuevo!",
+      shopToastSwap: "¡+{n} de oro!", shopToastNoDia: "No hay suficientes diamantes.", shopToastLocked: "Llega al nivel 20 y vence al Chef Sushi.",
+      popBoosts: "Empujones: {list}"
+    }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
+function shopName(o){ return (o && o.name && (o.name[lang] || o.name.fr)) || ""; }
+function shopText(o, f){ return (o && o[f] && (o[f][lang] || o[f].fr)) || ""; }
+function shopSkinById(id){ for (var i = 0; i < SHOP.tenues.length; i++) if (SHOP.tenues[i].id === id) return SHOP.tenues[i]; return null; }
+function shopBoostById(id){ for (var i = 0; i < SHOP.coupsDePouce.length; i++) if (SHOP.coupsDePouce[i].id === id) return SHOP.coupsDePouce[i]; return null; }
+function shopNum(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+function shopMoney(cur, n){ return cur === "gold" ? fmt(t("shopGold"), { n: shopNum(n) }) : fmt(t(n > 1 ? "shopDiaN" : "shopDia1"), { n: n }); }
+function shopOwns(id){ var k = shopSkinById(id); return !!shop.owned[id] || (k && k.cur === "free") || (id === "wasabi" && shop.wasabi); }
+
+// Couleurs de la tenue portée (utilisées par drawBear)
+function equippedColors(){
+  var k = shopSkinById(shop.equipped) || shopSkinById("classique");
+  return (k && k.colors) || { body:"#8b5cf6", bodyStroke:"#5b21b6", head:"#d7f651", headStroke:"#8fb31d", belly:"#e9f97e", paw:"#d7f651", pawStroke:"#8fb31d", ear:"#8b5cf6", earIn:"#ff8ac2", feet:"#7c3aed", patch:"#a78bfa", eyePatch:"none" };
+}
+
+// Offre du jour : change à minuit, parmi les tenues en or pas encore achetées
+function shopDayIndex(){ var d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
+function shopOffer(){
+  var list = (SHOP.offreTenues || []).filter(function(id){ var k = shopSkinById(id); return k && k.cur === "gold" && !shopOwns(id); });
+  if (!list.length) return null;
+  var k = shopSkinById(list[shopDayIndex() % list.length]);
+  return { skin: k, price: Math.round(k.price * (1 - (SHOP.offreRabais || 0)) / 10) * 10 };
+}
+function shopPrice(k){ var o = shopOffer(); return (o && o.skin.id === k.id) ? o.price : k.price; }
+function shopClockText(){
+  var now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  var mins = Math.max(0, Math.floor((end - now) / 60000));
+  var m = mins % 60;
+  return fmt(t("shopClock"), { h: Math.floor(mins / 60), m: (m < 10 ? "0" : "") + m });
+}
+
+// ----- Petits dessins -----
+function bearSvg(c, w, uid){
+  var h = Math.round(w * 130 / 120);
+  var a = '<svg class="bear" viewBox="0 0 120 130" width="' + w + '" height="' + h + '" aria-hidden="true">' +
+    '<defs><clipPath id="hc-' + uid + '"><circle cx="60" cy="50" r="40"/></clipPath></defs>';
+  if (c.glow) a += '<circle cx="60" cy="70" r="58" fill="' + c.glow + '" opacity=".14"/>';
+  a += '<ellipse cx="34" cy="121" rx="17" ry="8" fill="' + c.feet + '"/><ellipse cx="86" cy="121" rx="17" ry="8" fill="' + c.feet + '"/>' +
+    '<rect x="32" y="72" width="56" height="50" rx="22" fill="' + c.body + '" stroke="' + c.bodyStroke + '" stroke-width="2"/>' +
+    '<ellipse cx="60" cy="100" rx="17" ry="16" fill="' + c.belly + '" stroke="' + c.bodyStroke + '" stroke-width="1.6" stroke-dasharray="4 4" stroke-opacity=".6"/>' +
+    '<ellipse cx="25" cy="80" rx="11" ry="15" transform="rotate(34 25 80)" fill="' + c.paw + '" stroke="' + c.pawStroke + '" stroke-width="2"/>' +
+    '<ellipse cx="95" cy="80" rx="11" ry="15" transform="rotate(-34 95 80)" fill="' + c.paw + '" stroke="' + c.pawStroke + '" stroke-width="2"/>' +
+    '<circle cx="31" cy="23" r="13" fill="' + c.ear + '" stroke="' + c.bodyStroke + '" stroke-width="2"/><circle cx="89" cy="23" r="13" fill="' + c.ear + '" stroke="' + c.bodyStroke + '" stroke-width="2"/>' +
+    '<circle cx="31" cy="23" r="6.5" fill="' + c.earIn + '"/><circle cx="89" cy="23" r="6.5" fill="' + c.earIn + '"/>' +
+    '<circle cx="60" cy="50" r="40" fill="' + c.head + '" stroke="' + c.headStroke + '" stroke-width="2.2"/>' +
+    '<circle cx="98" cy="28" r="21" fill="' + c.patch + '" stroke="' + c.bodyStroke + '" stroke-width="2" stroke-dasharray="5 4" clip-path="url(#hc-' + uid + ')"/>' +
+    '<path d="M46 25 L58 19" stroke="' + c.headStroke + '" stroke-width="1.8" stroke-dasharray="4 3.5" fill="none"/>';
+  if (c.eyePatch && c.eyePatch !== "none"){
+    a += '<ellipse cx="45" cy="49" rx="13" ry="16" transform="rotate(20 45 49)" fill="' + c.eyePatch + '"/><ellipse cx="75" cy="49" rx="14" ry="17" transform="rotate(-20 75 49)" fill="' + c.eyePatch + '"/>';
+  }
+  a += '<circle cx="45" cy="49" r="8.5" fill="#3b2b20" stroke="#241708" stroke-width="2"/><path d="M40.5 44.5 L49.5 53.5 M49.5 44.5 L40.5 53.5" stroke="#ffe9a8" stroke-width="1.8"/>' +
+    '<circle cx="75" cy="49" r="10.5" fill="#1d1030"/><circle cx="78.5" cy="45.5" r="3.4" fill="#fff"/><circle cx="72.5" cy="52" r="1.7" fill="#fff" opacity=".75"/>' +
+    '<path d="M52 68 Q60 75 68 68" stroke="#3b2b20" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+  return a;
+}
+var SHOP_ICON = {
+  gold: '<svg width="14" height="14" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="3"/><circle cx="22" cy="22" r="11" fill="none" stroke="#d98a00" stroke-width="2.5"/></svg>',
+  dia: '<svg width="15" height="13" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>',
+  lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  clock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e6dcff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  shield: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#5ee6f5" stroke="#0e7f95" stroke-width="1.6"/><path d="M8.5 11.5 L11 14 L15.5 9.5" fill="none" stroke="#0b3d4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  life: '<svg width="28" height="26" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff8ac2" stroke="#d6337a" stroke-width="2.5"/><path d="M23 13 V27 M16 20 H30" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>',
+  magnet: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4 H9 V12 A3 3 0 0 0 15 12 V4 H19 V12 A7 7 0 0 1 5 12 Z" fill="#ff3b5c" stroke="#ffb3c0" stroke-width="1.2" stroke-linejoin="round"/><rect x="5" y="4" width="4" height="3" fill="#ddd0f7"/><rect x="15" y="4" width="4" height="3" fill="#ddd0f7"/></svg>',
+  scroll: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2" fill="#fff3cf" stroke="#b97a00" stroke-width="1.5"/><circle cx="5" cy="5.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><circle cx="19" cy="18.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><path d="M8.5 9 H15.5 M8.5 12 H15.5 M8.5 15 H13" stroke="#b97a00" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  chest: '<svg width="76" height="64" viewBox="0 0 76 64" aria-hidden="true"><rect x="6" y="26" width="64" height="34" rx="6" fill="#a0612c" stroke="#5c3412" stroke-width="2.5"/><path d="M6 30 C6 14 18 6 38 6 C58 6 70 14 70 30 Z" fill="#c27a3a" stroke="#5c3412" stroke-width="2.5"/><rect x="31" y="24" width="14" height="16" rx="3" fill="#ffb520" stroke="#8a5a00" stroke-width="2"/><path d="M6 44 H70" stroke="#5c3412" stroke-width="2" stroke-dasharray="5 4"/></svg>',
+  bigDia: '<svg width="40" height="36" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2.5"/></svg>'
+};
+var SHOP_WALLET = '<div class="wallet" role="status">' +
+  '<span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/></svg><span class="w-label" data-shop-label="lGold"></span><b class="w-gold js-gold"></b></span>' +
+  '<span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-shop-label="lDiamonds"></span><b class="w-dia js-diamonds"></b></span>' +
+  '</div>';
+
+// ----- Affichage -----
+function renderShop(){
+  if (!shopRoot) return;
+  if (!shopUI.sel) shopUI.sel = shop.equipped;
+  var html = SHOP_WALLET;
+  var offer = shopOffer();
+  if (offer){
+    html += '<div class="shop-offer"><div class="shop-offer-in">' + bearSvg(offer.skin.colors, 66, "offer") +
+      '<div class="shop-offer-txt"><div class="shop-offer-top"><span class="shop-label">' + t("shopOffer") + '</span>' +
+      '<span class="shop-clock">' + SHOP_ICON.clock + '<span id="shopClock">' + shopClockText() + '</span></span></div>' +
+      '<div class="shop-offer-name">' + shopName(offer.skin) + '</div>' +
+      '<div class="shop-offer-price"><s>' + shopNum(offer.skin.price) + '</s><b>' + shopMoney("gold", offer.price) + '</b></div></div>' +
+      '<button class="shop-btn gold" type="button" data-act="try" data-id="' + offer.skin.id + '">' + t("shopTry") + '</button></div></div>';
+  }
+  var tabs = [["tenues", "shopTabSkins"], ["boost", "shopTabBoosts"], ["tresors", "shopTabTreasures"]];
+  html += '<div class="shop-tabs" role="tablist">';
+  for (var i = 0; i < tabs.length; i++){
+    html += '<button class="shop-tab" type="button" role="tab" data-act="tab" data-id="' + tabs[i][0] + '" aria-selected="' + (shopUI.tab === tabs[i][0]) + '">' + t(tabs[i][1]) + '</button>';
+  }
+  html += '</div>';
+  if (shopUI.tab === "tenues") html += shopSkinsHtml(offer);
+  else if (shopUI.tab === "boost") html += shopBoostsHtml();
+  else html += shopTreasuresHtml();
+  shopRoot.innerHTML = html;
+  var labels = shopRoot.querySelectorAll("[data-shop-label]");
+  for (var j = 0; j < labels.length; j++) labels[j].textContent = t(labels[j].getAttribute("data-shop-label"));
+  walletEls = null; // le porte-monnaie de la boutique est neuf : on le recherche
+  renderWallet();
+}
+
+function shopSkinsHtml(offer){
+  var k = shopSkinById(shopUI.sel) || shopSkinById("classique");
+  var own = shopOwns(k.id), eq = shop.equipped === k.id, btn;
+  if (eq) btn = '<button class="shop-btn done" type="button" disabled>' + t("shopEquipped") + '</button>';
+  else if (own) btn = '<button class="shop-btn lime" type="button" data-act="equip" data-id="' + k.id + '">' + t("shopEquip") + '</button>';
+  else if (k.cur === "lock") btn = '<button class="shop-btn muted" type="button" data-act="lockhint">' + t("shopBeatChef") + '</button>';
+  else btn = '<button class="shop-btn ' + k.cur + '" type="button" data-act="buyskin" data-id="' + k.id + '">' + fmt(t("shopBuy"), { price: shopMoney(k.cur, shopPrice(k)) }) + '</button>';
+  var html = '<div class="shop-try"><span class="shop-label">' + t("shopFitting") + '</span>' +
+    '<div class="shop-try-art">' + bearSvg(k.colors, 124, "try") + '</div>' +
+    '<div class="shop-try-txt"><h3>' + shopName(k) + '</h3><p>' + shopText(k, "blurb") + '</p>' + btn + '</div></div>';
+  html += '<div class="shop-grid">';
+  for (var i = 0; i < SHOP.tenues.length; i++){
+    var s = SHOP.tenues[i], o = shopOwns(s.id), e = shop.equipped === s.id, tag;
+    if (e) tag = '<span class="shop-tag eq">' + t("shopEquipped") + '</span>';
+    else if (o) tag = '<span class="shop-tag own">' + t("shopOwned") + '</span>';
+    else if (s.cur === "lock") tag = '<span class="shop-tag lock">' + t("shopLocked") + '</span>';
+    else tag = '<span class="shop-tag ' + s.cur + '">' + SHOP_ICON[s.cur] + shopNum(shopPrice(s)) + '</span>';
+    var locked = !o && s.cur === "lock";
+    html += '<button class="shop-card' + (shopUI.sel === s.id ? ' sel' : '') + '" type="button" data-act="pick" data-id="' + s.id + '" aria-pressed="' + (shopUI.sel === s.id) + '">' +
+      '<span class="shop-card-art' + (locked ? ' locked' : '') + '">' + bearSvg(s.colors, 76, "g" + i) +
+      (locked ? '<span class="shop-lock">' + SHOP_ICON.lock + '</span>' : '') +
+      (!o && offer && offer.skin.id === s.id ? '<span class="shop-promo">−' + Math.round((SHOP.offreRabais || 0) * 100) + ' %</span>' : '') +
+      '</span><span class="shop-card-name">' + shopName(s) + '</span>' + tag + '</button>';
+  }
+  return html + '</div>';
+}
+
+function shopBoostsHtml(){
+  var html = '<p class="shop-note">' + t("shopBoostNote") + '</p><div class="shop-grid">';
+  for (var i = 0; i < SHOP.coupsDePouce.length; i++){
+    var b = SHOP.coupsDePouce[i], n = shop.stock[b.id] || 0;
+    html += '<div class="shop-boost"><div class="shop-boost-top"><span class="shop-ico">' + (SHOP_ICON[b.id] || "") + '</span>' +
+      (n > 0 ? '<span class="shop-stock">×' + n + '</span>' : '') + '</div>' +
+      '<div class="shop-boost-name">' + shopName(b) + '</div><div class="shop-boost-desc">' + shopText(b, "desc") + '</div>' +
+      '<button class="shop-btn ' + b.cur + '" type="button" data-act="buyboost" data-id="' + b.id + '">' + shopMoney(b.cur, b.price) + '</button></div>';
+  }
+  return html + '</div>';
+}
+
+function shopTreasuresHtml(){
+  return '<div class="shop-chest">' + SHOP_ICON.chest + '<div style="flex:1"><div class="shop-row-title">' + t("shopChestT") + '</div>' +
+    '<div class="shop-row-sub">' + t("shopChestD") + '</div>' +
+    '<button class="shop-btn gold" type="button" data-act="chest">' + fmt(t("shopChestBtn"), { price: shopMoney("gold", SHOP.coffrePrix) }) + '</button></div></div>' +
+    '<div class="shop-row">' + SHOP_ICON.bigDia + '<div style="flex:1"><div class="shop-row-title">' + t("shopSwapT") + '</div>' +
+    '<div class="shop-row-sub">' + fmt(t("shopSwapD"), { n: SHOP.echangeOr }) + '</div></div>' +
+    '<button class="shop-btn violet" type="button" data-act="swap">' + t("shopSwapBtn") + '</button></div>';
+}
+
+// ----- Confirmation -----
+function shopAsk(c){ shopUI.confirm = c; renderShopConfirm(); }
+function renderShopConfirm(){
+  var c = shopUI.confirm;
+  if (!c){ shopConfirmEl.hidden = true; shopConfirmEl.innerHTML = ""; return; }
+  var have = c.cur === "gold" ? goldCoins : diamonds, ok = have >= c.price;
+  var title = c.kind === "skin" ? fmt(t("shopConfirmSkin"), { name: c.name }) : c.kind === "boost" ? fmt(t("shopConfirmBoost"), { name: c.name }) : t("shopConfirmChest");
+  var sub = c.kind === "skin" ? t("shopConfirmSkinD") : c.kind === "boost" ? t("shopConfirmBoostD") : t("shopConfirmChestD");
+  var after = ok ? shopNum(have) + " → " + shopMoney(c.cur, have - c.price) : shopMoney(c.cur, have);
+  shopConfirmEl.innerHTML = '<div class="shop-sheet" role="dialog" aria-modal="true" aria-labelledby="shopConfirmTitle">' +
+    '<div class="shop-grip" aria-hidden="true"></div>' +
+    (c.kind === "skin" ? bearSvg(shopSkinById(c.id).colors, 96, "cf") : "") +
+    '<h3 id="shopConfirmTitle">' + title + '</h3><p>' + sub + '</p>' +
+    '<div class="shop-sum"><div><span>' + t("shopSumPrice") + '</span><b style="color:' + (c.cur === "gold" ? "#ffcf4d" : "#5ee6f5") + '">' + shopMoney(c.cur, c.price) + '</b></div><hr>' +
+    '<div><span>' + (ok ? t("shopSumAfter") : t("shopSumHave")) + '</span><b>' + after + '</b></div></div>' +
+    (ok ? '<button class="shop-btn shop-yes" type="button" data-act="yes">' + t("shopYes") + '</button>' : '<p class="shop-poor">' + t("shopPoor") + '</p>') +
+    '<button class="shop-btn shop-no" type="button" data-act="no">' + t("shopNo") + '</button></div>';
+  shopConfirmEl.hidden = false;
+  var focus = shopConfirmEl.querySelector('[data-act="yes"]') || shopConfirmEl.querySelector('[data-act="no"]');
+  if (focus) focus.focus();
+}
+
+function shopPay(cur, price){
+  if (cur === "gold"){ if (goldCoins < price) return false; goldCoins -= price; return true; }
+  if (cur === "dia"){ if (diamonds < price) return false; diamonds -= price; return true; }
+  return false;
+}
+
+function shopToast(msg){
+  shopToastEl.textContent = msg;
+  shopToastEl.hidden = false;
+  clearTimeout(shopUI.toastT);
+  shopUI.toastT = setTimeout(function(){ shopToastEl.hidden = true; }, 2400);
+}
+
+function shopConfirmYes(){
+  var c = shopUI.confirm; if (!c) return;
+  if (!shopPay(c.cur, c.price)){ renderShopConfirm(); return; }
+  shopUI.confirm = null; renderShopConfirm();
+  if (c.kind === "skin"){
+    shop.owned[c.id] = true; shop.equipped = c.id;
+    shopToast(fmt(t("shopToastBought"), { name: c.name })); sndGift();
+  } else if (c.kind === "boost"){
+    shop.stock[c.id] = (shop.stock[c.id] || 0) + 1;
+    shopToast(fmt(t("shopToastBoost"), { name: c.name })); sndCoin();
+  } else {
+    openShopChest();
+  }
+  saveProgress(); renderShop();
+}
+
+// Coffre : rarement une tenue, sinon de l'or ou un coup de pouce
+function openShopChest(){
+  var skins = SHOP.tenues.filter(function(k){ return (k.cur === "gold" || k.cur === "dia") && !shopOwns(k.id); });
+  var r = Math.random();
+  if (skins.length && r < 0.1){
+    var k = skins[Math.floor(Math.random() * skins.length)];
+    shop.owned[k.id] = true;
+    shopUI.sel = k.id;
+    shopToast(fmt(t("shopToastChestSkin"), { name: shopName(k) }));
+  } else if (r < 0.55){
+    var golds = [100, 150, 200, 200, 300, 300, 500];
+    var g = golds[Math.floor(Math.random() * golds.length)];
+    goldCoins += g;
+    shopToast(fmt(t("shopToastChestGold"), { n: g }));
+  } else {
+    var b = SHOP.coupsDePouce[Math.floor(Math.random() * SHOP.coupsDePouce.length)];
+    shop.stock[b.id] = (shop.stock[b.id] || 0) + 1;
+    shopToast(fmt(t("shopToastChestBoost"), { name: shopName(b) }));
+  }
+  sndGift();
+}
+
+function onShopClick(e){
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if (!el) return;
+  var act = el.getAttribute("data-act"), id = el.getAttribute("data-id");
+  if (act === "tab"){ shopUI.tab = id; renderShop(); }
+  else if (act === "pick"){ shopUI.sel = id; renderShop(); }
+  else if (act === "try"){ shopUI.tab = "tenues"; shopUI.sel = id; renderShop(); }
+  else if (act === "equip"){ shop.equipped = id; saveProgress(); shopToast(fmt(t("shopToastEquipped"), { name: shopName(shopSkinById(id)) })); renderShop(); }
+  else if (act === "lockhint"){ shopToast(t("shopToastLocked")); }
+  else if (act === "buyskin"){ var k = shopSkinById(id); shopAsk({ kind: "skin", id: id, name: shopName(k), cur: k.cur, price: shopPrice(k) }); }
+  else if (act === "buyboost"){ var b = shopBoostById(id); shopAsk({ kind: "boost", id: id, name: shopName(b), cur: b.cur, price: b.price }); }
+  else if (act === "chest"){ shopAsk({ kind: "chest", cur: "gold", price: SHOP.coffrePrix }); }
+  else if (act === "swap"){
+    if (diamonds < 1){ shopToast(t("shopToastNoDia")); return; }
+    diamonds -= 1; goldCoins += SHOP.echangeOr; saveProgress();
+    shopToast(fmt(t("shopToastSwap"), { n: SHOP.echangeOr })); sndCoin(); renderShop();
+  }
+  else if (act === "yes"){ shopConfirmYes(); }
+  else if (act === "no"){ shopUI.confirm = null; renderShopConfirm(); }
+}
+shopRoot.addEventListener("click", onShopClick);
+shopConfirmEl.addEventListener("click", function(e){
+  if (e.target === shopConfirmEl){ shopUI.confirm = null; renderShopConfirm(); return; }
+  onShopClick(e);
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && shopUI.confirm){ shopUI.confirm = null; renderShopConfirm(); }
+});
+
+function openShop(){
+  shopUI.sel = shop.equipped; shopUI.confirm = null;
+  renderShop();
+  overlayStart.hidden = true; overlayShop.hidden = false; overlayShop.scrollTop = 0;
+  scrollCenterOn(overlayShop, false);
+  clearInterval(shopUI.clock);
+  shopUI.clock = setInterval(function(){
+    if (overlayShop.hidden){ clearInterval(shopUI.clock); return; }
+    var el = document.getElementById("shopClock"); if (el) el.textContent = shopClockText();
+  }, 30000);
+}
+function closeShop(){
+  shopUI.confirm = null; renderShopConfirm();
+  clearInterval(shopUI.clock);
+  clearTimeout(shopUI.toastT); shopToastEl.hidden = true;
+  walletEls = null;
+  showIntro();
+}
+btnShop.addEventListener("click", openShop);
+btnShopBack.addEventListener("click", closeShop);
+
+// Coups de pouce : un de chaque sorte est utilisé au départ de la partie
+function applyShopBoosts(){
+  shopMagnetRun = false;
+  var used = [];
+  function take(id){ if ((shop.stock[id] || 0) > 0){ shop.stock[id]--; used.push(shopName(shopBoostById(id))); return true; } return false; }
+  if (take("life")){ lives = 4; maxLives = 4; }
+  if (take("shield")){ bonusShieldHits = Math.max(bonusShieldHits, 1); }
+  if (take("magnet")){ shopMagnetRun = true; }
+  if (take("scroll")){
+    skillPoints += 1;
+    setTimeout(function(){ if (state === "playing" && skillPoints > 0) openSkillChoice(); }, 900);
+  }
+  if (used.length){
+    saveProgress();
+    setTimeout(function(){ addPopup(W/2, H*0.3, fmt(t("popBoosts"), { list: used.join(", ") }), "#d7f651"); }, 50);
+  }
+}
+
+
+// ---------- Contrôles, navigation et démarrage ----------
+function startGame(){
+  document.body.classList.add("in-game");
+  inputX = null; inputKind = null; inputDown = false; inputVel = 0;
+  inputSettleUntil = 0; lastSampleX = null; followWas = false;
+  pointerActive = false; activePointerId = null;
+  keys.left = false; keys.right = false;
+  score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
+  combo = 0; bestComboRun = 0;
+  missionsCheckWeek(); mTrack("games", 1);
+  pandaShownSecond = -1; rebornsUsed = 0; // or et diamants : gardés d'une partie à l'autre
+  bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
+  bonusTimers = { points:0, shield:0 };
+  bonusActiveLevels = { points:0, shield:0, panda:0, slowmo:0 };
+  slowUntil = 0; superPandaUntil = 0;
+  bonusShieldShownSecond = -1; superPandaShownSecond = -1; bonusShieldHits = 0;
+  pandaIndicator.classList.remove("show");
+  bonusShieldIndicator.classList.remove("show");
+  superPandaIndicator.classList.remove("show");
+  nextBonusLevel = 5;
+  // Boss : remis à zéro à chaque partie
+  boss = null; bossCount = 0; nextBossLevel = BOSS_EVERY; wasabiUntil = 0; chefBeaten = false;
+  skillLevels = { solid:0, speed:0, magnetPerm:0, chancePerm:0 };
+  skillPoints = 0;
+  currentBonusChoices = [];
+  overlayBonus.hidden = true;
+  overlaySkill.hidden = true;
+  overlaySkills.hidden = true;
+  lastBonusRailHtml = null;
+  renderBonusBar(performance.now());
+  renderSkillRail();
+  renderSkillGrids();
+  items = []; popups = [];
+  pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
+  spawnTimer = 0.3;
+  setPill(null);
+  applyShopBoosts(); // coups de pouce achetés à la boutique
+  renderHUD();
+  state = "playing";
+  syncHud();
+  overlayStart.hidden = true;
+  stageWrap.hidden = false;
+  gameControls.hidden = false;
+  howtoLine.hidden = false;
+  resize();
+  bear.x = W/2; bear.targetX = W/2;
+  overlayOver.hidden = true;
+  overlayBoard.hidden = true;
+  overlayRules.hidden = true;
+  runEntry = null;
+  btnPause.disabled = false;
+  btnRestart.disabled = false;
+  btnPause.textContent = t("pause");
+  centerGameFrame();
+  beep(520, .08, "sine", .06);
+}
+
+function finalScoreText(){
+  return fmt(t("finalScore"), { score: score, caught: caught, gold: goldCoins, diamonds: diamonds, best: best, combo: bestComboRun });
+}
+
+function endGame(){
+  state = "over";
+  syncHud();
+  if (score > best) best = score;
+  if (runEntry){ runEntry.score = score; runEntry.hearts = caught; runEntry.level = level; }
+  else { runEntry = { score: score, hearts: caught, level: level }; gameHistory.push(runEntry); }
+  finalScore.textContent = finalScoreText();
+  renderTotals();
+  updateRebornUI();
+  overlayOver.hidden = false;
+  btnPause.disabled = true;
+  btnRestart.disabled = true;
+  setPill(null);
+  saveProgress();
+}
+
+function updateRebornUI(){
+  if (rebornsUsed === 0){
+    btnReborn.hidden = false;
+    if (goldCoins >= 100){
+      btnReborn.textContent = t("rebornBtnGold");
+      btnReborn.disabled = false;
+      rebornInfo.textContent = fmt(t("rebornReady"), { level: level });
+    } else {
+      btnReborn.textContent = t("rebornBtnDiamond");
+      btnReborn.disabled = diamonds < 5;
+      rebornInfo.textContent = diamonds >= 5
+        ? fmt(t("rebornPayDiamond"), { level: level })
+        : fmt(t("rebornNoEither"), { g: goldCoins, d: diamonds });
+    }
+  } else if (rebornsUsed === 1){
+    btnReborn.hidden = false;
+    btnReborn.textContent = t("rebornBtnDiamond");
+    btnReborn.disabled = diamonds < 5;
+    rebornInfo.textContent = diamonds >= 5
+      ? fmt(t("rebornReady"), { level: level })
+      : fmt(t("rebornNoDiamond"), { x: diamonds });
+  } else {
+    btnReborn.hidden = true;
+    rebornInfo.textContent = t("rebornDone");
+  }
+}
+
+function doReborn(){
+  if (state !== "over") return;
+  if (rebornsUsed === 0){
+    if (goldCoins >= 100){
+      goldCoins -= 100;
+    } else if (diamonds >= 5){
+      diamonds -= 5;
+    } else return;
+  } else if (rebornsUsed === 1){
+    if (diamonds < 5) return;
+    diamonds -= 5;
+  } else return;
+  rebornsUsed++;
+  lives = maxLives; // on repart avec toutes ses vies, bonus gardés
+  combo = 0;
+  items = []; popups = [];
+  pandaUntil = 0; hurtUntil = 0; shakeUntil = 0; wasabiUntil = 0;
+  // Si on est mort pendant un boss, le combat reprend (même vie du boss), avec un petit répit
+  if (boss){ boss.warnings = []; boss.attackT = 1.6; boss.spoolT = 1.2; }
+  spawnTimer = 0.4;
+  bear.x = W/2; bear.targetX = W/2;
+  setPill(null);
+  renderHUD();
+  state = "playing";
+  syncHud();
+  overlayOver.hidden = true;
+  btnPause.disabled = false;
+  btnRestart.disabled = false;
+  btnPause.textContent = t("pause");
+  centerGameFrame();
+  sndMagic();
+  saveProgress();
+}
+
+function togglePause(){
+  if (state === "playing"){
+    state = "paused";
+    btnPause.textContent = t("resume");
+  } else if (state === "paused"){
+    state = "playing";
+    btnPause.textContent = t("pause");
+  }
+  syncHud();
+}
+
+btnBoard.addEventListener("click", function(){ renderBoard(); overlayStart.hidden = true; overlayBoard.hidden = false; });
+btnRules.addEventListener("click", function(){ overlayStart.hidden = true; overlayRules.hidden = false; overlayRules.scrollTop = 0; scrollCenterOn(overlayRules, false); });
+btnBoardBack.addEventListener("click", showIntro);
+btnMissions.addEventListener("click", function(){ renderMissions(); overlayStart.hidden = true; overlayMissions.hidden = false; overlayMissions.scrollTop = 0; scrollCenterOn(overlayMissions, false); });
+btnMissionsBack.addEventListener("click", showIntro);
+btnRulesBack.addEventListener("click", showIntro);
+btnRulesBackTop.addEventListener("click", showIntro);
+btnStart.addEventListener("click", startGame);
+btnReborn.addEventListener("click", doReborn);
+btnAgain.addEventListener("click", startGame);
+btnMenu.addEventListener("click", goToMenu);
+btnRestart.addEventListener("click", startGame);
+btnPause.addEventListener("click", togglePause);
+
+btnSound.addEventListener("click", function(){
+  soundOn = !soundOn;
+  btnSound.textContent = soundOn ? t("soundOn") : t("soundOff");
+  btnSound.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  if (soundOn) beep(660, .1, "sine", .1);
+  saveProgress();
+});
+
+// ---------- Entrée du pointeur : on ENREGISTRE, on ne déplace rien ici ----------
+var inputX = null;        // dernier clientX reçu
+var inputKind = null;     // "mouse" | "touch" | "pen"
+var inputDown = false;    // doigt / stylet posé, ou bouton de souris enfoncé
+var inputT = 0;           // horodatage du dernier événement reçu
+var inputVel = 0;
+var inputSettleUntil = 0; // après le lever du doigt, le suivi se termine en douceur jusqu'à cet instant
+var lastSampleX = null, lastSampleT = 0;
+var followWas = false;
+
+// Après un toucher, certains navigateurs envoient un faux mouvement de
+// souris au même endroit : on l'ignore un court instant.
+var ignoreMouseUntil = 0;
+
+function recordInput(clientX, kind, ts){
+  if (kind === "mouse" && ts < ignoreMouseUntil) return;
+  inputX = clientX;
+  inputKind = kind;
+  inputT = ts;
+  lastSampleX = clientX;
+  lastSampleT = ts;
+}
+
+function releaseInput(kind, ts){
+  inputDown = false;
+  activePointerId = null;
+  inputSettleUntil = ts + 170;
+  inputVel = 0;
+  lastSampleX = null;
+  if (kind && kind !== "mouse") ignoreMouseUntil = ts + 600;
+}
+
+function followActive(ts){
+  if (inputX === null) return false;
+  if (inputDown) return true;
+  if (inputKind === "mouse") return true;
+  return ts < inputSettleUntil;
+}
+
+canvas.addEventListener("pointerdown", function(e){
+  pointerActive = true;
+  activePointerId = e.pointerId;
+  inputDown = true;
+  inputVel = 0; lastSampleX = null;
+  recordInput(e.clientX, e.pointerType || "touch", e.timeStamp || performance.now());
+  if (e.preventDefault) e.preventDefault();
+  if (canvas.setPointerCapture) { try{ canvas.setPointerCapture(e.pointerId); }catch(err){} }
+});
+
+canvas.addEventListener("pointermove", function(e){
+  if (state !== "playing") return;
+  if (activePointerId !== null && e.pointerId !== activePointerId) return;
+  var kind = e.pointerType || "touch";
+  if (kind !== "mouse" && !pointerActive) return;
+  recordInput(e.clientX, kind, e.timeStamp || performance.now());
+});
+
+function endPointer(e){
+  if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+  pointerActive = false;
+  releaseInput(e.pointerType || null, e.timeStamp || performance.now());
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+window.addEventListener("pointerup", endPointer);
+window.addEventListener("pointercancel", endPointer);
+
+// Repli tactile pour les webviews qui n'émettent pas bien les pointer events.
+canvas.addEventListener("touchstart", function(e){
+  if (state !== "playing" || !e.touches || !e.touches.length) return;
+  pointerActive = true;
+  inputDown = true;
+  inputVel = 0; lastSampleX = null;
+  recordInput(e.touches[0].clientX, "touch", e.timeStamp || performance.now());
+}, { passive: true });
+canvas.addEventListener("touchmove", function(e){
+  if (state !== "playing") return;
+  if (e.cancelable) e.preventDefault();
+  if (!pointerActive || !e.touches || !e.touches.length) return;
+  recordInput(e.touches[0].clientX, "touch", e.timeStamp || performance.now());
+}, { passive: false });
+function endTouch(e){
+  pointerActive = false;
+  releaseInput("touch", (e && e.timeStamp) || performance.now());
+}
+canvas.addEventListener("touchend", endTouch);
+canvas.addEventListener("touchcancel", endTouch);
+
+// Clavier. Avant : dès que la souris avait survolé le jeu, les flèches ne
+// marchaient plus (la souris reprenait la main à chaque image). Maintenant
+// une flèche reprend le contrôle jusqu'au prochain mouvement de souris.
+// Espace / P / Échap mettent en pause ; Espace ne fait plus défiler la page.
+window.addEventListener("keydown", function(e){
+  var onBtn = e.target && e.target.tagName === "BUTTON";
+  var inGame = (state === "playing" || state === "paused");
+  if (e.key === "ArrowLeft"){ keys.left = true; inputX = null; if (inGame) e.preventDefault(); }
+  if (e.key === "ArrowRight"){ keys.right = true; inputX = null; if (inGame) e.preventDefault(); }
+  if ((e.key === " " || e.key === "Enter") && state === "idle" && !overlayStart.hidden && !onBtn){
+    e.preventDefault(); startGame(); return;
+  }
+  if (inGame && (e.key === "p" || e.key === "P" || e.key === "Escape" || (e.key === " " && !onBtn))){
+    e.preventDefault(); togglePause();
+  }
+});
+
+window.addEventListener("keyup", function(e){
+  if (e.key === "ArrowLeft") keys.left = false;
+  if (e.key === "ArrowRight") keys.right = false;
+});
+
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden){
+    if (state === "playing") togglePause();
+    saveProgress(); // l'or ramassé en cours de partie n'est pas perdu si on ferme l'onglet
+  }
+});
+window.addEventListener("pagehide", saveProgress);
+
+var langBtns = document.querySelectorAll(".lang-btn");
+for (var lb = 0; lb < langBtns.length; lb++){
+  langBtns[lb].addEventListener("click", function(){
+    lang = this.getAttribute("data-lang");
+    applyLanguage();
+    saveProgress();
+  });
+}
+
+// Icônes des bonus et des skills dans le panneau des règles
+var iconSpans = document.querySelectorAll("[data-icon]");
+for (var ic = 0; ic < iconSpans.length; ic++) iconSpans[ic].innerHTML = bonusIcon(iconSpans[ic].getAttribute("data-icon"), 34);
+var skillIconSpans = document.querySelectorAll("[data-skill-icon]");
+for (var sic = 0; sic < skillIconSpans.length; sic++) skillIconSpans[sic].innerHTML = skillIcon(skillIconSpans[sic].getAttribute("data-skill-icon"), 34);
+
+// Dessins des boss : chargés une fois, puis affichés dans le jeu et les règles
+loadBossArt();
+fillBossArtSpans();
+
+loadSave();
+updateMissionBadge();
+initBg();
+buildItemSprites();
+renderHUD();
+renderSkillGrids();
+applyLanguage();
+syncHud();
+
+// Ouverture du jeu : on arrive sur l'écran d'accueil. La scène de jeu reste
+// cachée et la partie ne commence qu'au toucher du bouton Commencer.
+overlayStart.hidden = false;
+overlayBoard.hidden = true;
+overlayRules.hidden = true;
+overlaySkills.hidden = true;
+overlayOver.hidden = true;
+overlayBonus.hidden = true;
+overlaySkill.hidden = true;
+stageWrap.hidden = true;
+gameControls.hidden = true;
+howtoLine.hidden = true;
+
+requestAnimationFrame(function(ts){ lastTime = ts; requestAnimationFrame(loop); });
+
+centerOnOpen();
+window.addEventListener("load", centerOnOpen);
+
+// Les polices et la mise en page peuvent changer la taille du canvas après coup
+setTimeout(resize, 300);
+setTimeout(resize, 1200);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+
+// Petit accès de test (console du navigateur) : sauter directement à un boss.
+window.__trappeTest = { boss: function(){ if (state === "playing"){ level = Math.max(level, nextBossLevel); nextBonusLevel = level + 5; renderHUD(); maybeOpenReward(); } } };
+
+    })();
+    

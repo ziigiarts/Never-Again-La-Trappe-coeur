@@ -1,0 +1,666 @@
+/* Never Again : La Trappe-cœur — styles */
+:root{
+  --bg:#f4efff;
+  --bg-soft:#ffffff;
+  --ink:#241536;
+  --ink-soft:#5c4a78;
+  --violet:#7c3aed;
+  --violet-deep:#5b21b6;
+  --pink:#ff2e88;
+  --pink-soft:#ffe3f0;
+  --lime:#bfe62e;
+  --lime-bright:#d7f651;
+  --gold:#ffb520;
+  --red:#ff3b5c;
+  --stage:#170b2a;
+  --stage-2:#221038;
+  --line:#ddd0f7;
+  --hud-bg:#ffffff;
+  --shadow:0 18px 40px rgba(64,28,120,.16);
+  --radius:22px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12081f;
+    --bg-soft:#1e1133;
+    --ink:#f7f1ff;
+    --ink-soft:#c9b8e8;
+    --violet:#a78bfa;
+    --violet-deep:#8b5cf6;
+    --pink:#ff5ca2;
+    --pink-soft:#3a1530;
+    --line:#38235c;
+    --hud-bg:#1e1133;
+    --shadow:0 18px 40px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+html,body{margin:0;padding:0}
+body{
+  font-synthesis:none;
+  font-family:"Nunito",system-ui,-apple-system,Segoe UI,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+.page{
+  max-width:680px;
+  margin:0 auto;
+  padding:22px 16px 36px;
+  /* Encoche des téléphones (viewport-fit=cover) : rien ne passe dessous */
+  padding-top:max(22px, env(safe-area-inset-top));
+  padding-left:max(16px, env(safe-area-inset-left));
+  padding-right:max(16px, env(safe-area-inset-right));
+  padding-bottom:max(36px, env(safe-area-inset-bottom));
+}
+/* ---------- En-tête ---------- */
+header{text-align:center;padding:6px 4px 16px}
+.collection{
+  display:inline-block;
+  font-size:.78rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--violet);
+  border:2px dashed var(--violet);
+  border-radius:999px;
+  padding:5px 14px;
+  margin-bottom:12px;
+}
+h1{
+  font-family:"Chewy",cursive;
+  font-size:clamp(2rem,8vw,3.1rem);
+  line-height:1.02;
+  margin:0 0 8px;
+  font-weight:800;
+}
+h1 .coeur{color:var(--pink)}
+.intro{
+  margin:0 auto;
+  max-width:46ch;
+  color:var(--ink-soft);
+  font-size:1.02rem;
+  font-weight:700;
+  line-height:1.5;
+}
+/* ---------- HUD ---------- */
+/* Bandeau compact : une seule ligne, l'or et les diamants en icône + chiffre */
+.hud{
+  display:grid;
+  grid-template-columns:1.1fr .8fr 1.6fr .95fr .8fr;
+  gap:5px;
+  margin-bottom:6px;
+}
+.hud-value.gold{color:#c78100}
+.hud-value.diamond{color:#0e9bb5}
+@media (prefers-color-scheme: dark){
+  .hud-value.gold{color:#ffcf4d}
+  .hud-value.diamond{color:#5ee6f5}
+}
+/* ---------- Indicateurs d'état en haut, au centre du cadre de jeu : panda, bouclier bonus et super ourson (avec secondes) ---------- */
+.top-indicators{
+  position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;
+  display:flex;flex-direction:row;gap:8px;
+  pointer-events:none;
+}
+.panda-indicator,.bonus-shield-indicator,.super-panda-indicator{
+  display:none;flex-direction:column;align-items:center;gap:2px;
+  background:rgba(18,7,34,.62);
+  border-radius:12px;padding:6px 7px 5px;
+  text-align:center;
+}
+.bonus-shield-indicator{border:1.5px solid rgba(255,181,32,.85);color:#ffe1a1}
+.panda-indicator{border:1.5px solid rgba(255,255,255,.75);color:#fff}
+.super-panda-indicator{border:1.5px solid rgba(215,246,81,.9);color:#fff}
+.panda-indicator.show,.bonus-shield-indicator.show,.super-panda-indicator.show{display:flex}
+.panda-indicator svg,.bonus-shield-indicator svg,.super-panda-indicator svg{display:block}
+.bonus-shield-seconds,.super-panda-seconds{
+  font-family:"Chewy",cursive;font-weight:800;font-size:.95rem;line-height:1;
+  color:#fff;white-space:nowrap;
+}
+.panda-seconds{
+  font-family:"Chewy",cursive;font-weight:800;font-size:.95rem;line-height:1;
+  color:#fff;white-space:nowrap;
+}
+.hud-cell{
+  background:var(--hud-bg);
+  border:2px solid var(--line);
+  border-radius:16px;
+  padding:8px 6px 7px;
+  text-align:center;
+  min-width:0;
+}
+.hud-label{
+  display:block;
+  font-size:.66rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);
+  white-space:nowrap;
+}
+.hud-value{
+  display:block;
+  font-family:"Chewy",cursive;
+  font-size:1.45rem;font-weight:800;line-height:1.15;
+  color:var(--ink);
+}
+.hud-value.pink{color:var(--pink)}
+.lives{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;padding-top:4px;min-height:26px;align-items:center}
+.lives svg{width:22px;height:20px;flex:none}
+.lives svg.off{opacity:.18;filter:grayscale(1)}
+.hud .hud-cell{padding:4px 3px;border-radius:12px;border-width:1.5px;display:flex;flex-direction:column;justify-content:center}
+.hud .hud-label{font-size:.56rem;letter-spacing:.06em}
+.hud .hud-value{font-size:1.12rem;line-height:1.1}
+.hud .lives{gap:2px;padding-top:2px;min-height:16px}
+.hud .lives svg{width:15px;height:14px}
+.hud .hud-cell.money{flex-direction:row;align-items:center;justify-content:center;gap:4px}
+.hud .hud-cell.money svg{flex:none}
+/* ---------- Scène de jeu ---------- */
+.stage-wrap{
+  position:relative;
+  border-radius:var(--radius);
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  border:3px solid var(--violet-deep);
+  background:var(--stage);
+  scroll-margin-top:10px;
+  scroll-margin-bottom:10px;
+}
+canvas{
+  display:block;
+  width:100%;
+  aspect-ratio: 42 / 54;
+  max-height:min(72vh, calc(100dvh - 140px));
+  touch-action:none;
+  cursor:pointer;
+  background:radial-gradient(120% 90% at 50% 0%, var(--stage-2) 0%, var(--stage) 62%);
+}
+@media (min-width:560px){
+  canvas{aspect-ratio: 46 / 52}
+}
+/* ---------- Pendant la partie : le titre disparaît et la fenêtre de jeu
+   prend toute la hauteur libre de l'écran (bandeau + boutons déduits) ---------- */
+body.in-game header{display:none}
+body.in-game .page{padding-top:max(8px, env(safe-area-inset-top))}
+body.in-game .controls{margin-top:8px}
+body.in-game canvas{
+  aspect-ratio:auto;
+  height:calc(100vh - 142px);
+  height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height:380px;
+  max-height:none;
+}
+.status-pill{
+  position:absolute;top:78px;left:50%;transform:translateX(-50%);
+  background:var(--gold);color:#3a2400;
+  font-weight:900;font-size:.85rem;
+  padding:6px 16px;border-radius:999px;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+  opacity:0;pointer-events:none;transition:opacity .2s;
+  white-space:nowrap;
+}
+.status-pill.show{opacity:1}
+/* Pendant un boss, le haut de la scène est occupé par le boss et sa barre de vie :
+   la pastille d'état descend en bas de la scène. */
+.stage-wrap.boss-on .status-pill{top:auto;bottom:14px}
+.overlay{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+  padding:24px;
+  background:rgba(18,7,34,.78);
+  backdrop-filter:blur(3px);
+  color:#fff;
+  overflow-y:auto;
+}
+.overlay[hidden]{display:none}
+.overlay h2{
+  font-family:"Chewy",cursive;
+  font-size:clamp(1.9rem,7vw,2.6rem);
+  margin:0 0 6px;line-height:1.05;
+}
+.overlay p{margin:0 0 6px;font-weight:700;color:#e6dcff;line-height:1.5;max-width:38ch}
+.overlay .final-score{
+  font-family:"Chewy",cursive;
+  font-size:1.25rem;font-weight:800;color:var(--gold);
+  margin:4px 0 16px;
+}
+.btn{
+  font-family:"Chewy",cursive;
+  font-size:1.15rem;font-weight:800;
+  border:none;border-radius:999px;
+  padding:13px 34px;
+  cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn:active{transform:scale(.96)}
+.btn-play{
+  background:var(--pink);color:#fff;
+  box-shadow:0 8px 0 #b31257, 0 14px 26px rgba(0,0,0,.35);
+}
+.btn-play:active{box-shadow:0 3px 0 #b31257}
+/* ---------- Contrôles ---------- */
+.controls{
+  display:flex;gap:10px;margin-top:14px;
+}
+.controls .btn{flex:1;padding:13px 10px;font-size:1.05rem}
+.btn-main{background:var(--violet);color:#fff;box-shadow:0 7px 0 var(--violet-deep)}
+.btn-main:active{box-shadow:0 2px 0 var(--violet-deep)}
+.btn-ghost{
+  background:var(--bg-soft);color:var(--ink);
+  border:2px solid var(--line);
+  box-shadow:none;
+}
+.btn[disabled]{opacity:.45;cursor:default}
+.howto{
+  text-align:center;
+  color:var(--ink-soft);font-weight:800;font-size:.92rem;
+  margin:12px 4px 0;line-height:1.5;
+}
+/* ---------- Légende ---------- */
+.legend{margin-top:26px}
+.legend h2{
+  font-family:"Chewy",cursive;
+  font-size:1.45rem;margin:0 0 4px;font-weight:800;
+}
+.legend .sub{color:var(--ink-soft);font-weight:700;margin:0 0 14px;font-size:.95rem;line-height:1.5}
+.legend-grid{
+  display:grid;grid-template-columns:1fr;gap:10px;
+}
+@media (min-width:520px){
+  .legend-grid{grid-template-columns:1fr 1fr}
+}
+.legend-item{
+  display:flex;gap:13px;align-items:flex-start;
+  background:var(--bg-soft);
+  border:2px solid var(--line);
+  border-radius:18px;
+  padding:13px 15px;
+}
+.legend-item .art{
+  flex:none;width:52px;height:52px;
+  display:flex;align-items:center;justify-content:center;
+}
+.legend-item h3{
+  font-family:"Chewy",cursive;
+  margin:0 0 2px;font-size:1.05rem;font-weight:800;line-height:1.2;
+}
+.legend-item p{margin:0;color:var(--ink-soft);font-weight:700;font-size:.88rem;line-height:1.45}
+.points{font-weight:900;color:var(--pink)}
+.points.good{color:#3d9b1f}
+@media (prefers-color-scheme: dark){ .points.good{color:var(--lime-bright)} }
+.origin{
+  margin-top:18px;
+  border:2px dashed var(--violet);
+  border-radius:18px;
+  padding:14px 16px;
+  color:var(--ink-soft);
+  font-weight:700;font-size:.92rem;line-height:1.6;
+}
+.origin strong{color:var(--ink)}
+/* Images des boss dans les règles (elles viennent de BOSS_IMAGES) */
+.art img.boss-art{display:block;max-width:100%;max-height:100%;object-fit:contain}
+/* ---------- Totaux (écran de fin) ---------- */
+.totals{
+  background:rgba(255,255,255,.08);
+  border:1.5px solid rgba(255,255,255,.28);
+  border-radius:14px;
+  padding:10px 14px 12px;
+  margin:2px 0 12px;
+  width:min(100%,400px);
+}
+.totals h3{
+  font-family:"Chewy",cursive;font-size:1rem;font-weight:800;
+  color:var(--gold);margin:0 0 7px;
+}
+.totals-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;text-align:left}
+.tot-row{display:flex;justify-content:space-between;gap:8px;font-size:.86rem;font-weight:700;color:#e6dcff}
+.tot-row b{color:#fff;font-family:"Chewy",cursive}
+.btn-reborn{
+  background:var(--gold);color:#3a2400;
+  box-shadow:0 7px 0 #d98a00, 0 12px 22px rgba(0,0,0,.3);
+  margin-bottom:8px;
+}
+.btn-reborn:active{box-shadow:0 2px 0 #d98a00}
+.btn-reborn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.reborn-info{font-size:.88rem !important;margin:0 0 12px !important}
+/* ---------- Bonus actifs (temps ralenti, points x2) : icônes à droite de la scène de jeu ---------- */
+.bonus-rail{
+  position:absolute;right:10px;top:12px;z-index:3;
+  display:none;flex-direction:column;gap:8px;
+  pointer-events:none;
+}
+.bonus-rail.show{display:flex}
+.bonus-slot{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:rgba(18,7,34,.55);
+  border:1.5px solid rgba(255,255,255,.28);
+  border-radius:12px;padding:5px 4px 4px;
+}
+.bonus-slot svg{display:block}
+.bonus-slot .slot-seconds{
+  font-family:"Chewy",cursive;font-weight:800;font-size:.8rem;line-height:1;
+  color:#fff;white-space:nowrap;
+}
+/* ---------- Skills actifs : icônes à gauche, SANS minuteur (permanents pendant la partie) ---------- */
+.left-rails{
+  position:absolute;left:10px;top:12px;z-index:3;
+  display:flex;flex-direction:column;gap:10px;
+  pointer-events:none;
+}
+.skill-rail{display:none;flex-direction:column;gap:8px}
+.skill-rail.show{display:flex}
+.skill-slot{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:rgba(18,7,34,.62);
+  border:1.5px solid rgba(255,181,32,.75);
+  border-radius:12px;padding:5px 4px 4px;
+}
+.skill-slot svg{display:block}
+.skill-slot .slot-lvl{
+  font-family:"Chewy",cursive;font-weight:800;font-size:.72rem;line-height:1;
+  color:var(--gold);white-space:nowrap;
+}
+/* ---------- Arbre de skills : nœuds reliés par des branches ---------- */
+.skill-points-badge{
+  display:inline-block;background:var(--gold);color:#3a2400;
+  font-family:"Chewy",cursive;font-weight:800;font-size:1rem;
+  border-radius:999px;padding:5px 16px;margin:2px 0 4px;
+}
+.skill-tree{
+  position:relative;
+  display:flex;flex-direction:column;align-items:stretch;
+  width:min(100%,460px);margin-top:10px;
+}
+/* Rangées de nœuds : 1 nœud centré, puis 2 côte à côte, puis 1 centré */
+.tree-row{display:flex;gap:14px;justify-content:center}
+.tree-row.single .skill-node{flex:0 1 74%;max-width:320px}
+.tree-row.double .skill-node{flex:1 1 0;min-width:0}
+@media (max-width:400px){
+  .tree-row{gap:10px}
+  .tree-row.single .skill-node{flex-basis:88%}
+}
+/* Branches (SVG) qui relient les rangées de nœuds entre elles.
+   Éteintes (violet-gris) tant que le palier suivant est verrouillé,
+   dorées dès qu'il est débloqué. */
+.tree-branch{height:36px;color:#57497a;opacity:.6;flex:none}
+.tree-branch.is-lit{color:var(--gold);opacity:1}
+.tree-branch.trunk{color:#a78bfa;opacity:1}
+.tree-branch svg{display:block;width:100%;height:100%}
+.tree-branch.trunk{height:24px}
+/* Racine de l'arbre, sous le dernier nœud */
+.tree-root{
+  align-self:center;flex:none;
+  width:48px;height:48px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#3a2060;border:3px solid var(--gold);
+  box-shadow:0 6px 16px rgba(0,0,0,.35);
+}
+/* Nœud de skill : médaillon rond + nom + description + 4 points de niveau */
+.skill-node{
+  position:relative;
+  font-family:inherit;text-align:center;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;
+  background:#2b1849;color:#fff;
+  border:3px solid var(--violet);border-radius:20px;
+  padding:12px 12px 11px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.skill-node:active{transform:scale(.97)}
+.skill-node[disabled]{cursor:default}
+/* Un point est disponible : le nœud s'illumine en doré, prêt à être touché */
+.skill-node.is-available{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(255,181,32,.35), 0 10px 24px rgba(0,0,0,.35);
+}
+/* Skill au maximum : nœud grisé, comme éteint dans l'arbre */
+.skill-node.is-maxed{
+  border-color:#6f6a7a;
+  filter:grayscale(1);
+  opacity:.5;
+  box-shadow:none;
+}
+/* Skill verrouillé (prérequis pas encore rempli) : nœud grisé et cadenas,
+   il ne peut pas recevoir de point */
+.skill-node.is-locked{
+  border-color:#6f6a7a;
+  background:#241838;
+  opacity:.75;
+  box-shadow:none;
+}
+.skill-node.is-locked .node-medallion{filter:grayscale(1);opacity:.6}
+.skill-node .node-lock{
+  position:absolute;top:8px;right:8px;z-index:2;
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#241536;border:2px solid var(--gold);
+  filter:none;
+}
+.skill-node .node-state.req{white-space:normal;line-height:1.35;color:#e8ddc9}
+/* Médaillon : anneau de progression doré qui se remplit level par level */
+.skill-node .node-medallion{
+  flex:none;width:62px;height:62px;border-radius:50%;
+  padding:4px;margin-bottom:7px;
+  background:conic-gradient(var(--gold) var(--pct,0%), rgba(255,255,255,.22) 0);
+}
+.skill-node .node-medallion-in{
+  width:100%;height:100%;border-radius:50%;
+  background:#3a2060;
+  display:flex;align-items:center;justify-content:center;
+}
+.skill-node.is-available .node-medallion-in{background:#4a2a12}
+.skill-node .node-name{
+  font-family:"Chewy",cursive;font-size:1.04rem;font-weight:800;
+  line-height:1.15;color:#fff;
+}
+.skill-node p{margin:3px 0 9px !important;font-size:.8rem !important;color:#ddd0f7 !important;line-height:1.4 !important;max-width:none}
+/* 4 petits points de level : ils se remplissent un par un, en doré */
+.skill-node .lvl-pips{display:flex;gap:6px;align-items:center;margin-top:auto}
+.skill-node .pip{
+  width:11px;height:11px;border-radius:50%;
+  background:transparent;border:2px solid rgba(255,255,255,.45);
+}
+.skill-node .pip.on{
+  background:var(--gold);border-color:var(--gold);
+  box-shadow:0 0 7px rgba(255,181,32,.8);
+}
+.skill-node .node-state{
+  margin-top:7px;
+  font-size:.7rem;font-weight:900;letter-spacing:.06em;
+  text-transform:uppercase;color:#c9b8e8;white-space:nowrap;
+}
+.skill-node.is-available .node-state{color:var(--gold)}
+/* Arbre de skills affiché comme écran séparé (depuis l'accueil) */
+.sub-screen .skill-tree{margin-left:auto;margin-right:auto;text-align:center}
+/* ---------- Cartes bonus (tous les 5 niveaux) ---------- */
+.bonus-cards{
+  display:flex;flex-direction:column;gap:10px;
+  width:min(100%,430px);margin-top:8px;
+}
+@media (min-width:520px){
+  .bonus-cards{flex-direction:row}
+  .bonus-card{flex:1}
+}
+.bonus-card{
+  font-family:inherit;text-align:center;cursor:pointer;
+  background:#fff;color:#241536;
+  border:3px solid var(--gold);border-radius:18px;
+  padding:14px 12px 12px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35);
+  transition:transform .12s ease;
+}
+.bonus-card:active{transform:scale(.96)}
+.bonus-card .bonus-art{
+  width:56px;height:56px;margin:0 auto 6px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--pink-soft);border-radius:50%;
+}
+.bonus-card h3{
+  font-family:"Chewy",cursive;font-size:1.08rem;font-weight:800;
+  margin:0 0 3px;line-height:1.15;color:#241536;
+}
+.bonus-card p{margin:0 0 8px !important;font-size:.82rem !important;color:#5c4a78 !important;line-height:1.4 !important;max-width:none}
+.bonus-card .bonus-next{
+  display:inline-block;
+  background:var(--violet);color:#fff;
+  font-family:"Chewy",cursive;font-weight:800;font-size:.85rem;
+  border-radius:999px;padding:4px 13px;
+}
+.bonus-card .bonus-cur{
+  display:block;margin-top:7px;
+  font-size:.74rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#8a76ad;
+}
+/* ---------- Intro : menu, porte-monnaie, classement, règles ---------- */
+.menu-btns{display:flex;flex-direction:column;gap:10px;width:min(100%,340px);margin-top:6px}
+.menu-btns .btn-play{width:100%}
+.menu-row{display:flex;gap:10px}
+.menu-row .btn{flex:1}
+.btn-menu{
+  background:rgba(255,255,255,.10);color:#fff;
+  border:2px solid rgba(255,255,255,.5);
+  box-shadow:none;font-size:1.02rem;padding:11px 10px;
+}
+.btn-nav{margin-top:16px;padding:11px 30px}
+.wallet{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 4px}
+.wallet-item{
+  display:flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.3);
+  border-radius:999px;padding:6px 13px;
+  font-weight:800;font-size:.92rem;color:#fff;
+}
+.wallet-item svg{flex:none}
+.wallet-item .w-label{color:#ddd0f7;font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.wallet-item b{font-family:"Chewy",cursive;font-size:1.08rem;line-height:1}
+.wallet-item b.w-gold{color:#ffcf4d}
+.wallet-item b.w-dia{color:#5ee6f5}
+.wallet-item b.w-heart{color:#ff8ac2}
+.wallet-item b.w-level{color:#d7f651}
+/* ---------- Écran d'accueil : interface séparée, affichée dès l'ouverture ---------- */
+/* La scène de jeu (cadre, canvas) et ses contrôles restent cachés tant qu'on n'a pas touché Commencer. */
+.stage-wrap[hidden],#gameControls[hidden],#howtoLine[hidden]{display:none}
+.home-screen{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;padding:8px 4px 10px;
+}
+.home-screen[hidden]{display:none}
+.home-screen h2{
+  font-family:"Chewy",cursive;
+  font-size:clamp(1.7rem,6.5vw,2.3rem);
+  margin:0 0 6px;line-height:1.05;color:var(--ink);
+}
+.home-screen p{margin:0 0 6px;font-weight:700;color:var(--ink-soft);line-height:1.5;max-width:38ch}
+.home-screen .wallet-item{
+  background:transparent;border:none;border-radius:0;
+  padding:6px 8px;color:var(--ink);
+}
+.home-screen .wallet-item .w-label{color:var(--ink-soft)}
+.home-screen .wallet-item b.w-heart{color:var(--pink)}
+.home-screen .wallet-item b.w-gold{color:#b97a00}
+.home-screen .wallet-item b.w-dia{color:#0e7f95}
+.home-screen .wallet-item b.w-level{color:#5f8f00}
+@media (prefers-color-scheme: dark){
+  .home-screen .wallet-item b.w-gold{color:#ffcf4d}
+  .home-screen .wallet-item b.w-dia{color:#5ee6f5}
+  .home-screen .wallet-item b.w-level{color:#d7f651}
+}
+.home-screen .btn-menu{
+  background:var(--bg-soft);color:var(--ink);
+  border:2px solid var(--line);
+}
+/* ---------- Classement et Règles : écrans séparés, hors de la scène de jeu ---------- */
+.sub-screen{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;padding:24px;
+  background:rgba(18,7,34,.94);
+  border-radius:var(--radius);
+  color:#fff;overflow-y:auto;max-height:78vh;
+}
+.sub-screen[hidden]{display:none}
+.sub-screen h2{
+  font-family:"Chewy",cursive;
+  font-size:clamp(1.9rem,7vw,2.6rem);
+  margin:0 0 6px;line-height:1.05;color:#fff;
+}
+.sub-screen p{margin:0 0 6px;font-weight:700;color:#e6dcff;line-height:1.5;max-width:38ch}
+.sub-screen .points{color:#ff8ac2}
+.sub-screen .points.good{color:var(--lime-bright)}
+.overlay-scroll{justify-content:flex-start;padding-top:26px}
+.overlay-scroll>*:first-child{margin-top:auto}
+.overlay-scroll>*:last-child{margin-bottom:auto}
+.overlay .points{color:#ff8ac2}
+.overlay .points.good{color:var(--lime-bright)}
+.board-list{display:flex;flex-direction:column;gap:8px;width:min(100%,400px);margin-top:8px}
+.board-row{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.25);
+  border-radius:14px;padding:9px 14px;
+}
+.board-rank{
+  flex:none;width:30px;height:30px;border-radius:50%;
+  background:var(--violet);color:#fff;
+  font-family:"Chewy",cursive;font-weight:800;font-size:1rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.board-row:nth-child(1) .board-rank{background:var(--gold);color:#3a2400}
+.board-row:nth-child(2) .board-rank{background:#cfd6e4;color:#241536}
+.board-row:nth-child(3) .board-rank{background:#e8a06a;color:#3a2400}
+.board-score{font-family:"Chewy",cursive;font-weight:800;font-size:1.25rem;color:#fff;min-width:52px}
+.board-meta{color:#ddd0f7;font-weight:700;font-size:.85rem}
+.rules-wrap{width:min(100%,440px)}
+/* ---------- Missions de la semaine ---------- */
+.mission-list{display:flex;flex-direction:column;gap:9px;width:min(100%,420px);margin-top:10px}
+.mission-row{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 12px;text-align:left}
+.mission-row.done{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,181,32,.25)}
+.mission-row.claimed{opacity:.55;box-shadow:none;border-color:rgba(255,255,255,.22)}
+.m-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.m-tier{font-size:.64rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:2px 9px;border-radius:999px}
+.tier-easy .m-tier{background:#d7f651;color:#2b3a00}
+.tier-mid .m-tier{background:#a78bfa;color:#1d0f3a}
+.tier-hard .m-tier{background:#ff5ca2;color:#3a0020}
+.m-reward{display:flex;align-items:center;gap:8px;font-family:"Chewy",cursive;font-weight:800;color:#fff;font-size:.95rem}
+.m-reward span{display:inline-flex;align-items:center;gap:3px}
+.m-name{font-weight:800;color:#fff;font-size:.92rem;line-height:1.35;margin-bottom:7px}
+.m-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden}
+.m-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--pink));border-radius:999px}
+.mission-row.done .m-bar span{background:var(--gold)}
+.m-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:6px;min-height:30px}
+.m-prog{font-size:.8rem;font-weight:800;color:#ddd0f7}
+.m-claim{font-family:"Chewy",cursive;font-weight:800;font-size:.92rem;border:none;border-radius:999px;padding:5px 15px;background:var(--gold);color:#3a2400;cursor:pointer;box-shadow:0 4px 0 #d98a00}
+.m-claim:active{transform:translateY(2px);box-shadow:0 2px 0 #d98a00}
+.m-claimed{font-size:.8rem;font-weight:900;color:var(--lime-bright)}
+.btn-menu.has-badge{position:relative}
+.btn-menu.has-badge::after{content:"";position:absolute;top:7px;right:12px;width:11px;height:11px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 2px var(--bg-soft)}
+.sub-screen .origin{margin-top:0;color:#ddd0f7;border-color:#a78bfa;text-align:left;font-size:.88rem}
+.sub-screen .origin strong{color:#fff}
+.rules-h{
+  font-family:"Chewy",cursive;font-size:1.12rem;font-weight:800;
+  color:var(--gold);margin:18px 0 8px;text-align:left;
+}
+.rules-p{margin:0 0 6px !important;max-width:none !important;text-align:left;font-size:.92rem !important}
+.rule-item{
+  display:flex;gap:11px;align-items:flex-start;text-align:left;
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);
+  border-radius:14px;padding:10px 12px;margin-bottom:8px;
+}
+.rule-item .art{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.rule-item h4{margin:0 0 2px;font-family:"Chewy",cursive;font-size:.98rem;font-weight:800;color:#fff;line-height:1.2}
+.rule-item p{margin:0 !important;max-width:none !important;font-size:.84rem !important;color:#ddd0f7 !important;line-height:1.45 !important;text-align:left}
+/* ---------- Choix de langue ---------- */
+.lang-bar{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:16px;flex-wrap:wrap;
+}
+.lang-label{
+  font-size:.78rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.lang-btn{
+  font-family:"Chewy",cursive;font-size:.95rem;font-weight:800;
+  border:2px solid var(--line);background:var(--bg-soft);color:var(--ink);
+  border-radius:999px;padding:6px 18px;cursor:pointer;
+}
+.lang-btn.is-active{background:var(--violet);border-color:var(--violet-deep);color:#fff}
+footer{
+  text-align:center;margin-top:26px;
+  color:var(--ink-soft);font-weight:800;font-size:.85rem;
+}
+footer .sig{color:var(--pink)}
+    
