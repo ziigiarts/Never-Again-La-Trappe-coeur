@@ -260,7 +260,8 @@ var T = {
     missionsBtn: "Missions", missionsTitle: "Missions de la semaine",
     missionsSub: "Nouvelles missions chaque lundi. Tes progrès se cumulent sur toutes tes parties de la semaine.",
     missionsReset: "Nouvelles missions dans {d} jour(s)", mClaim: "Récupérer", mClaimed: "Récupéré ✓", popMission: "Mission accomplie !",
-    tierEasy: "Facile", tierMid: "Moyenne", tierHard: "Difficile",
+    tierEasy: "Facile", tierMid: "Moyenne", tierHard: "Difficile", tierBoss: "Boss",
+    mBossWin: "Battre {n} boss", mSpools: "Attraper {n} bobines de fil", mBossFast: "Battre un boss en moins de {n} secondes", mBossNoHit: "Battre un boss sans te faire toucher",
     mGames: "Jouer {n} parties", mHearts: "Attraper {n} cœurs", mCoins: "Ramasser {n} pièces d'or",
     mLevel: "Atteindre le niveau {n}", mCombo: "Faire un combo de {n}", mGifts: "Ouvrir {n} boîtes cadeaux",
     mCleavers: "Laisser tomber {n} couperets au sol", mComboMax: "Atteindre le combo ×3 ({n} cœurs d'affilée)", mLevelNR: "Atteindre le niveau {n} sans reborn",
@@ -383,7 +384,8 @@ var T = {
     missionsBtn: "Missions", missionsTitle: "Weekly missions",
     missionsSub: "New missions every Monday. Your progress adds up across all your games of the week.",
     missionsReset: "New missions in {d} day(s)", mClaim: "Claim", mClaimed: "Claimed ✓", popMission: "Mission complete!",
-    tierEasy: "Easy", tierMid: "Medium", tierHard: "Hard",
+    tierEasy: "Easy", tierMid: "Medium", tierHard: "Hard", tierBoss: "Boss",
+    mBossWin: "Beat {n} boss", mSpools: "Catch {n} thread spools", mBossFast: "Beat a boss in under {n} seconds", mBossNoHit: "Beat a boss without getting hit",
     mGames: "Play {n} games", mHearts: "Catch {n} hearts", mCoins: "Collect {n} gold coins",
     mLevel: "Reach level {n}", mCombo: "Get a {n} combo", mGifts: "Open {n} gift boxes",
     mCleavers: "Let {n} cleavers hit the ground", mComboMax: "Reach the ×3 combo ({n} hearts in a row)", mLevelNR: "Reach level {n} without a reborn",
@@ -506,7 +508,8 @@ var T = {
     missionsBtn: "Misiones", missionsTitle: "Misiones de la semana",
     missionsSub: "Nuevas misiones cada lunes. Tu progreso se suma en todas tus partidas de la semana.",
     missionsReset: "Nuevas misiones en {d} día(s)", mClaim: "Recoger", mClaimed: "Recogido ✓", popMission: "¡Misión cumplida!",
-    tierEasy: "Fácil", tierMid: "Media", tierHard: "Difícil",
+    tierEasy: "Fácil", tierMid: "Media", tierHard: "Difícil", tierBoss: "Jefe",
+    mBossWin: "Vencer {n} jefe", mSpools: "Atrapar {n} carretes de hilo", mBossFast: "Vencer a un jefe en menos de {n} segundos", mBossNoHit: "Vencer a un jefe sin que te toquen",
     mGames: "Jugar {n} partidas", mHearts: "Atrapar {n} corazones", mCoins: "Recoger {n} monedas de oro",
     mLevel: "Llegar al nivel {n}", mCombo: "Hacer un combo de {n}", mGifts: "Abrir {n} cajas de regalo",
     mCleavers: "Dejar caer {n} cuchillos al suelo", mComboMax: "Llegar al combo ×3 ({n} corazones seguidos)", mLevelNR: "Llegar al nivel {n} sin reborn",
@@ -1191,7 +1194,7 @@ function startBoss(){
   var cycle = Math.floor(bossCount / 2);
   bossCount++;
   var hp = 6 + cycle * 2;
-  boss = { kind: kind, hp: hp, maxHp: hp, t: 0, phase: "enter", phaseT: 0, attackT: 1.0, spoolT: 1.6, warnings: [], hitT: 0, x: W/2 };
+  boss = { kind: kind, hp: hp, maxHp: hp, t: 0, phase: "enter", phaseT: 0, attackT: 1.0, spoolT: 1.6, warnings: [], hitT: 0, x: W/2, hits: 0 };
   // On fait de la place : les couperets normaux encore en l'air disparaissent
   for (var i = 0; i < items.length; i++) if (!items[i].fromBoss && items[i].type === "cleaver") items[i].dead = true;
   addPopup(W/2, H*0.5, fmt(t("popBossIn"), { name: t(bossNameKey(kind)) }), "#ff5ca2");
@@ -1274,6 +1277,11 @@ function hitBoss(x, y){
     // Les attaques du boss encore en l'air disparaissent (les cœurs restent)
     for (var i = 0; i < items.length; i++) if (items[i].fromBoss && items[i].type !== "heart") items[i].dead = true;
     totals.boss++;
+    // Missions de boss : victoire, victoire rapide, victoire sans être touché
+    var fightTime = boss.t - 1.4; // temps de combat, sans l'entrée du boss
+    mTrack("bossWins", 1);
+    if (fightTime <= BOSS_FAST_SECONDS) mTrack("bossFast", 1);
+    if (boss.hits === 0) mTrack("bossNoHit", 1);
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
     diamonds += 3;
     score += 100;
@@ -1385,7 +1393,9 @@ function fillBossArtSpans(){
 
 
 // ---------- Missions de la semaine ----------
-// 9 missions fixes pour le test. Les progrès se cumulent sur toutes les
+// Mission de boss « rapide » : battre un boss en moins de X secondes de combat.
+var BOSS_FAST_SECONDS = 25;
+// 13 missions fixes pour le test (dont 4 missions de boss). Les progrès se cumulent sur toutes les
 // parties de la semaine et repartent à zéro chaque lundi (heure locale).
 // stat = compteur suivi ; les stats « max » gardent la meilleure valeur.
 var MISSIONS = [
@@ -1397,14 +1407,19 @@ var MISSIONS = [
   { id:"m6", tier:"mid",  stat:"gifts",    target:5,   gold:120, dia:1, txt:"mGifts" },
   { id:"m7", tier:"mid",  stat:"cleavers", target:40,  gold:120, dia:1, txt:"mCleavers" },
   { id:"m8", tier:"hard", stat:"combo",    target:40,  gold:200, dia:3, txt:"mComboMax" },
-  { id:"m9", tier:"hard", stat:"levelNR",  target:12,  gold:0,   dia:5, txt:"mLevelNR" }
+  { id:"m9", tier:"hard", stat:"levelNR",  target:12,  gold:0,   dia:5, txt:"mLevelNR" },
+  // Missions de boss. « n » = nombre affiché dans le texte quand il diffère de l'objectif.
+  { id:"b1", tier:"boss", stat:"bossWins", target:1,   gold:150, dia:1, txt:"mBossWin" },
+  { id:"b2", tier:"boss", stat:"spools",   target:12,  gold:100, dia:1, txt:"mSpools" },
+  { id:"b3", tier:"boss", stat:"bossFast", target:1,   n:BOSS_FAST_SECONDS, gold:150, dia:3, txt:"mBossFast" },
+  { id:"b4", tier:"boss", stat:"bossNoHit",target:1,   gold:0,   dia:5, txt:"mBossNoHit" }
 ];
 var overlayMissions = document.getElementById("overlayMissions");
 var missionList = document.getElementById("missionList");
 var missionsResetEl = document.getElementById("missionsReset");
 var btnMissions = document.getElementById("btnMissions");
 var btnMissionsBack = document.getElementById("btnMissionsBack");
-function freshMissionStats(){ return { games:0, hearts:0, coins:0, level:0, combo:0, gifts:0, cleavers:0, levelNR:0 }; }
+function freshMissionStats(){ return { games:0, hearts:0, coins:0, level:0, combo:0, gifts:0, cleavers:0, levelNR:0, bossWins:0, spools:0, bossFast:0, bossNoHit:0 }; }
 function weekKey(){
   var d = new Date(); d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // lundi de la semaine
@@ -1444,10 +1459,10 @@ function renderMissions(){
     var m = MISSIONS[i], val = Math.min(missions.stats[m.stat] || 0, m.target);
     var done = missionDone(m), cl = !!missions.claimed[m.id];
     var reward = (m.gold ? '<span>' + m.gold + " " + MINI_COIN + '</span>' : '') + (m.dia ? '<span>' + m.dia + " " + MINI_DIA + '</span>' : '');
-    var tierKey = { easy:"tierEasy", mid:"tierMid", hard:"tierHard" }[m.tier];
+    var tierKey = { easy:"tierEasy", mid:"tierMid", hard:"tierHard", boss:"tierBoss" }[m.tier];
     html += '<div class="mission-row tier-' + m.tier + (done ? " done" : "") + (cl ? " claimed" : "") + '">' +
       '<div class="m-top"><span class="m-tier">' + t(tierKey) + '</span><span class="m-reward">' + reward + '</span></div>' +
-      '<div class="m-name">' + fmt(t(m.txt), { n: m.target }) + '</div>' +
+      '<div class="m-name">' + fmt(t(m.txt), { n: m.n || m.target }) + '</div>' +
       '<div class="m-bar" aria-hidden="true"><span style="width:' + Math.round(val / m.target * 100) + '%"></span></div>' +
       '<div class="m-bottom"><span class="m-prog">' + val + ' / ' + m.target + '</span>' +
       (cl ? '<span class="m-claimed">' + t("mClaimed") + '</span>'
@@ -2532,7 +2547,7 @@ function loop(ts){
           addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
           openSkillChoice();
         } else if (it.type === "spool"){
-          totals.spool++;
+          totals.spool++; mTrack("spools", 1);
           hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
         } else if (it.type === "wasabi"){
           totals.wasabi++;
@@ -2542,6 +2557,7 @@ function loop(ts){
             useBonusShield(it.x, it.y);
           } else {
             wasabiUntil = now + 3000; // ourson 2× plus lent pendant 3 s
+            if (boss) boss.hits++; // touché pendant un boss (mission sans être touché)
             score = Math.max(0, score - 5);
             addPopup(it.x, it.y - 14, t("popWasabi"), "#7ccf3a"); sndHurt();
             breakCombo(it.x, it.y - 44);
@@ -2553,6 +2569,7 @@ function loop(ts){
             useBonusShield(it.x, it.y);
           } else {
             lives--; hurtUntil = now + 450; shakeUntil = now + 300;
+            if (boss) boss.hits++; // touché pendant un boss (mission sans être touché)
             addPopup(it.x, it.y - 14, t("popOuch"), "#c9b8e8"); sndHurt();
             breakCombo(it.x, it.y - 44);
           }

@@ -615,6 +615,8 @@ body.in-game canvas{
 .tier-easy .m-tier{background:#d7f651;color:#2b3a00}
 .tier-mid .m-tier{background:#a78bfa;color:#1d0f3a}
 .tier-hard .m-tier{background:#ff5ca2;color:#3a0020}
+.tier-boss .m-tier{background:#ff8a3d;color:#3a1400}
+.mission-row.tier-boss:not(.done):not(.claimed){border-color:rgba(255,138,61,.55)}
 .m-reward{display:flex;align-items:center;gap:8px;font-family:"Chewy",cursive;font-weight:800;color:#fff;font-size:.95rem}
 .m-reward span{display:inline-flex;align-items:center;gap:3px}
 .m-name{font-weight:800;color:#fff;font-size:.92rem;line-height:1.35;margin-bottom:7px}
