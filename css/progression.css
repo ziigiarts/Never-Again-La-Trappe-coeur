@@ -1,0 +1,44 @@
+/* Never Again : La Trappe-cœur — page Progression (même look que la boutique) */
+.prog-hero{background:#2a1748;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.prog-hero-top{display:flex;align-items:center;gap:12px}
+.prog-hero-top svg.bear{flex:none}
+.prog-hero-txt{flex:1;min-width:0}
+.prog-hero-txt .shop-label{color:#d7f651}
+.prog-best{font-family:"Chewy",cursive;font-size:2.5rem;line-height:1;margin-top:2px;color:#fff}
+.prog-sub{font-size:.82rem;font-weight:800;color:#e6dcff;margin-top:4px}
+.prog-sub b,.prog-bar-head b{color:#fff}
+.prog-bar-head{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;font-weight:800;color:#c9b8e8}
+.prog-bar{height:12px;border-radius:999px;background:#12081f;border:1.5px solid rgba(255,255,255,.18);overflow:hidden}
+.prog-bar.thin{height:10px}
+.prog-bar span{display:block;height:100%;border-radius:999px}
+
+.sub-screen .prog-h{margin:4px 4px 0;font-family:"Chewy",cursive;font-weight:400;font-size:1.25rem;line-height:1;color:#fff}
+.prog-row-head{display:flex;justify-content:space-between;align-items:baseline}
+.sub-screen .prog-row-head .prog-h{margin:0 4px}
+.prog-count{font-family:"Chewy",cursive;font-weight:400;font-size:1.06rem;color:#d7f651;margin-right:4px}
+
+.prog-stat{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.prog-ico{width:36px;height:36px;border-radius:10px;background:#2a1748;display:flex;align-items:center;justify-content:center}
+.prog-val{font-family:"Chewy",cursive;font-size:1.5rem;line-height:1;color:#fff}
+.prog-lbl{font-size:.78rem;font-weight:800;color:#c9b8e8;line-height:1.3}
+.prog-lbl .rw-gold{color:#ffcf4d}
+.prog-lbl .rw-dia{color:#5ee6f5}
+
+.prog-boss{background:#2a1748;border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#f7f1ff}
+.prog-boss-art{width:100%;height:84px;display:flex;align-items:center;justify-content:center}
+.prog-boss-art img{max-width:100%;max-height:84px;object-fit:contain}
+.prog-boss.not-yet .prog-boss-art img{filter:grayscale(1) brightness(.55);opacity:.6}
+
+.shop-row.prog-col{flex-direction:column;align-items:stretch;gap:10px}
+.prog-dots{display:flex;justify-content:space-between;gap:6px}
+.prog-dot{width:40px;height:40px;border-radius:999px;border:3px solid;box-sizing:border-box}
+.prog-dot.off{opacity:.3}
+
+.prog-defis{display:flex;flex-direction:column;gap:10px}
+.prog-defi{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.prog-defi.ready{border:2.5px solid #ff5ca2;padding:11px 13px}
+.prog-defi-top{display:flex;align-items:center;gap:10px}
+.prog-defi-txt{flex:1;min-width:0}
+.prog-defi-name{font-family:"Chewy",cursive;font-size:1rem;line-height:1.15;color:#fff}
+.prog-progtxt{font-family:"Chewy",cursive;font-size:.95rem;color:#e6dcff;flex:none}
+.prog-claim{background:#ff2e88;color:#fff;box-shadow:0 4px 0 #b31257;flex:none}

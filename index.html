@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/boutique.css" />
+    <link rel="stylesheet" href="css/progression.css" />
   </head>
   <body>
     <div class="page">
@@ -62,6 +63,9 @@
               <button class="btn btn-menu" id="btnMissions" data-i18n="missionsBtn">Missions</button>
               <button class="btn btn-menu" id="btnShop" data-i18n="shopBtn">Boutique</button>
             </div>
+            <div class="menu-row">
+              <button class="btn btn-menu" id="btnProgress" data-i18n="progressBtn">Progression</button>
+            </div>
           </div>
         </div>
 
@@ -85,6 +89,12 @@
           <h2 data-i18n="shopTitle">Boutique</h2>
           <div class="shop" id="shopRoot"></div>
           <button class="btn btn-menu btn-nav" id="btnShopBack" data-i18n="backBtn">Retour</button>
+        </div>
+
+      <div class="sub-screen" id="overlayProgress" hidden>
+          <h2 data-i18n="progressTitle">Progression</h2>
+          <div class="shop prog" id="progressRoot"></div>
+          <button class="btn btn-menu btn-nav" id="btnProgressBack" data-i18n="backBtn">Retour</button>
         </div>
 
       <div class="sub-screen" id="overlayRules" hidden>

@@ -10,9 +10,10 @@ L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui
 ## Ce qu'il y a dans le dossier
 | Fichier | Rôle |
 |---|---|
-| `index.html` | La page du jeu : accueil, partie, classement, règles, missions, boutique |
+| `index.html` | La page du jeu : accueil, partie, classement, règles, missions, boutique, progression |
 | `css/style.css` | Couleurs, polices (Chewy et Nunito) et mise en page |
 | `css/boutique.css` | Le look de la boutique |
+| `css/progression.css` | Le look de la page Progression (stats et défis) |
 | `js/jeu.js` | Tout le code du jeu |
 | `js/boutique-donnees.js` | Ce qui se vend dans la boutique et à quel prix |
 | `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) |
@@ -37,7 +38,11 @@ Sans Internet, le jeu marche quand même, avec une police de secours.
 
 Sauvegarde
 ----------
-L'or, les diamants, le classement et les achats de la boutique sont gardés dans le navigateur, sur cet appareil.
+L'or, les diamants, le classement, les achats de la boutique et la progression (stats et défis) sont gardés dans le navigateur, sur cet appareil.
+
+Changer un défi
+---------------
+Ouvre js/jeu.js et cherche DEFIS : need = l'objectif, gold / dia = la récompense.
 
 Jouer sur téléphone
 -------------------
