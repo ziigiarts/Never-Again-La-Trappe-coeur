@@ -1171,7 +1171,7 @@ body:not(.in-game) .page{padding-top:14px}
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="wasabi" aria-hidden="true"></span>
-              <div><h4><span data-i18n="wasabiT">Boule de wasabi</span> <span class="points" data-i18n="wasabiP">Ralenti 3 sec. · −5 points</span></h4><p data-i18n="wasabiD">Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Elle rebondit sur les bords. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie.</p></div>
+              <div><h4><span data-i18n="wasabiT">Boule de wasabi</span> <span class="points" data-i18n="wasabiP">Ralenti 3 sec. · −5 points</span></h4><p data-i18n="wasabiD">Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle rebondit comme une balle sur les murs et sur le sol : regarde où elle va retomber et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie.</p></div>
             </div>
             <h3 class="rules-h" data-i18n="rOriginTitle">L'histoire derrière le jeu</h3>
   <div class="origin" id="originBox">
@@ -1724,7 +1724,7 @@ var T = {
     bButcherP: "Niveaux 10, 30, 50…", bButcherD: "Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance.",
     bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. Plus il est blessé, plus il en lance.",
     spoolT: "Bobine de fil", spoolP: "−1 vie au boss", spoolD: "Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.",
-    wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Elle rebondit sur les bords. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie."
+    wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle rebondit comme une balle sur les murs et sur le sol : regarde où elle va retomber et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie."
   },
   en: {
     collection: "Never Again Collection · The game",
@@ -1843,7 +1843,7 @@ var T = {
     bButcherP: "Levels 10, 30, 50…", bButcherD: "Straight out of “Blind Love”. He can't see a thing, so he throws his cleavers almost at random. A red line and a shadow show where each one will land: get out of the way! The more hurt he is, the more he throws.",
     bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. The more hurt he is, the more he throws.",
     spoolT: "Thread spool", spoolP: "−1 boss health", spoolD: "It only falls during a boss. Catch it to stitch your heart… and hurt the boss.",
-    wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! Button moves half as fast and your combo drops to zero. It bounces off the edges. Once the Chef is beaten, one sometimes falls until the end of the game."
+    wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! Button moves half as fast and your combo drops to zero. Thrown at a wall, it bounces like a ball off the walls and the floor: watch where it will land and step aside. Once the Chef is beaten, one sometimes falls until the end of the game."
   },
   es: {
     collection: "Colección Never Again · El juego",
@@ -1962,7 +1962,7 @@ var T = {
     bButcherP: "Niveles 10, 30, 50…", bButcherD: "Directo de «Amor ciego». No ve nada, así que lanza sus cuchillos casi al azar. Una línea roja y una sombra muestran dónde caerá cada uno: ¡apártate! Cuanto más herido está, más lanza.",
     bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. Cuanto más herido está, más lanza.",
     spoolT: "Carrete de hilo", spoolP: "−1 vida al jefe", spoolD: "Solo cae durante un jefe. Atrápalo para coser tu corazón… y herir al jefe.",
-    wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! Botón avanza la mitad de rápido y tu combo vuelve a cero. Rebota en los bordes. Una vez vencido el Chef, a veces cae alguna hasta el final de la partida."
+    wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! Botón avanza la mitad de rápido y tu combo vuelve a cero. Lanzada contra una pared, rebota como una pelota en las paredes y en el suelo: mira dónde va a caer y apártate. Una vez vencido el Chef, a veces cae alguna hasta el final de la partida."
   }
 };
 
@@ -2355,6 +2355,10 @@ function drawItemSprite(it){
   ctx.save();
   ctx.translate(it.x, it.y);
   ctx.rotate(it.rot * rotF);
+  if (it.squash > 0){ // la balle s'écrase un peu en rebondissant
+    var sq = .28 * it.squash;
+    if (it.sqWall) ctx.scale(1 - sq, 1 + sq); else ctx.scale(1 + sq, 1 - sq);
+  }
   ctx.drawImage(itemSprites[it.type], -disp / 2, -disp / 2, disp, disp);
   ctx.restore();
 }
@@ -2487,6 +2491,50 @@ function scheduleFeasible(list, g, startLo, startHi){
   return true;
 }
 
+// =====================================================================
+//  BOULE DE WASABI : UNE BALLE QUI REBONDIT
+//  Elle est toujours lancée contre le mur de gauche ou de droite, puis
+//  rebondit sur les murs et sur le sol. Après son dernier rebond au sol,
+//  elle s'écrase et disparaît. Elle touche Bouton n'importe où sur le corps.
+// =====================================================================
+var WASABI_BALL = {
+  gravity: 1.35,       // force de la chute (× hauteur de la scène par seconde²)
+  speed: 210,          // vitesse de côté au lancer (+ un peu de hasard)
+  wallBounce: 0.92,    // garde 92 % de sa vitesse en rebondissant sur un mur
+  floorBounce: 0.72,   // garde 72 % de sa vitesse en rebondissant sur le sol
+  bounces: 3,          // rebonds au sol d'une boule qui tombe du ciel (rare)
+  bossBounces: 2       // rebonds au sol d'une boule lancée par un boss (il en lance beaucoup)
+};
+function wasabiFloorY(it){ return H - 12*S - it.s * .85; }
+function makeWasabiBall(it, side, power){
+  it.ball = true; it.bounces = 0; it.squash = 0; it.sqWall = false;
+  it.maxBounces = it.fromBoss ? WASABI_BALL.bossBounces : WASABI_BALL.bounces;
+  it.s = 15*S;
+  it.vx = (side || (Math.random() < .5 ? -1 : 1)) * (WASABI_BALL.speed + Math.random() * 90 + (power || 0)) * S;
+  it.vy = (30 + Math.random() * 70) * (H/540);
+  it.rot = 0; it.vr = 0;
+}
+function updateWasabiBall(it, dt){
+  it.vy += WASABI_BALL.gravity * H * dt;
+  it.x += it.vx * dt;
+  it.y += it.vy * dt;
+  var r = it.s * .85;
+  if (it.x < r){ it.x = r; it.vx = Math.abs(it.vx) * WASABI_BALL.wallBounce; it.squash = 1; it.sqWall = true; }
+  if (it.x > W - r){ it.x = W - r; it.vx = -Math.abs(it.vx) * WASABI_BALL.wallBounce; it.squash = 1; it.sqWall = true; }
+  var floor = wasabiFloorY(it);
+  if (it.y > floor && it.vy > 0){
+    if (it.bounces < it.maxBounces){
+      it.y = floor; it.vy = -it.vy * WASABI_BALL.floorBounce; it.bounces++;
+      it.squash = 1; it.sqWall = false;
+    } else {
+      // dernier contact avec le sol : la boule s'écrase
+      it.dead = true;
+      burstHeart(it.x, floor + r * .5, ["#22e01f", "#7ccf3a", "#c8ff9a"]);
+    }
+  }
+  if (it.squash > 0) it.squash = Math.max(0, it.squash - dt * 7);
+}
+
 function spawn(forcedType){
   var type = forcedType || pickType();
   // La vitesse de chute monte de 16 % par niveau, plafonnée au niveau 15
@@ -2503,8 +2551,8 @@ function spawn(forcedType){
     vr: (Math.random() - .5) * .8,
     sway: Math.random() * Math.PI * 2
   };
-  // Le wasabi part en biais et rebondit sur les bords
-  if (type === "wasabi"){ it.vx = (Math.random() < .5 ? -1 : 1) * (90 + Math.random() * 70) * S; it.s = 15*S; }
+  // Le wasabi est lancé contre un mur et rebondit comme une balle
+  if (type === "wasabi") makeWasabiBall(it, 0, 0);
 
   if (isGoodHeart(type) || isHazard(type)){
     var g = fairGeometry();
@@ -2735,6 +2783,7 @@ function spawnBossItem(type, x, y, vy, vx){
     rot: (Math.random() - .5) * .3, vr: (Math.random() - .5) * .8,
     sway: Math.random() * Math.PI * 2, fromBoss: true
   });
+  if (type === "wasabi") makeWasabiBall(items[items.length - 1], vx < 0 ? -1 : (vx > 0 ? 1 : 0), Math.max(0, Math.abs(vx || 0) - 200) * .5);
 }
 
 function startBoss(){
@@ -4131,7 +4180,10 @@ function loop(ts){
   for (var j=0;j<items.length;j++){
     var it = items[j];
     if (it.dead) continue; // retiré (arrivée ou fin d'un boss)
-    if (state === "playing"){
+    if (state === "playing" && it.ball){
+      updateWasabiBall(it, dt * slowF);
+      if (it.dead) continue;
+    } else if (state === "playing"){
       it.y += it.vy * dt * slowF;
       it.rot += it.vr * dt * .4;
       it.x += Math.sin(now/500 + it.sway) * 12 * dt;
@@ -4166,7 +4218,10 @@ function loop(ts){
     else drawCleaver(it);
 
     if (state === "playing"){
-      var caughtIt = Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH;
+      var caughtIt = it.ball
+        // la boule de wasabi touche Bouton n'importe où sur le corps
+        ? (Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .7 + it.s * .4 && it.y > catchInfo.y - it.s * .5)
+        : (Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH);
       var missed = it.y > H + 34;
       if (caughtIt){
         if (it.type === "heart"){
