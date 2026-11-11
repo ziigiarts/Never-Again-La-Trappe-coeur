@@ -16,7 +16,23 @@ var BOSS_IMAGES = {
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
   final:   "",                // Le Boss final (chapitre 3) — dessin à venir, "" = dessin temporaire en code
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
-  wasabi:  ""                 // Boule de wasabi (lancée par le Chef Sushi)
+  wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
+};
+
+// =====================================================================
+//  DESSINS DES OBJETS ET DES ICÔNES — FACILES À REMPLACER
+//  Même principe que pour les boss : une image par ligne (PNG ou WEBP à
+//  fond transparent, carrée). Ces images servent pour les objets qui
+//  tombent ET pour les icônes (vies, porte-monnaie, règles, boutique).
+//  Laisse "" (vide) pour revenir au dessin de base, fait en code.
+// =====================================================================
+var ITEM_IMAGES = {
+  heart:  "images/objets/coeur.webp",          // Cœur rouge (+ les vies et le compteur de cœurs)
+  gold:   "images/objets/coeur-dore.webp",     // Cœur doré
+  broken: "images/objets/coeur-brise.webp",    // Cœur brisé
+  magic:  "images/objets/coeur-plus-un.webp",  // Cœur magique (+1 vie) et « Une vie en plus » à la boutique
+  coin:   "images/objets/piece-bouton.webp",   // Pièce d'or (+ l'or du porte-monnaie)
+  wasabi: "images/objets/wasabi.webp"          // Boule de wasabi (lancée par le Chef Sushi)
 };
 // Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
 var BOSS_EVERY = 10;
@@ -233,9 +249,9 @@ var T = {
     i3t: "Cœur brisé", i3p: "−10 points", i3d: "Il ressemble à un vrai cœur, mais il casse ton score : laisse-le tomber.",
     i4t: "Sushi", i4p: "Gros panda 5 sec.", i4d: "Clin d'œil à « Trop de sushis ! » : Bouton devient un gros panda, comme dans le dessin. Plus large pour attraper les cœurs, mais plus lourd à déplacer !",
     i5t: "Couperet", i5p: "−1 vie", i5d: "Directement sorti de « L'amour aveugle ». Celui-là, on n'y touche pas, jamais.",
-    i6t: "Pièce d'or", i6p: "+10 or · rare", i6d: "Une petite pièce qui brille. Elle ne donne pas de points, elle remplit ton compteur d'or.",
+    i6t: "Pièce d'or", i6p: "+10 or · rare", i6d: "Une pièce en forme de bouton, qui brille. Elle ne donne pas de points, elle remplit ton compteur d'or.",
     i7t: "Cœur en diamant", i7p: "+1 diamant · très rare", i7d: "Le trésor du jeu : il scintille en bleu.",
-    i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur rose qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
+    i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur « +1 » qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
     i9t: "Boîte cadeau", i9p: "Surprise ! · rare", i9d: "Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).",
     parchT: "Parchemin", parchP: "+1 point de talent · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.",
     i10t: "Le niveau monte", i10d: "Tous les 100 points, tu montes d'un niveau : tout tombe un peu plus vite, et les couperets de plus en plus souvent.",
@@ -352,9 +368,9 @@ var T = {
     i3t: "Broken heart", i3p: "−10 points", i3d: "It looks like a real heart, but it breaks your score: let it fall.",
     i4t: "Sushi", i4p: "Big panda 5 sec.", i4d: "A nod to “Too Much Sushi!”: Button turns into a big panda, just like in the drawing. Wider to catch hearts, but heavier to move!",
     i5t: "Cleaver", i5p: "−1 life", i5d: "Straight out of “Blind Love”. This one, we never, ever touch.",
-    i6t: "Gold coin", i6p: "+10 gold · rare", i6d: "A small shiny coin. It gives no points, it fills your gold counter.",
+    i6t: "Gold coin", i6p: "+10 gold · rare", i6d: "A shiny button-shaped coin. It gives no points, it fills your gold counter.",
     i7t: "Diamond heart", i7p: "+1 diamond · very rare", i7d: "The game's treasure: it sparkles blue.",
-    i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing pink heart: it gives you 1 life back if you're missing one, otherwise nothing.",
+    i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing “+1” heart: it gives you 1 life back if you're missing one, otherwise nothing.",
     i9t: "Gift box", i9p: "Surprise! · rare", i9d: "What's inside? At random: 1 diamond, +20 gold or 1 life (nothing if your lives are full).",
     parchT: "Scroll", parchP: "+1 skill point · very rare", parchD: "About 1 object in 100. Catch it: the game pauses and the skill tree opens so you can place your point.",
     i10t: "Level up", i10d: "Every 100 points, you level up: everything falls a little faster, and cleavers more and more often.",
@@ -471,9 +487,9 @@ var T = {
     i3t: "Corazón roto", i3p: "−10 puntos", i3d: "Parece un corazón de verdad, pero rompe tu puntaje: déjalo caer.",
     i4t: "Sushi", i4p: "Panda gigante 5 seg.", i4d: "Un guiño a «¡Demasiado sushi!»: Botón se convierte en un panda gigante, como en el dibujo. ¡Más ancho para atrapar corazones, pero más pesado de mover!",
     i5t: "Cuchillo", i5p: "−1 vida", i5d: "Directo de «Amor ciego». Ese no se toca, nunca.",
-    i6t: "Moneda de oro", i6p: "+10 oro · raro", i6d: "Una monedita que brilla. No da puntos, llena tu contador de oro.",
+    i6t: "Moneda de oro", i6p: "+10 oro · raro", i6d: "Una moneda con forma de botón que brilla. No da puntos, llena tu contador de oro.",
     i7t: "Corazón de diamante", i7p: "+1 diamante · muy raro", i7d: "El tesoro del juego: brilla en azul.",
-    i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón rosa que cura: te devuelve 1 vida si te falta una; si no, nada.",
+    i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón «+1» que cura: te devuelve 1 vida si te falta una; si no, nada.",
     i9t: "Caja de regalo", i9p: "¡Sorpresa! · raro", i9d: "¿Qué hay dentro? Al azar: 1 diamante, +20 oro o 1 vida (nada si tus vidas están llenas).",
     parchT: "Pergamino", parchP: "+1 punto de skill · muy raro", parchD: "Aproximadamente 1 objeto de cada 100. Atrápalo: el juego se pausa y el árbol de skills se abre para colocar tu punto.",
     i10t: "Subida de nivel", i10d: "Cada 100 puntos subes de nivel: todo cae un poco más rápido, y los cuchillos cada vez más seguido.",
@@ -631,6 +647,44 @@ function applyLanguage(){
 
 
 // ---------- Objets qui tombent ----------
+// Images des objets (ITEM_IMAGES). Quand une image a fini de charger, les
+// objets pré-rendus sont refaits pour l'utiliser.
+var itemArt = {};
+var ITEM_IMG_BOX = { heart: 2.3, gold: 2.3, broken: 2.3, magic: 2.4, coin: 1.85, wasabi: 1.9 }; // taille de l'image × it.s
+var ITEM_IMG_GLOW = { gold: "rgba(255,181,32,.85)", magic: "rgba(255,236,242,.95)", coin: "rgba(255,181,32,.8)" };
+var ITEM_IMG_ROT = { coin: .4, wasabi: 0 };
+var itemArtTimer = 0;
+function loadItemArt(){
+  for (var k in ITEM_IMAGES){
+    if (!ITEM_IMAGES[k]) continue;
+    var im = new Image();
+    im.onload = function(){
+      clearTimeout(itemArtTimer);
+      itemArtTimer = setTimeout(function(){ buildItemSprites(); fillBossArtSpans(); }, 30);
+    };
+    im.src = ITEM_IMAGES[k];
+    itemArt[k] = im;
+  }
+}
+function itemImg(key, size, cls){
+  if (!ITEM_IMAGES[key]) return "";
+  return '<img class="obj-ico' + (cls ? " " + cls : "") + '" src="' + ITEM_IMAGES[key] + '" width="' + size + '" height="' + size + '" alt="" aria-hidden="true">';
+}
+// Dessine l'image de l'objet s'il y en a une ; sinon retourne false (dessin de base).
+function drawItemImage(it){
+  var im = itemArt[it.type];
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  var box = it.s * (ITEM_IMG_BOX[it.type] || 2.2);
+  var rf = ITEM_IMG_ROT[it.type] !== undefined ? ITEM_IMG_ROT[it.type] : 1;
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  if (rf) ctx.rotate((it.rot || 0) * rf);
+  if (ITEM_IMG_GLOW[it.type]){ ctx.shadowColor = ITEM_IMG_GLOW[it.type]; ctx.shadowBlur = 16; }
+  ctx.drawImage(im, -box/2, -box/2, box, box);
+  ctx.restore();
+  return true;
+}
+
 function heartPath(x, y, s){
   ctx.beginPath();
   ctx.moveTo(x, y + s*0.92);
@@ -642,6 +696,7 @@ function heartPath(x, y, s){
 }
 
 function drawHeartItem(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y);
   ctx.rotate(it.rot);
@@ -669,6 +724,7 @@ function drawHeartItem(it){
 
 // Graphiques temporaires des nouveaux objets, dans le même style plat que le reste.
 function drawCoin(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot * .4);
   ctx.shadowColor = "rgba(255,181,32,.8)"; ctx.shadowBlur = 12;
@@ -705,6 +761,7 @@ function drawDiamondHeart(it){
 }
 
 function drawMagicHeart(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   ctx.shadowColor = "rgba(255,92,162,.9)"; ctx.shadowBlur = 16;
@@ -855,6 +912,7 @@ function drawSpool(it){
 // Un vrai monticule de wasabi : une spirale comme la pâte qu'on pose à côté
 // des sushis, pas une simple boule verte.
 function drawWasabi(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y);
   var s = it.s;
@@ -1575,7 +1633,7 @@ function fillBossArtSpans(){
       ctx = c.getContext("2d");
       try {
         if (key === "spool") drawSpool({ x: 48, y: 48, s: 30, rot: 0 });
-        else if (key === "wasabi") drawWasabi({ x: 48, y: 48, s: 40, rot: 0 });
+        else if (key === "wasabi") drawWasabi({ type: "wasabi", x: 48, y: 48, s: 40, rot: 0 });
         else { ctx.translate(48, 52); ctx.scale(.55, .55); drawBossFallback(key, 0, 0, 1); }
       } catch (e) {}
       ctx = realCtx;
@@ -1648,7 +1706,7 @@ function mTrack(stat, value, isMax){
   }
 }
 function daysToReset(){ return 7 - ((new Date().getDay() + 6) % 7); }
-var MINI_COIN = '<svg width="16" height="16" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="3"/><circle cx="22" cy="22" r="11" fill="none" stroke="#d98a00" stroke-width="2.5"/></svg>';
+var MINI_COIN = itemImg("coin", 16);
 var MINI_DIA = '<svg width="17" height="15" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>';
 function renderMissions(){
   missionsCheckWeek();
@@ -2097,6 +2155,7 @@ function maybeOpenReward(){
 
 // ---------- Écrans et affichage ----------
 function heartSVG(off){
+  if (ITEM_IMAGES.heart) return itemImg("heart", 22, off ? "off" : "");
   return '<svg viewBox="0 0 46 42" class="'+(off?"off":"")+'" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c"/></svg>';
 }
 
@@ -3325,19 +3384,19 @@ function bearSvg(c, w, uid){
   return a;
 }
 var SHOP_ICON = {
-  gold: '<svg width="14" height="14" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="3"/><circle cx="22" cy="22" r="11" fill="none" stroke="#d98a00" stroke-width="2.5"/></svg>',
+  gold: itemImg("coin", 14),
   dia: '<svg width="15" height="13" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>',
   lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   clock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e6dcff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   shield: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#5ee6f5" stroke="#0e7f95" stroke-width="1.6"/><path d="M8.5 11.5 L11 14 L15.5 9.5" fill="none" stroke="#0b3d4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  life: '<svg width="28" height="26" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff8ac2" stroke="#d6337a" stroke-width="2.5"/><path d="M23 13 V27 M16 20 H30" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>',
+  life: itemImg("magic", 30),
   magnet: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4 H9 V12 A3 3 0 0 0 15 12 V4 H19 V12 A7 7 0 0 1 5 12 Z" fill="#ff3b5c" stroke="#ffb3c0" stroke-width="1.2" stroke-linejoin="round"/><rect x="5" y="4" width="4" height="3" fill="#ddd0f7"/><rect x="15" y="4" width="4" height="3" fill="#ddd0f7"/></svg>',
   scroll: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2" fill="#fff3cf" stroke="#b97a00" stroke-width="1.5"/><circle cx="5" cy="5.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><circle cx="19" cy="18.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><path d="M8.5 9 H15.5 M8.5 12 H15.5 M8.5 15 H13" stroke="#b97a00" stroke-width="1.4" stroke-linecap="round"/></svg>',
   chest: '<svg width="76" height="64" viewBox="0 0 76 64" aria-hidden="true"><rect x="6" y="26" width="64" height="34" rx="6" fill="#a0612c" stroke="#5c3412" stroke-width="2.5"/><path d="M6 30 C6 14 18 6 38 6 C58 6 70 14 70 30 Z" fill="#c27a3a" stroke="#5c3412" stroke-width="2.5"/><rect x="31" y="24" width="14" height="16" rx="3" fill="#ffb520" stroke="#8a5a00" stroke-width="2"/><path d="M6 44 H70" stroke="#5c3412" stroke-width="2" stroke-dasharray="5 4"/></svg>',
   bigDia: '<svg width="40" height="36" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2.5"/></svg>'
 };
 var SHOP_WALLET = '<div class="wallet" role="status">' +
-  '<span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/></svg><span class="w-label" data-shop-label="lGold"></span><b class="w-gold js-gold"></b></span>' +
+  '<span class="wallet-item">' + itemImg("coin", 19) + '<span class="w-label" data-shop-label="lGold"></span><b class="w-gold js-gold"></b></span>' +
   '<span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-shop-label="lDiamonds"></span><b class="w-dia js-diamonds"></b></span>' +
   '</div>';
 
@@ -3674,7 +3733,7 @@ var PROG_ICON = {
   heart: '<svg width="22" height="20" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff5ca2" stroke="#b31257" stroke-width="2.5"/></svg>',
   play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d7f651" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 L15.5 12 L10 15.5 Z" fill="#d7f651"/></svg>',
   clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5ee6f5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  gold: '<svg width="20" height="20" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg>',
+  gold: itemImg("coin", 20),
   diamond: '<svg width="22" height="20" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg>',
   combo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffcf4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 L4 14 H11 L10 22 L20 9 H13 Z" fill="#ffb520"/></svg>'
 };
@@ -4167,6 +4226,7 @@ for (var sic = 0; sic < skillIconSpans.length; sic++) skillIconSpans[sic].innerH
 
 // Dessins des boss : chargés une fois, puis affichés dans le jeu et les règles
 loadBossArt();
+loadItemArt();
 fillBossArtSpans();
 
 loadSave();

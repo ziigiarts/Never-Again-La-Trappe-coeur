@@ -19,7 +19,7 @@ L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui
 | `js/boutique-donnees.js` | Ce qui se vend dans la boutique et à quel prix |
 | `polices/` | Les polices Chewy et Nunito, avec leurs licences |
 | `css/polices.css` | Charge les polices du dossier `polices/` |
-| `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) |
+| `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) et, dans `images/objets/`, les objets et icônes (cœurs, pièce-bouton, wasabi) |
 | `La-Trappe-coeur-tout-en-un.html` | Le jeu complet en un seul fichier, fabriqué à partir des autres |
 Mode Histoire et mode infini
 ----------------------------
@@ -35,7 +35,13 @@ Changer un dessin de boss
 -------------------------
 Remplace le fichier dans images/ en gardant le même nom.
 Ou mets un nouveau nom dans js/jeu.js, en haut du fichier, dans BOSS_IMAGES.
-On peut aussi y ajouter des images pour le Boss final (final), la bobine de fil (spool) et la boule de wasabi (wasabi).
+On peut aussi y ajouter des images pour le Boss final (final) et la bobine de fil (spool).
+
+Changer un objet ou une icône
+Remplace le fichier dans images/objets/ en gardant le même nom (PNG ou WEBP carré, fond transparent).
+La liste est en haut de js/jeu.js, dans ITEM_IMAGES : cœur rouge, cœur doré, cœur brisé,
+cœur magique (+1), pièce d'or (bouton) et boule de wasabi. Ces images servent pour les objets
+qui tombent et pour les icônes (vies, porte-monnaie, règles, boutique).
 
 Changer un prix ou une tenue de la boutique
 -------------------------------------------
