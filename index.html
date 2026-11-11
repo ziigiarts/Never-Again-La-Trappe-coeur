@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/boutique.css" />
     <link rel="stylesheet" href="css/progression.css" />
+    <link rel="stylesheet" href="css/histoire.css" />
   </head>
   <body>
     <!-- Barre du haut hors du jeu : l'or et les diamants qu'on a -->
@@ -68,6 +69,14 @@
               <button class="btn btn-menu" id="btnProgress" data-i18n="progressBtn">Progression</button>
             </div>
           </div>
+        </div>
+
+      <!-- Mode Histoire : choix du chapitre (et du mode infini, débloqué à la fin) -->
+      <div class="sub-screen" id="overlayStory" hidden>
+          <h2 data-i18n="storyTitle">Choisis ton aventure</h2>
+          <p data-i18n="storySub">Trois chapitres pour recoudre le cœur de Bouton.</p>
+          <div class="shop story" id="storyRoot"></div>
+          <button class="btn btn-menu btn-nav" id="btnStoryBack" data-i18n="backBtn">Retour</button>
         </div>
 
       <div class="sub-screen" id="overlayBoard" hidden>
@@ -209,6 +218,9 @@
               <div><h4 data-i18n="sChanceName">Chance</h4><p data-i18n="rsChance">Les cœurs dorés et les cœurs en diamant tombent plus souvent.</p></div>
             </div>
 
+            <h3 class="rules-h" data-i18n="rStoryTitle">Histoire et mode infini</h3>
+            <p class="rules-p" data-i18n="rStoryText">Le mode Histoire a 3 chapitres de 10 niveaux.</p>
+
             <h3 class="rules-h" data-i18n="rBossTitle">Boss : tous les 10 niveaux</h3>
             <p class="rules-p" data-i18n="rBossText">Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Attrape les bobines de fil qu'il laisse tomber pour vider sa barre de vie. Victoire : +100 points, +3 diamants et un parchemin. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.</p>
             <div class="rule-item">
@@ -218,6 +230,10 @@
             <div class="rule-item">
               <span class="art" data-boss-art="chef" aria-hidden="true"></span>
               <div><h4><span data-i18n="bossChef">Le Chef Sushi</span> <span class="points" data-i18n="bChefP">Niveaux 20, 40, 60…</span></h4><p data-i18n="bChefD">Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. Plus il est blessé, plus il en lance.</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="art" data-boss-art="final" aria-hidden="true"></span>
+              <div><h4><span data-i18n="bossFinal">Le Boss final</span> <span class="points" data-i18n="bFinalP">Chapitre 3 · niveau 30</span></h4><p data-i18n="bFinalD">Dessin et nom à venir.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="spool" aria-hidden="true"></span>
@@ -265,6 +281,7 @@
           <h2 data-i18n="overTitle" data-i18n-lines>Ouille !<span class="line-2">Le cœur est brisé…</span></h2>
           <p data-i18n="overText" data-i18n-lines>Bouton va se recoudre un petit peu et revenir.<span class="line-2">Belle partie !</span></p>
           <p class="final-score" id="finalScore"></p>
+          <p class="story-note" id="overStoryNote" hidden></p>
           <div class="wallet" role="status" aria-label="Or, diamants et cœurs ramassés">
             <span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg><span class="w-label" data-i18n="lGold">Or</span><b class="w-gold js-gold">0</b></span>
             <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-i18n="lDiamonds">Diamants</span><b class="w-dia js-diamonds">0</b></span>
@@ -278,6 +295,24 @@
           <p class="reborn-info" id="rebornInfo"></p>
           <button class="btn btn-play" id="btnAgain">Rejouer</button>
           <button class="btn btn-menu btn-nav" id="btnMenu" data-i18n="menuBtn">Menu principal</button>
+        </div>
+
+        <!-- Titre du chapitre, affiché quelques secondes au début de chaque chapitre -->
+        <div class="chapter-banner" id="chapterBanner" hidden></div>
+
+        <!-- La fin de l'histoire : Boss final battu -->
+        <div class="overlay overlay-scroll story-end" id="overlayEnd" hidden>
+          <div class="end-bear" id="endBear"></div>
+          <h2 data-i18n="endTitle">Bouton est recousu !</h2>
+          <p data-i18n="endText">Grâce à toi, son cœur est réparé.</p>
+          <p class="end-reward" id="endReward"></p>
+          <p class="final-score" id="endScore"></p>
+          <div class="end-credits">
+            <h3 data-i18n="endCreditsTitle">Générique</h3>
+            <div id="endCredits"></div>
+          </div>
+          <button class="btn btn-play" id="btnEndEndless" data-i18n="endEndless">Jouer au mode infini</button>
+          <button class="btn btn-menu btn-nav" id="btnEndMenu" data-i18n="menuBtn">Menu principal</button>
         </div>
 
         <div class="overlay overlay-scroll pause-menu" id="overlayPause" hidden>

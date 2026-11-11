@@ -1,0 +1,46 @@
+/* Never Again : La Trappe-cœur — mode Histoire (chapitres, titre de chapitre, fin) */
+.story-mode-label{color:#d7f651;margin:0 4px}
+.story-card{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px}
+.story-card.next{border:2.5px solid #ff5ca2;padding:11px;background:rgba(255,92,162,.10)}
+.story-card.locked{opacity:.72}
+.story-art{position:relative;flex:none;width:76px;height:76px;border-radius:14px;background:#2a1748;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.story-art img{object-fit:contain}
+.story-card.locked .story-art img{filter:grayscale(1) brightness(.55)}
+.story-art .shop-lock{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:999px;background:rgba(18,7,34,.85);display:flex;align-items:center;justify-content:center}
+.story-infinity{font-family:"Chewy",cursive;font-size:3rem;line-height:1;color:#ffcf4d}
+.story-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.story-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.story-top .shop-label{color:#c9b8e8}
+.story-card.next .story-top .shop-label{color:#ff8ac2}
+.story-name{font-family:"Chewy",cursive;font-size:1.25rem;line-height:1.1;color:#fff}
+.story-sub{font-size:.78rem;font-weight:700;color:#c9b8e8;line-height:1.35}
+.story-pts{color:#d7f651}
+.story-txt .shop-btn{margin-top:6px;align-self:flex-start}
+.shop-btn.pink{background:#ff2e88;color:#fff;box-shadow:0 4px 0 #b31257}
+.shop-btn.muted[disabled]{cursor:default}
+.shop-btn svg{flex:none}
+
+/* Note sous le score quand Bouton perd en mode Histoire */
+.overlay .story-note{color:#d7f651;font-size:.9rem;margin:-6px 0 12px}
+
+/* Titre du chapitre par-dessus la scène */
+.chapter-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;
+  background:rgba(18,7,34,.82);border:2px solid #ff5ca2;border-radius:20px;padding:12px 22px;color:#fff;
+  box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;white-space:nowrap}
+.chapter-banner[hidden]{display:none}
+.chapter-banner.show{animation:cbShow 2.6s ease forwards}
+.chapter-banner .cb-label{font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#ff8ac2}
+.chapter-banner .cb-name{font-family:"Chewy",cursive;font-size:1.7rem;line-height:1.05}
+@keyframes cbShow{0%{opacity:0;transform:translate(-50%,-40%) scale(.92)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.chapter-banner.show{animation:none;opacity:1}}
+
+/* La fin de l'histoire */
+.story-end{background:rgba(18,7,34,.9)}
+.story-end .end-bear{margin-bottom:4px;filter:drop-shadow(0 0 18px rgba(255,181,32,.45))}
+.story-end .end-reward{color:#5ee6f5;font-weight:800;margin:4px 0 2px}
+.story-end .end-credits{margin:4px 0 14px;padding:10px 18px;border:1.5px dashed #a78bfa;border-radius:16px;max-width:34ch}
+.story-end .end-credits h3{margin:0 0 4px;font-family:"Chewy",cursive;font-weight:400;font-size:1.05rem;color:#ff8ac2}
+.story-end .end-credits span{display:block;font-weight:700;font-size:.86rem;color:#e6dcff;line-height:1.5}
+.story-end .btn-play{margin-top:2px}
+.story-txt .shop-btn.muted[disabled]{font-size:.88rem;min-height:38px;padding:7px 13px;text-align:left}

@@ -14,11 +14,31 @@
 var BOSS_IMAGES = {
   butcher: "images/boucher-aveugle.webp", // Le Boucher aveugle — dessin « L'amour aveugle »
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
+  final:   "",                // Le Boss final (chapitre 3) — dessin à venir, "" = dessin temporaire en code
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
   wasabi:  ""                 // Boule de wasabi (lancée par le Chef Sushi)
 };
 // Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
 var BOSS_EVERY = 10;
+
+// =====================================================================
+//  MODE HISTOIRE — 3 CHAPITRES DE 10 NIVEAUX
+//  Chaque chapitre se termine par un boss. Battre ce boss débloque le
+//  chapitre suivant pour toujours : si Bouton perd, on reprend au début
+//  du chapitre. Battre le Boss final (chapitre 3) montre la fin et
+//  débloque le mode infini (le jeu sans fin, avec le classement).
+// =====================================================================
+var STORY_CHAPTERS = [
+  { boss: "butcher", name: "ch1Name" },   // niveaux 1 à 10
+  { boss: "chef",    name: "ch2Name" },   // niveaux 11 à 20
+  { boss: "final",   name: "ch3Name" }    // niveaux 21 à 30
+];
+var FINAL_BOSS_HP = 10;          // points de vie du Boss final (les autres en ont 6)
+var STORY_REWARD_FIRST = 10;     // diamants pour la 1re victoire (+ tenue Bouton héros + mode infini)
+var STORY_REWARD_AGAIN = 3;      // diamants pour chaque victoire suivante
+// Points de talent offerts quand on commence directement au chapitre 2 ou 3
+// (pour ne pas arriver au niveau 11 ou 21 les mains vides).
+var CHAPTER_START_POINTS = [0, 1, 2];
 
 // ---------- État du jeu ----------
 var canvas = document.getElementById("game");
@@ -94,6 +114,14 @@ var totalsAtStart = null;
 var rebornsUsed = 0;
 var gameHistory = [], runEntry = null; // parties jouées, pour le classement
 var lang = "fr";
+// Mode de jeu : "story" (3 chapitres) ou "endless" (mode infini, débloqué à la fin de l'histoire)
+var playMode = "story";
+var storyChapter = 1;     // chapitre choisi au départ de la partie
+var storyChapterNow = 1;  // chapitre en cours pendant la partie
+var levelOffset = 0;      // niveau = score/100 + 1 + levelOffset (départ au chapitre 2 ou 3)
+var runStartLevel = 1;    // niveau de départ de la partie (missions de niveau : seulement depuis le niveau 1)
+var story = { unlocked: 1, done: false, wins: 0 };
+var runSeq = 0;           // numéro de la partie (les petits délais d'une ancienne partie s'ignorent)
 var items = [], popups = [], bgHearts = [], particles = [];
 var spawnTimer = 0, lastTime = 0;
 var pandaUntil = 0, hurtUntil = 0, shakeUntil = 0, slowUntil = 0;
@@ -127,7 +155,7 @@ function saveProgress(){
     }
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       gold: Math.max(0, goldCoins - rg), diamonds: Math.max(0, diamonds - rd), totals: totals, best: best, bestLevel: bestLevel,
-      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop, prog: progSave
+      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop, prog: progSave, story: story
     }));
   } catch (e) { /* stockage indisponible : le jeu continue sans sauvegarde */ }
 }
@@ -170,6 +198,16 @@ function loadSave(){
     // Anciennes sauvegardes : on estime ce qui a déjà été gagné (au moins ce qu'on a, et les pièces/diamants attrapés)
     if (!d.prog || d.prog.goldEarned === undefined) prog.goldEarned = Math.max(goldCoins, totals.coin * 10);
     if (!d.prog || d.prog.diaEarned === undefined) prog.diaEarned = Math.max(diamonds, totals.diamond);
+    // Mode Histoire : chapitres débloqués et fin vue
+    if (d.story && typeof d.story === "object"){
+      story.unlocked = Math.max(1, Math.min(STORY_CHAPTERS.length, num(d.story.unlocked)));
+      story.done = d.story.done === true;
+      story.wins = num(d.story.wins);
+    } else {
+      // Ancienne sauvegarde : les boss déjà battus débloquent les chapitres qui suivent
+      story.unlocked = prog.chef > 0 ? 3 : (prog.butcher > 0 ? 2 : 1);
+    }
+    if (story.done) story.unlocked = STORY_CHAPTERS.length;
   } catch (e) { /* sauvegarde illisible : on repart de zéro */ }
 }
 
@@ -573,7 +611,9 @@ function applyLanguage(){
   btnPause.textContent = (state === "paused") ? t("resume") : t("pause");
   var lb = document.querySelectorAll(".lang-btn");
   for (var j = 0; j < lb.length; j++) lb[j].classList.toggle("is-active", lb[j].getAttribute("data-lang") === lang);
-  if (state === "over"){ renderTotals(); updateRebornUI(); finalScore.textContent = finalScoreText(); }
+  if (state === "over"){ renderTotals(); updateRebornUI(); finalScore.textContent = finalScoreText(); renderOverStoryNote(); }
+  if (state === "won") renderStoryEnd();
+  if (overlayStory && !overlayStory.hidden) renderStory();
   if (state === "bonus") renderBonusCards(currentBonusChoices);
   if (state === "skill" || !overlaySkills.hidden) renderSkillGrids();
   if (!overlayBoard.hidden) renderBoard();
@@ -1246,7 +1286,7 @@ var boss = null, bossCount = 0, nextBossLevel = BOSS_EVERY, wasabiUntil = 0, bos
 var chefBeaten = false; // le Chef Sushi a été vaincu dans cette partie → wasabis rares ensuite
 var lastLoopNow = 0;
 
-function bossNameKey(kind){ return kind === "butcher" ? "bossButcher" : "bossChef"; }
+function bossNameKey(kind){ return kind === "butcher" ? "bossButcher" : (kind === "final" ? "bossFinal" : "bossChef"); }
 // Le boss est un peu plus bas pour laisser la place aux icônes du haut au-dessus de sa barre de vie.
 function bossCenterY(){ return BOSS_BAR_Y + 26 + 58*S; }
 
@@ -1267,6 +1307,11 @@ function startBoss(){
   var cycle = Math.floor(bossCount / 2);
   bossCount++;
   var hp = 6 + cycle * 2;
+  // Mode Histoire : le boss du chapitre en cours (Boucher, Chef, puis Boss final)
+  if (playMode === "story"){
+    kind = STORY_CHAPTERS[storyChapterNow - 1].boss;
+    hp = kind === "final" ? FINAL_BOSS_HP : 6;
+  }
   boss = { kind: kind, hp: hp, maxHp: hp, t: 0, phase: "enter", phaseT: 0, attackT: 1.0, spoolT: 1.6, warnings: [], hitT: 0, x: W/2, hits: 0 };
   // On fait de la place : les couperets normaux encore en l'air disparaissent
   for (var i = 0; i < items.length; i++) if (!items[i].fromBoss && items[i].type === "cleaver") items[i].dead = true;
@@ -1285,7 +1330,14 @@ function updateBoss(dt){
     return;
   }
   if (boss.phase === "leave"){
-    if (boss.phaseT > 1.3){ boss = null; spawnTimer = 0.8; }
+    if (boss.phaseT > 1.3){
+      var leftKind = boss.kind;
+      boss = null; spawnTimer = 0.8;
+      if (playMode === "story"){
+        if (leftKind === "final") showStoryEnd();   // la fin de l'histoire
+        else advanceChapter();                      // chapitre suivant, dans la même partie
+      }
+    }
     return;
   }
   var by = bossCenterY();
@@ -1323,6 +1375,32 @@ function updateBoss(dt){
     }
     boss.attackT = 1.75 - rage * 0.6;
     sndWarn();
+  } else if (boss.kind === "final"){
+    // Boss final (attaques temporaires, en attendant le vrai personnage) :
+    // une fois sur deux des couperets annoncés comme le Boucher, sinon une
+    // pluie de cœurs brisés et de wasabi comme le Chef. Plus il est blessé,
+    // plus il en lance.
+    boss.pattern = (boss.pattern || 0) + 1;
+    if (boss.pattern % 2 === 1){
+      var nf = 1 + Math.min(1, Math.floor(rage * 2));
+      for (var f = 0; f < nf; f++){
+        var fx0 = (f === 0) ? bear.x + (Math.random() - .5) * 60*S : margin + Math.random() * (W - 2*margin);
+        fx0 = Math.max(margin, Math.min(W - margin, fx0));
+        var fvy = 600 * (H/540);
+        var ffx = fairBossX({ type: "cleaver", x: fx0, y: by + 20*S - fvy * 0.95, vy: fvy }, fx0);
+        if (ffx !== null) boss.warnings.push({ x: ffx, t: 0.95, total: 0.95 });
+      }
+      sndWarn();
+    } else {
+      var nt = rage >= 0.5 ? 3 : 2;
+      for (var ft = 0; ft < nt; ft++){
+        var fr = Math.random();
+        var ftype = fr < 0.45 ? "broken" : (fr < 0.75 ? "wasabi" : "heart");
+        var fvx = ftype === "wasabi" ? (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 120) : (Math.random() - .5) * 230;
+        spawnBossItem(ftype, boss.x, by + 30*S, 170 + Math.random()*60 + rage*70, fvx);
+      }
+    }
+    boss.attackT = 1.3 - rage * 0.4;
   } else {
     var throws = rage >= 0.5 ? 2 : 1;
     // Un wasabi en plus, une attaque sur deux
@@ -1355,13 +1433,19 @@ function hitBoss(x, y){
     mTrack("bossWins", 1);
     if (fightTime <= BOSS_FAST_SECONDS) mTrack("bossFast", 1);
     if (boss.hits === 0) mTrack("bossNoHit", 1);
-    if (boss.kind === "chef") prog.chef++; else prog.butcher++;
+    if (boss.kind === "chef") prog.chef++; else if (boss.kind === "final") prog.finalBoss++; else prog.butcher++;
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
     diamonds += 3; runEarn(0, 3);
     score += 100;
     addPopup(W/2, H*0.36, fmt(t("popBossDown"), { name: t(bossNameKey(boss.kind)) }), "#ffb520");
     addPopup(W/2, H*0.36 + 28, t("popBossReward"), "#5ee6f5");
-    spawnBossItem("scroll", boss.x, bossCenterY() + 30*S, 130, 0);
+    // Mode Histoire : le chapitre suivant se débloque tout de suite (gardé même si Bouton meurt après)
+    if (playMode === "story" && boss.kind !== "final"){
+      story.unlocked = Math.max(story.unlocked, Math.min(STORY_CHAPTERS.length, storyChapterNow + 1));
+      addPopup(W/2, H*0.36 + 56, fmt(t("popChapterDone"), { n: storyChapterNow }), "#d7f651");
+    }
+    // Pas de parchemin après le Boss final : la partie se termine sur la fin de l'histoire
+    if (boss.kind !== "final") spawnBossItem("scroll", boss.x, bossCenterY() + 30*S, 130, 0);
     sndGold();
     saveProgress();
   }
@@ -1384,6 +1468,40 @@ function drawBossFallback(kind, x, y, s){
     ctx.beginPath(); ctx.moveTo(-10*s, -6*s); ctx.quadraticCurveTo(0, -12*s, 10*s, -6*s);
     ctx.strokeStyle = "#4a5c08"; ctx.lineWidth = 2.4; ctx.stroke();
     drawCleaver({ x: 54*s, y: -6*s, s: 18*s, rot: -0.6 });
+  } else if (kind === "final"){
+    // Dessin TEMPORAIRE du Boss final : un grand cœur sombre, fendu et recousu
+    // de travers, avec des yeux fâchés. À remplacer par BOSS_IMAGES.final.
+    ctx.beginPath();
+    ctx.moveTo(0, 52*s);
+    ctx.bezierCurveTo(-62*s, 14*s, -66*s, -26*s, -46*s, -44*s);
+    ctx.bezierCurveTo(-28*s, -60*s, -6*s, -52*s, 0, -34*s);
+    ctx.bezierCurveTo(6*s, -52*s, 28*s, -60*s, 46*s, -44*s);
+    ctx.bezierCurveTo(66*s, -26*s, 62*s, 14*s, 0, 52*s);
+    ctx.closePath();
+    ctx.fillStyle = "#3b1f5e"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#a78bfa"; ctx.stroke();
+    // Fente et coutures
+    ctx.beginPath(); ctx.moveTo(0, -34*s); ctx.lineTo(-8*s, -14*s); ctx.lineTo(6*s, 4*s); ctx.lineTo(-6*s, 24*s); ctx.lineTo(0, 50*s);
+    ctx.strokeStyle = "#ff3b5c"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = "#ffd1dc"; ctx.lineWidth = 2;
+    var st = [[-8,-14],[6,4],[-6,24]];
+    for (var q = 0; q < st.length; q++){ ctx.beginPath(); ctx.moveTo((st[q][0]-8)*s, (st[q][1]-4)*s); ctx.lineTo((st[q][0]+8)*s, (st[q][1]+4)*s); ctx.stroke(); }
+    // Yeux fâchés
+    ctx.fillStyle = "#ffe14d";
+    ctx.beginPath(); ctx.ellipse(-24*s, -14*s, 9*s, 7*s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(24*s, -14*s, 9*s, 7*s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#1d1030";
+    ctx.beginPath(); ctx.arc(-22*s, -13*s, 3.6*s, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(22*s, -13*s, 3.6*s, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#1d1030"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-36*s, -28*s); ctx.lineTo(-14*s, -20*s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(36*s, -28*s); ctx.lineTo(14*s, -20*s); ctx.stroke();
+    // Bouche en zigzag
+    ctx.beginPath(); ctx.moveTo(-18*s, 14*s); ctx.lineTo(-9*s, 8*s); ctx.lineTo(0, 14*s); ctx.lineTo(9*s, 8*s); ctx.lineTo(18*s, 14*s);
+    ctx.strokeStyle = "#ffd1dc"; ctx.lineWidth = 2.6; ctx.stroke();
+    // Une couronne de couperets miniatures
+    drawCleaver({ x: -30*s, y: -62*s, s: 10*s, rot: -0.5 });
+    drawCleaver({ x: 30*s, y: -62*s, s: 10*s, rot: 0.5 });
   } else {
     ctx.beginPath(); ctx.ellipse(0, 6*s, 58*s, 46*s, 0, 0, Math.PI*2); ctx.fillStyle = "#fdfaff"; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = "#241536"; ctx.stroke();
     ctx.fillStyle = "#241536";
@@ -1420,7 +1538,7 @@ function drawBoss(now){
   ctx.save();
   ctx.globalAlpha = alpha;
   if (boss.hitT > 0 && Math.floor(now / 60) % 2 === 0) ctx.globalAlpha = alpha * .4;
-  var size = (boss.kind === "butcher" ? 160 : 140) * S;
+  var size = (boss.kind === "butcher" || boss.kind === "final" ? 160 : 140) * S;
   if (!drawArt(boss.kind, boss.x, by + off + bob, size)) drawBossFallback(boss.kind, boss.x, by + off + bob, S);
   ctx.restore();
   // Barre de vie + nom du boss, en haut de la scène
@@ -1430,7 +1548,7 @@ function drawBoss(now){
     ctx.save();
     rr(bx - 3, barY - 3, bw + 6, bh + 6, 10); ctx.fillStyle = "rgba(18,7,34,.8)"; ctx.fill();
     rr(bx, barY, bw, bh, 8); ctx.fillStyle = "#3a2060"; ctx.fill();
-    if (fill > 0){ rr(bx, barY, Math.max(bh, bw * fill), bh, 8); ctx.fillStyle = boss.kind === "butcher" ? "#ff3b5c" : "#7ccf3a"; ctx.fill(); }
+    if (fill > 0){ rr(bx, barY, Math.max(bh, bw * fill), bh, 8); ctx.fillStyle = boss.kind === "butcher" ? "#ff3b5c" : (boss.kind === "final" ? "#a78bfa" : "#7ccf3a"); ctx.fill(); }
     ctx.font = "400 12px 'Chewy', sans-serif"; ctx.textAlign = "center";
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(18,7,34,.9)";
     var label = t(bossNameKey(boss.kind));
@@ -2099,6 +2217,7 @@ function showIntro(){
   overlayMissions.hidden = true;
   if (overlayShop) overlayShop.hidden = true;
   if (overlayProgress) overlayProgress.hidden = true;
+  if (overlayStory) overlayStory.hidden = true;
   overlayStart.hidden = false;
   updateMissionBadge();
   updateProgressBadge();
@@ -2116,6 +2235,8 @@ function goToMenu(){
   items = []; popups = []; particles = [];
   boss = null;
   if (overlayPause) overlayPause.hidden = true;
+  if (overlayEnd) overlayEnd.hidden = true;
+  if (chapterBanner) chapterBanner.hidden = true;
   overlayOver.hidden = true;
   overlayBonus.hidden = true;
   overlaySkill.hidden = true;
@@ -2694,15 +2815,20 @@ function loop(ts){
             breakCombo(it.x, it.y - 44);
           }
         }
-        var newLevel = Math.floor(score/100) + 1;
+        var newLevel = Math.floor(score/100) + 1 + levelOffset;
+        // Mode Histoire : on ne dépasse pas le dernier niveau du chapitre tant que son boss n'est pas battu
+        if (playMode === "story") newLevel = Math.min(newLevel, storyChapterNow * BOSS_EVERY);
         if (newLevel < level) newLevel = level;
         if (newLevel !== level){
           if (!progLevelHurt) prog.cleanLevels++;
           progLevelHurt = false;
           level = newLevel;
           if (level > bestLevel) bestLevel = level;
-          mTrack("level", level, true);
-          if (rebornsUsed === 0) mTrack("levelNR", level, true);
+          // Missions de niveau : seulement pour une partie commencée au niveau 1
+          if (runStartLevel === 1){
+            mTrack("level", level, true);
+            if (rebornsUsed === 0) mTrack("levelNR", level, true);
+          }
           addPopup(W/2, H*0.3, fmt(t("popLevel"), { n: level }), "#d7f651");
           sndLevel();
         }
@@ -2758,6 +2884,278 @@ function loop(ts){
 
   requestAnimationFrame(loop);
 }
+
+
+// ---------- Mode Histoire : chapitres, fin et mode infini ----------
+// Réglages en haut du fichier : STORY_CHAPTERS, FINAL_BOSS_HP,
+// STORY_REWARD_FIRST, STORY_REWARD_AGAIN, CHAPTER_START_POINTS.
+var overlayStory = document.getElementById("overlayStory");
+var storyRoot = document.getElementById("storyRoot");
+var overlayEnd = document.getElementById("overlayEnd");
+var chapterBanner = document.getElementById("chapterBanner");
+var overStoryNote = document.getElementById("overStoryNote");
+var endShown = { first: false, dia: 0 }; // ce que montre l'écran de fin (pour le changement de langue)
+var chapterBannerT = null;
+
+(function addStoryTexts(){
+  var add = {
+    fr: {
+      storyTitle: "Choisis ton aventure",
+      storySub: "Trois chapitres pour recoudre le cœur de Bouton. Chaque boss battu débloque le chapitre suivant. Si tu perds, tu reprends au début du chapitre.",
+      storyLabel: "Mode Histoire", chapterN: "Chapitre {n}",
+      ch1Name: "L'amour aveugle", ch2Name: "Trop de sushis !", ch3Name: "Never Again",
+      chLevels: "Niveaux {a} à {b} · Boss : {boss}",
+      chPlay: "Jouer", chReplay: "Rejouer", chDone: "Terminé", chLocked: "Bats le boss du chapitre {n}",
+      chPoints1: "Tu commences avec {n} point de talent.", chPointsN: "Tu commences avec {n} points de talent.",
+      endlessName: "Mode infini",
+      endlessDesc: "Le jeu sans fin : les boss reviennent de plus en plus forts. C'est ici que compte le classement.",
+      endlessLocked: "Termine l'histoire pour le débloquer",
+      bossFinal: "Le Boss final",
+      popChapterDone: "Chapitre {n} terminé !",
+      pauseScoreStory: "Chapitre {ch} · Score : {score} · Niveau {level}",
+      overStoryNote: "Rejouer : tu reprends au début du chapitre {n} (niveau {level}).",
+      endTitle: "Bouton est recousu !",
+      endText: "Grâce à toi, son cœur est réparé, point par point. Le Boss final ne lui fera plus jamais de mal. Never Again !",
+      endRewardFirst: "Récompense : +{d} diamants · tenue «\u00a0Bouton héros\u00a0» · mode infini débloqué !",
+      endRewardAgain: "Récompense : +{d} diamants",
+      endScore: "Score : {score} · {caught} cœurs attrapés",
+      endCreditsTitle: "Générique",
+      endCredits: "Un jeu de ZiiGi Arts (@ziigi.arts)\nDessins : la collection Never Again\nBouton te dit merci d'avoir joué !",
+      endEndless: "Jouer au mode infini",
+      rStoryTitle: "Histoire et mode infini",
+      rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
+      bFinalP: "Chapitre 3 · niveau 30",
+      bFinalD: "Dessin et nom à venir. Il lance des couperets annoncés par une ligne rouge, puis des cœurs brisés et du wasabi. Plus il est blessé, plus il en lance.",
+      boardSub: "Les 10 meilleurs joueurs du mode infini. Tes parties sont en rose : à toi de grimper !",
+      shopLockedStory: "Fin de l'histoire", shopBeatStory: "Termine l'histoire",
+      shopToastLockedStory: "Bats le Boss final du chapitre 3 pour la gagner."
+    },
+    en: {
+      storyTitle: "Choose your adventure",
+      storySub: "Three chapters to stitch Button's heart back together. Each boss you beat unlocks the next chapter. If you lose, you start again at the beginning of the chapter.",
+      storyLabel: "Story mode", chapterN: "Chapter {n}",
+      ch1Name: "Blind Love", ch2Name: "Too Much Sushi!", ch3Name: "Never Again",
+      chLevels: "Levels {a} to {b} · Boss: {boss}",
+      chPlay: "Play", chReplay: "Replay", chDone: "Done", chLocked: "Beat the chapter {n} boss",
+      chPoints1: "You start with {n} skill point.", chPointsN: "You start with {n} skill points.",
+      endlessName: "Endless mode",
+      endlessDesc: "The game that never ends: bosses come back stronger and stronger. This is where the leaderboard counts.",
+      endlessLocked: "Finish the story to unlock it",
+      bossFinal: "The Final Boss",
+      popChapterDone: "Chapter {n} complete!",
+      pauseScoreStory: "Chapter {ch} · Score: {score} · Level {level}",
+      overStoryNote: "Play again: you'll restart at the beginning of chapter {n} (level {level}).",
+      endTitle: "Button is stitched up!",
+      endText: "Thanks to you, his heart is mended, stitch by stitch. The Final Boss will never hurt him again. Never Again!",
+      endRewardFirst: "Reward: +{d} diamonds · “Hero Button” outfit · endless mode unlocked!",
+      endRewardAgain: "Reward: +{d} diamonds",
+      endScore: "Score: {score} · {caught} hearts caught",
+      endCreditsTitle: "Credits",
+      endCredits: "A game by ZiiGi Arts (@ziigi.arts)\nArt: the Never Again collection\nButton thanks you for playing!",
+      endEndless: "Play endless mode",
+      rStoryTitle: "Story and endless mode",
+      rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
+      bFinalP: "Chapter 3 · level 30",
+      bFinalD: "Art and name coming soon. He throws cleavers announced by a red line, then broken hearts and wasabi. The more hurt he is, the more he throws.",
+      boardSub: "The 10 best endless mode players. Your games are in pink: time to climb!",
+      shopLockedStory: "Story ending", shopBeatStory: "Finish the story",
+      shopToastLockedStory: "Beat the Final Boss in chapter 3 to win it."
+    },
+    es: {
+      storyTitle: "Elige tu aventura",
+      storySub: "Tres capítulos para coser el corazón de Botón. Cada jefe vencido desbloquea el capítulo siguiente. Si pierdes, vuelves al inicio del capítulo.",
+      storyLabel: "Modo Historia", chapterN: "Capítulo {n}",
+      ch1Name: "Amor ciego", ch2Name: "¡Demasiado sushi!", ch3Name: "Never Again",
+      chLevels: "Niveles {a} a {b} · Jefe: {boss}",
+      chPlay: "Jugar", chReplay: "Volver a jugar", chDone: "Terminado", chLocked: "Vence al jefe del capítulo {n}",
+      chPoints1: "Empiezas con {n} punto de skill.", chPointsN: "Empiezas con {n} puntos de skill.",
+      endlessName: "Modo infinito",
+      endlessDesc: "El juego sin fin: los jefes vuelven cada vez más fuertes. Aquí cuenta la clasificación.",
+      endlessLocked: "Termina la historia para desbloquearlo",
+      bossFinal: "El Jefe final",
+      popChapterDone: "¡Capítulo {n} terminado!",
+      pauseScoreStory: "Capítulo {ch} · Puntos: {score} · Nivel {level}",
+      overStoryNote: "Volver a jugar: empiezas al inicio del capítulo {n} (nivel {level}).",
+      endTitle: "¡Botón está cosido!",
+      endText: "Gracias a ti, su corazón está reparado, puntada a puntada. El Jefe final nunca más le hará daño. ¡Never Again!",
+      endRewardFirst: "Recompensa: +{d} diamantes · traje «Botón héroe» · ¡modo infinito desbloqueado!",
+      endRewardAgain: "Recompensa: +{d} diamantes",
+      endScore: "Puntos: {score} · {caught} corazones atrapados",
+      endCreditsTitle: "Créditos",
+      endCredits: "Un juego de ZiiGi Arts (@ziigi.arts)\nDibujos: la colección Never Again\n¡Botón te da las gracias por jugar!",
+      endEndless: "Jugar al modo infinito",
+      rStoryTitle: "Historia y modo infinito",
+      rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
+      bFinalP: "Capítulo 3 · nivel 30",
+      bFinalD: "Dibujo y nombre próximamente. Lanza cuchillos anunciados por una línea roja, y luego corazones rotos y wasabi. Cuanto más herido está, más lanza.",
+      boardSub: "Los 10 mejores jugadores del modo infinito. Tus partidas están en rosa: ¡a escalar!",
+      shopLockedStory: "Final de la historia", shopBeatStory: "Termina la historia",
+      shopToastLockedStory: "Vence al Jefe final del capítulo 3 para ganarlo."
+    }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
+// Petite image d'un boss (dessin du dossier images/, ou dessin de base fait en code)
+var bossThumbCache = {};
+function bossThumbHtml(kind, px){
+  if (BOSS_IMAGES[kind]) return '<img alt="" src="' + BOSS_IMAGES[kind] + '" style="max-width:' + px + 'px;max-height:' + px + 'px">';
+  if (!bossThumbCache[kind]){
+    var c = document.createElement("canvas");
+    c.width = 160; c.height = 160;
+    var realCtx = ctx;
+    ctx = c.getContext("2d");
+    try { ctx.translate(80, 86); ctx.scale(1.05, 1.05); drawBossFallback(kind, 0, 0, 1); } catch (e) {}
+    ctx = realCtx;
+    try { bossThumbCache[kind] = c.toDataURL(); } catch (e2) { bossThumbCache[kind] = ""; }
+  }
+  return bossThumbCache[kind] ? '<img alt="" src="' + bossThumbCache[kind] + '" style="width:' + px + 'px;height:' + px + 'px">' : "";
+}
+
+function chapterDone(n){ return n < story.unlocked || (n === STORY_CHAPTERS.length && story.done); }
+
+function renderStory(){
+  if (!storyRoot) return;
+  var next = 0; // le chapitre à jouer maintenant : le plus avancé débloqué et pas encore fini
+  for (var n = 1; n <= STORY_CHAPTERS.length; n++) if (n <= story.unlocked && !chapterDone(n)) next = n;
+  var html = '<span class="shop-label story-mode-label">' + t("storyLabel") + '</span>';
+  for (var i = 0; i < STORY_CHAPTERS.length; i++){
+    var ch = STORY_CHAPTERS[i], num = i + 1;
+    var open = num <= story.unlocked, done = chapterDone(num), isNext = num === next;
+    var a = i * BOSS_EVERY + 1, b = num * BOSS_EVERY;
+    var pts = CHAPTER_START_POINTS[i] || 0;
+    var btn;
+    if (!open) btn = '<button class="shop-btn muted" type="button" disabled>' + SHOP_ICON.lock + fmt(t("chLocked"), { n: num - 1 }) + '</button>';
+    else btn = '<button class="shop-btn ' + (isNext ? 'pink' : (done ? 'violet' : 'lime')) + '" type="button" data-story="' + num + '">' + t(done ? "chReplay" : "chPlay") + '</button>';
+    html += '<div class="story-card' + (open ? '' : ' locked') + (isNext ? ' next' : '') + '">' +
+      '<div class="story-art">' + bossThumbHtml(ch.boss, 70) + (open ? '' : '<span class="shop-lock">' + SHOP_ICON.lock + '</span>') + '</div>' +
+      '<div class="story-txt">' +
+        '<div class="story-top"><span class="shop-label">' + fmt(t("chapterN"), { n: num }) + '</span>' +
+        (done ? '<span class="shop-tag own">✓ ' + t("chDone") + '</span>' : '') + '</div>' +
+        '<div class="story-name">' + t(ch.name) + '</div>' +
+        '<div class="story-sub">' + fmt(t("chLevels"), { a: a, b: b, boss: t(bossNameKey(ch.boss)) }) + '</div>' +
+        (pts > 0 && open ? '<div class="story-sub story-pts">' + fmt(t(pts > 1 ? "chPointsN" : "chPoints1"), { n: pts }) + '</div>' : '') +
+        btn +
+      '</div></div>';
+  }
+  // Mode infini : débloqué à la fin de l'histoire
+  html += '<div class="story-card endless' + (story.done ? '' : ' locked') + '">' +
+    '<div class="story-art story-infinity" aria-hidden="true">∞' + (story.done ? '' : '<span class="shop-lock">' + SHOP_ICON.lock + '</span>') + '</div>' +
+    '<div class="story-txt"><div class="story-name">' + t("endlessName") + '</div>' +
+    '<div class="story-sub">' + t("endlessDesc") + '</div>' +
+    (story.done ? '<button class="shop-btn gold" type="button" data-story="endless">' + t("chPlay") + '</button>'
+                : '<button class="shop-btn muted" type="button" disabled>' + SHOP_ICON.lock + t("endlessLocked") + '</button>') +
+    '</div></div>';
+  storyRoot.innerHTML = html;
+}
+
+function openStory(){
+  renderStory();
+  overlayStart.hidden = true;
+  overlayStory.hidden = false;
+  overlayStory.scrollTop = 0;
+  scrollCenterOn(overlayStory, false);
+}
+
+storyRoot.addEventListener("click", function(e){
+  var b = e.target && e.target.closest ? e.target.closest("[data-story]") : null;
+  if (!b) return;
+  var v = b.getAttribute("data-story");
+  if (v === "endless"){ if (!story.done) return; playMode = "endless"; }
+  else { playMode = "story"; storyChapter = Math.max(1, Math.min(story.unlocked, parseInt(v, 10) || 1)); }
+  overlayStory.hidden = true;
+  startGame();
+});
+document.getElementById("btnStoryBack").addEventListener("click", showIntro);
+
+// « Rejouer » et « Recommencer » : même mode ; en Histoire, au début du chapitre en cours
+function replayGame(){
+  if (playMode === "story") storyChapter = Math.min(story.unlocked, storyChapterNow);
+  startGame();
+}
+
+// Grand titre du chapitre, par-dessus la scène, pendant quelques secondes
+function showChapterBanner(){
+  if (!chapterBanner || playMode !== "story") return;
+  chapterBanner.innerHTML = '<span class="cb-label">' + fmt(t("chapterN"), { n: storyChapterNow }) + '</span>' +
+    '<span class="cb-name">' + t(STORY_CHAPTERS[storyChapterNow - 1].name) + '</span>';
+  chapterBanner.hidden = false;
+  chapterBanner.classList.remove("show");
+  void chapterBanner.offsetWidth; // relance l'animation
+  chapterBanner.classList.add("show");
+  clearTimeout(chapterBannerT);
+  chapterBannerT = setTimeout(function(){ chapterBanner.hidden = true; chapterBanner.classList.remove("show"); }, 2600);
+}
+
+// Boss du chapitre battu (et parti) : le chapitre suivant commence dans la même partie
+function advanceChapter(){
+  if (storyChapterNow >= STORY_CHAPTERS.length) return;
+  storyChapterNow++;
+  level = (storyChapterNow - 1) * BOSS_EVERY + 1;
+  levelOffset = level - (Math.floor(score / 100) + 1); // le niveau repart d'ici avec le score actuel
+  nextBossLevel = storyChapterNow * BOSS_EVERY;
+  if (level > bestLevel) bestLevel = level;
+  if (runStartLevel === 1){ mTrack("level", level, true); if (rebornsUsed === 0) mTrack("levelNR", level, true); }
+  renderHUD();
+  sndLevel();
+  showChapterBanner();
+  saveProgress();
+}
+
+function renderOverStoryNote(){
+  if (!overStoryNote) return;
+  if (playMode !== "story"){ overStoryNote.hidden = true; return; }
+  overStoryNote.textContent = fmt(t("overStoryNote"), { n: storyChapter, level: (storyChapter - 1) * BOSS_EVERY + 1 });
+  overStoryNote.hidden = false;
+}
+
+// La fin : le Boss final est battu
+function showStoryEnd(){
+  state = "won";
+  syncHud();
+  if (score > best) best = score;
+  if (level > bestLevel) bestLevel = level;
+  keepRun(); // l'or et les diamants de la partie sont gardés
+  var first = !story.done;
+  var dia = first ? STORY_REWARD_FIRST : STORY_REWARD_AGAIN;
+  diamonds += dia; earn(0, dia);
+  story.done = true; story.unlocked = STORY_CHAPTERS.length; story.wins++;
+  if (first){ shop.owned.heros = true; }
+  endShown = { first: first, dia: dia };
+  items = [];
+  renderStoryEnd();
+  overlayEnd.hidden = false;
+  overlayEnd.scrollTop = 0;
+  btnPause.disabled = true;
+  btnRestart.disabled = true;
+  setPill(null);
+  renderHUD();
+  renderWallet();
+  saveProgress();
+  updateProgressBadge();
+  sndGift(); setTimeout(sndGold, 380);
+}
+
+function renderStoryEnd(){
+  var heros = shopSkinById("heros");
+  document.getElementById("endBear").innerHTML = bearSvg((endShown.first && heros) ? heros.colors : equippedColors(), 110, "end");
+  document.getElementById("endReward").textContent = fmt(t(endShown.first ? "endRewardFirst" : "endRewardAgain"), { d: endShown.dia });
+  document.getElementById("endScore").textContent = fmt(t("endScore"), { score: score, caught: caught });
+  var cr = document.getElementById("endCredits");
+  cr.innerHTML = "";
+  var lines = String(t("endCredits")).split("\n");
+  for (var i = 0; i < lines.length; i++){ var s = document.createElement("span"); s.textContent = lines[i]; cr.appendChild(s); }
+}
+
+document.getElementById("btnEndEndless").addEventListener("click", function(){
+  overlayEnd.hidden = true;
+  playMode = "endless";
+  startGame();
+});
+document.getElementById("btnEndMenu").addEventListener("click", function(){
+  overlayEnd.hidden = true;
+  goToMenu();
+});
 
 
 // ---------- Boutique ----------
@@ -2841,7 +3239,7 @@ function shopSkinById(id){ for (var i = 0; i < SHOP.tenues.length; i++) if (SHOP
 function shopBoostById(id){ for (var i = 0; i < SHOP.coupsDePouce.length; i++) if (SHOP.coupsDePouce[i].id === id) return SHOP.coupsDePouce[i]; return null; }
 function shopNum(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 function shopMoney(cur, n){ return cur === "gold" ? fmt(t("shopGold"), { n: shopNum(n) }) : fmt(t(n > 1 ? "shopDiaN" : "shopDia1"), { n: n }); }
-function shopOwns(id){ var k = shopSkinById(id); return !!shop.owned[id] || (k && k.cur === "free") || (id === "wasabi" && shop.wasabi); }
+function shopOwns(id){ var k = shopSkinById(id); return !!shop.owned[id] || (k && k.cur === "free") || (id === "wasabi" && shop.wasabi) || (k && k.cur === "story" && story.done); }
 
 // Couleurs de la tenue portée (utilisées par drawBear)
 function equippedColors(){
@@ -2942,6 +3340,7 @@ function shopSkinsHtml(offer){
   if (eq) btn = '<button class="shop-btn done" type="button" disabled>' + t("shopEquipped") + '</button>';
   else if (own) btn = '<button class="shop-btn lime" type="button" data-act="equip" data-id="' + k.id + '">' + t("shopEquip") + '</button>';
   else if (k.cur === "lock") btn = '<button class="shop-btn muted" type="button" data-act="lockhint">' + t("shopBeatChef") + '</button>';
+  else if (k.cur === "story") btn = '<button class="shop-btn muted" type="button" data-act="lockhint" data-id="story">' + t("shopBeatStory") + '</button>';
   else btn = '<button class="shop-btn ' + k.cur + '" type="button" data-act="buyskin" data-id="' + k.id + '">' + fmt(t("shopBuy"), { price: shopMoney(k.cur, shopPrice(k)) }) + '</button>';
   var html = '<div class="shop-try"><span class="shop-label">' + t("shopFitting") + '</span>' +
     '<div class="shop-try-art">' + bearSvg(k.colors, 124, "try") + '</div>' +
@@ -2952,8 +3351,9 @@ function shopSkinsHtml(offer){
     if (e) tag = '<span class="shop-tag eq">' + t("shopEquipped") + '</span>';
     else if (o) tag = '<span class="shop-tag own">' + t("shopOwned") + '</span>';
     else if (s.cur === "lock") tag = '<span class="shop-tag lock">' + t("shopLocked") + '</span>';
+    else if (s.cur === "story") tag = '<span class="shop-tag lock">' + t("shopLockedStory") + '</span>';
     else tag = '<span class="shop-tag ' + s.cur + '">' + SHOP_ICON[s.cur] + shopNum(shopPrice(s)) + '</span>';
-    var locked = !o && s.cur === "lock";
+    var locked = !o && (s.cur === "lock" || s.cur === "story");
     html += '<button class="shop-card' + (shopUI.sel === s.id ? ' sel' : '') + '" type="button" data-act="pick" data-id="' + s.id + '" aria-pressed="' + (shopUI.sel === s.id) + '">' +
       '<span class="shop-card-art' + (locked ? ' locked' : '') + '">' + bearSvg(s.colors, 76, "g" + i) +
       (locked ? '<span class="shop-lock">' + SHOP_ICON.lock + '</span>' : '') +
@@ -3065,7 +3465,7 @@ function onShopClick(e){
   else if (act === "pick"){ shopUI.sel = id; renderShop(); }
   else if (act === "try"){ shopUI.tab = "tenues"; shopUI.sel = id; renderShop(); }
   else if (act === "equip"){ shop.equipped = id; saveProgress(); shopToast(fmt(t("shopToastEquipped"), { name: shopName(shopSkinById(id)) })); renderShop(); }
-  else if (act === "lockhint"){ shopToast(t("shopToastLocked")); }
+  else if (act === "lockhint"){ shopToast(t(id === "story" ? "shopToastLockedStory" : "shopToastLocked")); }
   else if (act === "buyskin"){ var k = shopSkinById(id); shopAsk({ kind: "skin", id: id, name: shopName(k), cur: k.cur, price: shopPrice(k) }); }
   else if (act === "buyboost"){ var b = shopBoostById(id); shopAsk({ kind: "boost", id: id, name: shopName(b), cur: b.cur, price: b.price }); }
   else if (act === "chest"){ shopAsk({ kind: "chest", cur: "gold", price: SHOP.coffrePrix }); }
@@ -3142,7 +3542,7 @@ var DEFIS = [
   { id:"chef",    need:3,     gold:0,   dia:5, txt:"dChef",    val:function(){ return prog.chef; } },
   { id:"games",   need:100,   gold:500, dia:0, txt:"dGames",   val:function(){ return prog.games; } }
 ];
-var prog = { games:0, playMs:0, bestCombo:0, butcher:0, chef:0, shields:0, cleanLevels:0, goldEarned:0, diaEarned:0, claimed:{} };
+var prog = { games:0, playMs:0, bestCombo:0, butcher:0, chef:0, finalBoss:0, shields:0, cleanLevels:0, goldEarned:0, diaEarned:0, claimed:{} };
 // Or et diamants gagnés depuis le début (ne baissent jamais quand on dépense).
 // L'échange diamant → or ne compte pas : ce n'est pas un gain.
 function earn(g, d){ prog.goldEarned += g || 0; prog.diaEarned += d || 0; }
@@ -3350,8 +3750,20 @@ function startGame(){
   pointerActive = false; activePointerId = null;
   keys.left = false; keys.right = false;
   forfeitRun(); // Recommencer en pleine partie : on perd ce qui a été ramassé
-  score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
+  score = 0; caught = 0; lives = 3; maxLives = 3;
+  // Mode Histoire : on part du début du chapitre choisi (niveau 1, 11 ou 21)
+  if (playMode === "endless" && !story.done) playMode = "story";
+  if (playMode === "story"){
+    storyChapter = Math.max(1, Math.min(story.unlocked, storyChapter));
+    storyChapterNow = storyChapter;
+    levelOffset = (storyChapter - 1) * BOSS_EVERY;
+  } else {
+    levelOffset = 0;
+  }
+  level = 1 + levelOffset;
+  runStartLevel = level;
   if (overlayPause) overlayPause.hidden = true;
+  if (overlayEnd) overlayEnd.hidden = true;
   if (rulesFromPause) closeRulesFromPause();
   totalsAtStart = {}; for (var tk in totals) totalsAtStart[tk] = totals[tk];
   combo = 0; bestComboRun = 0;
@@ -3366,11 +3778,12 @@ function startGame(){
   pandaIndicator.classList.remove("show");
   bonusShieldIndicator.classList.remove("show");
   superPandaIndicator.classList.remove("show");
-  nextBonusLevel = 5;
+  nextBonusLevel = levelOffset + 5;
   // Boss : remis à zéro à chaque partie
-  boss = null; bossCount = 0; nextBossLevel = BOSS_EVERY; wasabiUntil = 0; chefBeaten = false;
+  boss = null; bossCount = 0; nextBossLevel = levelOffset + BOSS_EVERY; wasabiUntil = 0; chefBeaten = false;
   skillLevels = { solid:0, speed:0, magnetPerm:0, chancePerm:0 };
-  skillPoints = 0;
+  // Départ direct au chapitre 2 ou 3 : quelques points de talent pour ne pas partir les mains vides
+  skillPoints = playMode === "story" ? (CHAPTER_START_POINTS[storyChapter - 1] || 0) : 0;
   currentBonusChoices = [];
   overlayBonus.hidden = true;
   overlaySkill.hidden = true;
@@ -3402,6 +3815,11 @@ function startGame(){
   btnPause.textContent = t("pause");
   centerGameFrame();
   beep(520, .08, "sine", .06);
+  // Titre du chapitre au début de la partie
+  var thisRun = ++runSeq;
+  if (playMode === "story") setTimeout(function(){ if (thisRun === runSeq && (state === "playing" || state === "skill")) showChapterBanner(); }, 120);
+  // Points de talent du départ (chapitre 2 ou 3) : l'arbre s'ouvre après un court instant
+  if (skillPoints > 0) setTimeout(function(){ if (thisRun === runSeq && state === "playing" && skillPoints > 0) openSkillChoice(); }, 1100);
 }
 
 function finalScoreText(){
@@ -3412,8 +3830,14 @@ function endGame(){
   state = "over";
   syncHud();
   if (score > best) best = score;
-  if (runEntry){ runEntry.score = score; runEntry.hearts = caught; runEntry.level = level; }
-  else { runEntry = { score: score, hearts: caught, level: level }; gameHistory.push(runEntry); }
+  // Classement : seulement les parties du mode infini
+  if (playMode === "endless"){
+    if (runEntry){ runEntry.score = score; runEntry.hearts = caught; runEntry.level = level; }
+    else { runEntry = { score: score, hearts: caught, level: level }; gameHistory.push(runEntry); }
+  }
+  // Mode Histoire : « Rejouer » reprend au début du chapitre en cours
+  if (playMode === "story") storyChapter = Math.min(story.unlocked, storyChapterNow);
+  renderOverStoryNote();
   finalScore.textContent = finalScoreText();
   renderTotals();
   keepRun(); // Bouton est mort : la partie est finie, on garde l'or et les diamants
@@ -3492,7 +3916,9 @@ var overlayPause = document.getElementById("overlayPause");
 var rulesFromPause = false; // les règles ont été ouvertes depuis la pause : « Retour » revient au jeu
 
 function showPauseMenu(){
-  document.getElementById("pauseScore").textContent = fmt(t("pauseScore"), { score: score, level: level });
+  document.getElementById("pauseScore").textContent = playMode === "story"
+    ? fmt(t("pauseScoreStory"), { ch: storyChapterNow, score: score, level: level })
+    : fmt(t("pauseScore"), { score: score, level: level });
   document.getElementById("pauseTotals").innerHTML = totalsHtml();
   var warn = document.getElementById("pauseWarn");
   warn.textContent = fmt(t("pauseWarn"), { g: runGold, d: runDia });
@@ -3553,11 +3979,11 @@ btnMissions.addEventListener("click", function(){ renderMissions(); overlayStart
 btnMissionsBack.addEventListener("click", showIntro);
 btnRulesBack.addEventListener("click", rulesBack);
 btnRulesBackTop.addEventListener("click", rulesBack);
-btnStart.addEventListener("click", startGame);
+btnStart.addEventListener("click", openStory);
 btnReborn.addEventListener("click", doReborn);
-btnAgain.addEventListener("click", startGame);
+btnAgain.addEventListener("click", replayGame);
 btnMenu.addEventListener("click", goToMenu);
-btnRestart.addEventListener("click", startGame);
+btnRestart.addEventListener("click", replayGame);
 btnPause.addEventListener("click", togglePause);
 
 btnSound.addEventListener("click", function(){
@@ -3666,7 +4092,7 @@ window.addEventListener("keydown", function(e){
   if (e.key === "ArrowLeft"){ keys.left = true; inputX = null; if (inGame) e.preventDefault(); }
   if (e.key === "ArrowRight"){ keys.right = true; inputX = null; if (inGame) e.preventDefault(); }
   if ((e.key === " " || e.key === "Enter") && state === "idle" && !overlayStart.hidden && !onBtn){
-    e.preventDefault(); startGame(); return;
+    e.preventDefault(); openStory(); return;
   }
   if (inGame && (e.key === "p" || e.key === "P" || e.key === "Escape" || (e.key === " " && !onBtn))){
     e.preventDefault(); togglePause();
@@ -3748,6 +4174,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   btn.addEventListener("click", function(){
     if (state !== "playing") return; // pas pendant la pause, une carte bonus ou l'arbre de talents
     level += 5;
+    if (playMode === "story") level = Math.min(level, storyChapterNow * BOSS_EVERY); // jamais plus loin que le boss du chapitre
     addPopup(W/2, H*0.3, fmt(t("popLevel"), { n: level }), "#d7f651");
     sndLevel();
     renderHUD();
@@ -3755,7 +4182,13 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   });
 })();
 
-window.__trappeTest = { boss: function(){ if (state === "playing"){ level = Math.max(level, nextBossLevel); nextBonusLevel = level + 5; renderHUD(); maybeOpenReward(); } } };
+window.__trappeTest = {
+  boss: function(){ if (state === "playing" && !boss){ level = Math.max(level, nextBossLevel); nextBonusLevel = level + 5; renderHUD(); maybeOpenReward(); } },
+  // Pour les tests : battre le boss tout de suite, avoir beaucoup de vies, lire l'état
+  winBoss: function(){ if (boss && boss.phase === "fight"){ while (boss && boss.hp > 0) hitBoss(boss.x, bossCenterY()); } },
+  lives: function(n){ lives = n; maxLives = Math.max(maxLives, n); renderHUD(); },
+  info: function(){ return { state: state, level: level, score: score, mode: playMode, chapter: storyChapterNow, story: story, boss: boss ? boss.kind : null, bossPhase: boss ? boss.phase : null, skillPoints: skillPoints, heros: shopOwns("heros"), diamonds: diamonds }; }
+};
 
     })();
     

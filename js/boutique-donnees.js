@@ -2,7 +2,8 @@
 //  BOUTIQUE — CE QUI SE VEND ET À QUEL PRIX
 //  Tu peux changer les prix ici sans toucher au reste du code.
 //  cur : "gold" = payé en or, "dia" = payé en diamants,
-//        "free" = offert dès le début, "lock" = débloqué en battant le Chef Sushi.
+//        "free" = offert dès le début, "lock" = débloqué en battant le Chef Sushi,
+//        "story" = gagné en terminant le mode Histoire (Boss final du chapitre 3).
 //  Les couleurs servent à dessiner l'ourson avec la tenue.
 // =====================================================================
 window.BOUTIQUE = {
@@ -45,7 +46,12 @@ window.BOUTIQUE = {
     { id: "dore", price: 8, cur: "dia",
       name:  { fr: "Bouton doré", en: "Golden Button", es: "Botón dorado" },
       blurb: { fr: "Brillant comme Super Bouton, tout le temps.", en: "Shiny like Super Button, all the time.", es: "Brillante como Súper Botón, todo el tiempo." },
-      colors: { body:"#ffb520", bodyStroke:"#b97a00", head:"#ffe08a", headStroke:"#d98a00", belly:"#fff3cf", paw:"#ffe08a", pawStroke:"#d98a00", ear:"#ffb520", earIn:"#fff3cf", feet:"#d98a00", patch:"#ff5ca2", eyePatch:"none", glow:"#ffcf4d" } }
+      colors: { body:"#ffb520", bodyStroke:"#b97a00", head:"#ffe08a", headStroke:"#d98a00", belly:"#fff3cf", paw:"#ffe08a", pawStroke:"#d98a00", ear:"#ffb520", earIn:"#fff3cf", feet:"#d98a00", patch:"#ff5ca2", eyePatch:"none", glow:"#ffcf4d" } },
+
+    { id: "heros", price: 0, cur: "story",
+      name:  { fr: "Bouton héros", en: "Hero Button", es: "Botón héroe" },
+      blurb: { fr: "Gagnée en terminant l'histoire. Le cœur recousu, pour de bon.", en: "Won by finishing the story. A heart stitched back, for good.", es: "Se gana al terminar la historia. Un corazón cosido, para siempre." },
+      colors: { body:"#ff3b5c", bodyStroke:"#9e1230", head:"#d7f651", headStroke:"#8fb31d", belly:"#ffcf4d", paw:"#d7f651", pawStroke:"#8fb31d", ear:"#ff3b5c", earIn:"#ffcf4d", feet:"#c2183f", patch:"#ffb520", eyePatch:"none", glow:"#ffb520" } }
   ],
 
   // Coups de pouce : valables pour UNE partie, utilisés au prochain « Commencer ».

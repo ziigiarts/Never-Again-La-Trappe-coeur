@@ -14,17 +14,28 @@ L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui
 | `css/style.css` | Couleurs, polices (Chewy et Nunito) et mise en page |
 | `css/boutique.css` | Le look de la boutique |
 | `css/progression.css` | Le look de la page Progression (stats et défis) |
+| `css/histoire.css` | Le look du mode Histoire (chapitres, titre de chapitre, écran de fin) |
 | `js/jeu.js` | Tout le code du jeu |
 | `js/boutique-donnees.js` | Ce qui se vend dans la boutique et à quel prix |
 | `polices/` | Les polices Chewy et Nunito, avec leurs licences |
 | `css/polices.css` | Charge les polices du dossier `polices/` |
 | `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) |
 | `La-Trappe-coeur-tout-en-un.html` | Le jeu complet en un seul fichier, fabriqué à partir des autres |
+Mode Histoire et mode infini
+----------------------------
+Le jeu a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher
+aveugle (niveau 10), le Chef Sushi (niveau 20), puis le Boss final (niveau 30).
+Un boss battu débloque le chapitre suivant pour toujours : si Bouton perd, on
+reprend au début du chapitre. Battre le Boss final montre la fin, donne la tenue
+« Bouton héros » et débloque le mode infini (le jeu sans fin, avec le classement).
+Les réglages sont en haut de js/jeu.js : STORY_CHAPTERS, FINAL_BOSS_HP,
+STORY_REWARD_FIRST, STORY_REWARD_AGAIN et CHAPTER_START_POINTS.
+
 Changer un dessin de boss
 -------------------------
 Remplace le fichier dans images/ en gardant le même nom.
 Ou mets un nouveau nom dans js/jeu.js, en haut du fichier, dans BOSS_IMAGES.
-On peut aussi y ajouter des images pour la bobine de fil (spool) et la boule de wasabi (wasabi).
+On peut aussi y ajouter des images pour le Boss final (final), la bobine de fil (spool) et la boule de wasabi (wasabi).
 
 Changer un prix ou une tenue de la boutique
 -------------------------------------------
