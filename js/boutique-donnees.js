@@ -52,7 +52,7 @@ window.BOUTIQUE = {
   coupsDePouce: [
     { id: "shield", price: 150, cur: "gold",
       name: { fr: "Bouclier de départ", en: "Starting shield", es: "Escudo inicial" },
-      desc: { fr: "Pas de minuteur : il se brise au premier objet négatif (couperet, cœur brisé, wasabi).", en: "No timer: it breaks on the first harmful object (cleaver, broken heart, wasabi).", es: "Sin temporizador: se rompe con el primer objeto dañino (cuchillo, corazón roto, wasabi)." } },
+      desc: { fr: "Il se brise au premier objet négatif (couperet, cœur brisé, wasabi).", en: "It breaks on the first harmful object (cleaver, broken heart, wasabi).", es: "Se rompe con el primer objeto dañino (cuchillo, corazón roto, wasabi)." } },
     { id: "life", price: 250, cur: "gold",
       name: { fr: "Une vie en plus", en: "One extra life", es: "Una vida extra" },
       desc: { fr: "4 vies au départ.", en: "Start with 4 lives.", es: "Empiezas con 4 vidas." } },
@@ -61,6 +61,6 @@ window.BOUTIQUE = {
       desc: { fr: "+1 d'aimant, niveaux 1 à 3.", en: "+1 magnet, levels 1 to 3.", es: "+1 de imán, niveles 1 a 3." } },
     { id: "scroll", price: 2, cur: "dia",
       name: { fr: "Parchemin", en: "Scroll", es: "Pergamino" },
-      desc: { fr: "+1 point de skill au niveau 1.", en: "+1 skill point at level 1.", es: "+1 punto de skill en el nivel 1." } }
+      desc: { fr: "+1 point de talent au niveau 1.", en: "+1 skill point at level 1.", es: "+1 punto de skill en el nivel 1." } }
   ]
 };

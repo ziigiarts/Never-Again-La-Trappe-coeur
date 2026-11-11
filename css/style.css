@@ -667,3 +667,17 @@ footer{
 }
 footer .sig{color:var(--pink)}
     
+
+/* ---------- Retouches du 10 novembre ---------- */
+/* Titre « La Trappe-cœur » sur une seule ligne */
+html:not([lang=es]) h1{white-space:nowrap}
+/* Titres sur deux lignes : la 2e ligne (« Choisis une carte », « Le cœur est brisé… »)
+   est plus petite et ne se coupe pas */
+.line-2{display:block;white-space:nowrap}
+h2 .line-2{font-size:.66em;margin-top:4px}
+/* « Arbre de talents » sur une seule ligne */
+.overlay h2.one-line{white-space:nowrap;font-size:clamp(1.6rem,6.6vw,2.4rem)}
+/* Le choix de la langue n'apparaît que sur l'accueil */
+.page:has(#overlayStart[hidden]) .lang-bar{display:none}
+/* Pas de texte d'intro au-dessus des missions */
+.page:has(#overlayMissions:not([hidden])) .intro{display:none}

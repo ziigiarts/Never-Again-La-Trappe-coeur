@@ -89,6 +89,8 @@ var goldCoins = 0, diamonds = 0;
 var pandaShownSecond = -1;
 // Totaux cumulatifs de tous les objets ramassés depuis le début (toutes parties confondues)
 var totals = { heart:0, gold:0, broken:0, sushi:0, coin:0, diamond:0, magic:0, gift:0, scroll:0, spool:0, wasabi:0, boss:0 };
+// Copie des totaux au début de la partie : la fin de partie montre seulement ce qui a été ramassé dans CETTE partie.
+var totalsAtStart = null;
 var rebornsUsed = 0;
 var gameHistory = [], runEntry = null; // parties jouées, pour le classement
 var lang = "fr";
@@ -162,14 +164,14 @@ function loadSave(){
 var T = {
   fr: {
     collection: "Collection Never Again · Le jeu",
-    titleHtml: 'Never Again : La Trappe-<span class="coeur">cœur</span>',
+    titleHtml: 'La Trappe-<span class="coeur">cœur</span>',
     docTitle: "Never Again : La Trappe-cœur",
-    intro: "L'ourson cousu a besoin de cœurs pour recoudre le sien. Fais-le glisser, attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.",
+    intro: "L'ourson a besoin de cœurs pour recoudre le sien. Fais-le glisser, attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.",
     lScore: "Score", lLevel: "Niveau", lLives: "Vies", lGold: "Or", lDiamonds: "Diamants",
     shieldBadge: "Bouclier bonus actif — coups restants",
-    startTitle: "Prêt, l'ourson ?",
+    startTitle: "Prêt à aider l'ourson ?",
     play: "Commencer", playAgain: "Rejouer", menuBtn: "Menu principal",
-    overTitle: "Ouille, le cœur est fatigué…", overText: "L'ourson va se recoudre un petit peu et revenir. Belle partie !",
+    overTitle: "Ouille !\nLe cœur est brisé…", overText: "L'ourson va se recoudre un petit peu et revenir.\nBelle partie !",
     pause: "Pause", resume: "Reprendre", restart: "Recommencer", soundOn: "Son : oui", soundOff: "Son : non",
     language: "Langue",
     legendTitle: "Ce qui tombe du ciel",
@@ -182,11 +184,11 @@ var T = {
     i7t: "Cœur en diamant", i7p: "+1 diamant · très rare", i7d: "Le trésor du jeu : il scintille en bleu.",
     i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur rose qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
     i9t: "Boîte cadeau", i9p: "Surprise ! · rare", i9d: "Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).",
-    parchT: "Parchemin", parchP: "+1 point de skill · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de skills s'ouvre pour placer ton point.",
+    parchT: "Parchemin", parchP: "+1 point de talent · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.",
     i10t: "Le niveau monte", i10d: "Tous les 100 points, tu montes d'un niveau : tout tombe un peu plus vite, et les couperets de plus en plus souvent.",
     originHtml: "<strong>D'où viennent les obstacles ?</strong> De la collection elle-même : le couperet traînait près de l'ours dans <strong>« L'amour aveugle »</strong>, les sushis débordaient dans <strong>« Trop de sushis ! »</strong>, et les cœurs brisés… c'est toute l'histoire de <strong>Never Again</strong>.",
     footerHtml: 'Un petit jeu de ZiiGi Arts <span class="sig">@ziigi.arts</span> — l\'ourson cousu te dit merci.',
-    totalsTitle: "Tout ce que tu as ramassé depuis le début",
+    totalsTitle: "Tout ce que tu as ramassé dans cette partie",
     totHeart: "Cœurs rouges", totGoldHeart: "Cœurs dorés", totBroken: "Cœurs brisés", totSushi: "Sushis",
     totCoin: "Pièces d'or", totDiamond: "Cœurs en diamant", totMagic: "Cœurs magiques", totGift: "Boîtes cadeaux", totScroll: "Parchemins",
     totSpool: "Bobines de fil", totBoss: "Boss vaincus",
@@ -194,7 +196,7 @@ var T = {
     popSurpriseDiamond: "Surprise : +1 diamant !", popSurpriseGold: "Surprise : +20 or !",
     popSurpriseLife: "Surprise : +1 vie !",
     popShieldProtected: "Bouclier ! Protégé !", popShieldBroken: "Bouclier brisé !", popOuch: "Aïe !", popPanda: "Gros panda !", pillPanda: "Gros panda !",
-    popLevel: "Niveau {n} !", popScroll: "+1 point de skill !",
+    popLevel: "Niveau {n} !", popScroll: "+1 point de talent !",
     finalScore: "Score : {score} · Record : {best} · Combo max : {combo}",
     rebornBtnGold: "Revenir à la vie — 100 or", rebornBtnDiamond: "Revenir à la vie — 5 diamants",
     rebornReady: "Tu repars au niveau {level}, avec toutes tes vies.",
@@ -202,15 +204,15 @@ var T = {
     rebornNoDiamond: "Pas assez de diamants : il en faut 5, tu en as {x}.",
     rebornNoEither: "Pas assez pour revenir : il faut 100 or (tu en as {g}) ou 5 diamants (tu en as {d}).",
     rebornDone: "Plus de retour possible pour cette partie — c'était ton dernier reborn !",
-    bonusTitle: "Bonus ! Choisis une carte",
+    bonusTitle: "Bonus !\nChoisis une carte",
     bonusBarLabel: "Bonus actifs",
-    bonusSub: "Niveau {n} atteint ! Le jeu est en pause.",
+    bonusSub: "Niveau {n} atteint !",
     bonusLvl: "Niveau {n}", bonusNext: "Passera au niveau {n}", bonusNew: "Nouveau bonus !",
     bonusChosen: "{name} — niveau {n} !",
     bSlowName: "Temps ralenti", bSlowDesc: "Les objets qui tombent sont ralentis pendant {d} secondes. Respire !",
     pillSlow: "Temps ralenti !",
     bPointsName: "Bonus X2", bPointsDesc: "Les points des cœurs sont doublés pendant {d} secondes.",
-    bShieldName: "Bouclier", bShieldDesc1: "Pas de minuteur : il se brise au premier objet négatif (couperet, cœur brisé ou wasabi).", bShieldDesc: "Pas de minuteur : il bloque {d} objets négatifs (couperet, cœur brisé ou wasabi), puis se brise.",
+    bShieldName: "Bouclier", bShieldDesc1: "Il se brise au premier objet négatif (couperet, cœur brisé ou wasabi).", bShieldDesc: "Il bloque {d} objets négatifs (couperet, cœur brisé ou wasabi), puis se brise.",
     bPandaName: "Super ourson", bPandaDesc: "L'ourson devient gros et invincible : aucun dégât pendant {d} secondes.",
     pillSuperPanda: "Super ourson !", popInvincible: "Invincible !", popFullLives: "Vies déjà pleines !",
     rbShield: "Il bloque le couperet, le cœur brisé et le wasabi, puis se brise. Il tient 1, 2 puis 3 coups selon son niveau. Le cœur magique ne donne jamais de bouclier.",
@@ -231,11 +233,11 @@ var T = {
     rRebornTitle: "Reborn : revenir à la vie",
     rRebornText: "Partie terminée ? Reviens au même niveau, avec toutes tes vies et tes bonus. Premier reborn : 100 or, ou 5 diamants si l'or ne suffit pas. Deuxième reborn : 5 diamants. Deux maximum par partie.",
     rbPoints: "Les points des cœurs sont doublés.",
-    rbSlow: "Les objets tombent moins vite.", skillsTitle: "Arbre de skills",
-    skillPickSub: "Le jeu est en pause : mets ton point dans 1 skill.",
-    skillPointsLabel: "{n} point(s) de skill disponible(s)",
+    rbSlow: "Les objets tombent moins vite.", skillsTitle: "Arbre de talents",
+    skillPickSub: "Mets ton point dans 1 talent.",
+    skillPointsLabel: "{n} point disponible", skillPointsLabelN: "{n} points disponibles",
     skillPointsNone: "Aucun point pour l'instant — tu gagnes 1 point quand l'ourson attrape un parchemin pendant une partie.",
-    skillBarLabel: "Skills actifs",
+    skillBarLabel: "Talents actifs",
     skillLvl: "Nv {n}",
     skillMaxed: "MAX",
     skillLocked: "Verrouillé",
@@ -246,8 +248,8 @@ var T = {
     sSpeedName: "Vitesse de mouvement", sSpeedDesc: "L'ourson se déplace plus vite : +1 de vitesse par point.",
     sMagnetName: "Aimant", sMagnetDesc: "Les cœurs sont attirés vers l'ourson de plus loin : +1 d'aimant par point.",
     sChanceName: "Chance", sChanceDesc: "+1 de chance par point : +2 % de cœurs dorés et de diamants.",
-    rSkillsTitle: "Skills : permanents pendant la partie",
-    rSkillsText: "Contrairement aux bonus, un skill dure jusqu'à la fin de la partie. Chaque parchemin attrapé donne 1 point à placer, et chaque skill monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Skills et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
+    rSkillsTitle: "Talents : permanents pendant la partie",
+    rSkillsText: "Contrairement aux bonus, un talent dure jusqu'à la fin de la partie. Chaque parchemin attrapé donne 1 point à placer, et chaque talent monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Talents et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
     rsSolid: "+1 vie et +1 vie maximum par point.",
     rsSpeed: "L'ourson se déplace plus vite.",
     rsMagnet: "Attire les cœurs de plus loin.",
@@ -263,8 +265,8 @@ var T = {
     mGames: "Jouer {n} parties", mHearts: "Attraper {n} cœurs", mCoins: "Ramasser {n} pièces d'or",
     mLevel: "Atteindre le niveau {n}", mCombo: "Faire un combo de {n}", mGifts: "Ouvrir {n} boîtes cadeaux",
     mCleavers: "Laisser tomber {n} couperets au sol", mComboMax: "Atteindre le combo ×3 ({n} cœurs d'affilée)", mLevelNR: "Atteindre le niveau {n} sans reborn",
-    lHeartsTotal: "Cœurs total",
-    lHeartsGame: "Cœurs partie",
+    lHeartsTotal: "Cœurs",
+    lHeartsGame: "Cœurs",
     lMaxLevel: "Niveau max",
     livesOne: "vie", livesMany: "vies",
     bossButcher: "Le Boucher aveugle", bossChef: "Le Chef Sushi",
@@ -279,14 +281,14 @@ var T = {
   },
   en: {
     collection: "Never Again Collection · The game",
-    titleHtml: 'Never Again: Heart <span class="coeur">Trap</span>',
+    titleHtml: 'Heart <span class="coeur">Trap</span>',
     docTitle: "Never Again: Heart Trap",
-    intro: "The stitched bear needs hearts to mend his own. Slide him around, catch the falling hearts… and dodge everything that can hurt him.",
+    intro: "The bear needs hearts to mend his own. Slide him around, catch the falling hearts… and dodge everything that can hurt him.",
     lScore: "Score", lLevel: "Level", lLives: "Lives", lGold: "Gold", lDiamonds: "Diamonds",
     shieldBadge: "Bonus shield active — hits left",
-    startTitle: "Ready, little bear?",
+    startTitle: "Ready to help the bear?",
     play: "Start", playAgain: "Play again", menuBtn: "Main menu",
-    overTitle: "Ouch, that heart is tired…", overText: "The bear will stitch himself up a little and come back. Great game!",
+    overTitle: "Ouch!\nThat heart is broken…", overText: "The bear will stitch himself up a little and come back.\nGreat game!",
     pause: "Pause", resume: "Resume", restart: "Restart", soundOn: "Sound: on", soundOff: "Sound: off",
     language: "Language",
     legendTitle: "What falls from the sky",
@@ -303,7 +305,7 @@ var T = {
     i10t: "Level up", i10d: "Every 100 points, you level up: everything falls a little faster, and cleavers more and more often.",
     originHtml: "<strong>Where do the obstacles come from?</strong> From the collection itself: the cleaver was lying near the bear in <strong>“Blind Love”</strong>, the sushi overflowed in <strong>“Too Much Sushi!”</strong>, and broken hearts… that's the whole story of <strong>Never Again</strong>.",
     footerHtml: 'A little game by ZiiGi Arts <span class="sig">@ziigi.arts</span> — the stitched bear says thank you.',
-    totalsTitle: "Everything you've collected since the beginning",
+    totalsTitle: "Everything you collected this game",
     totHeart: "Red hearts", totGoldHeart: "Golden hearts", totBroken: "Broken hearts", totSushi: "Sushi",
     totCoin: "Gold coins", totDiamond: "Diamond hearts", totMagic: "Magic hearts", totGift: "Gift boxes", totScroll: "Scrolls",
     totSpool: "Thread spools", totBoss: "Bosses beaten",
@@ -319,15 +321,15 @@ var T = {
     rebornNoDiamond: "Not enough diamonds: you need 5, you have {x}.",
     rebornNoEither: "Not enough to come back: you need 100 gold (you have {g}) or 5 diamonds (you have {d}).",
     rebornDone: "No reborns left for this game — that was your last one!",
-    bonusTitle: "Bonus! Pick a card",
+    bonusTitle: "Bonus!\nPick a card",
     bonusBarLabel: "Active bonuses",
-    bonusSub: "Level {n} reached! The game is paused.",
+    bonusSub: "Level {n} reached!",
     bonusLvl: "Level {n}", bonusNext: "Will reach level {n}", bonusNew: "New bonus!",
     bonusChosen: "{name} — level {n}!",
     bSlowName: "Slow time", bSlowDesc: "Falling objects slow down for {d} seconds. Breathe!",
     pillSlow: "Slow time!",
     bPointsName: "X2 Bonus", bPointsDesc: "Heart points are doubled for {d} seconds.",
-    bShieldName: "Shield", bShieldDesc1: "No timer: it breaks on the first harmful object (cleaver, broken heart or wasabi).", bShieldDesc: "No timer: it blocks {d} harmful objects (cleaver, broken heart or wasabi), then breaks.",
+    bShieldName: "Shield", bShieldDesc1: "It breaks on the first harmful object (cleaver, broken heart or wasabi).", bShieldDesc: "It blocks {d} harmful objects (cleaver, broken heart or wasabi), then breaks.",
     bPandaName: "Super bear", bPandaDesc: "The bear turns big and invincible: no damage for {d} seconds.",
     pillSuperPanda: "Super bear!", popInvincible: "Invincible!", popFullLives: "Lives already full!",
     rbShield: "It blocks the cleaver, the broken heart and wasabi, then breaks. It takes 1, 2, then 3 hits depending on its level. The magic heart never gives a shield.",
@@ -349,8 +351,8 @@ var T = {
     rRebornText: "Game over? Come back at the same level, with all your lives and bonuses. First reborn: 100 gold, or 5 diamonds if you're short on gold. Second reborn: 5 diamonds. Two max per game.",
     rbPoints: "Heart points are doubled.",
     rbSlow: "Objects fall more slowly.", skillsTitle: "Skill tree",
-    skillPickSub: "The game is paused: put your point into 1 skill.",
-    skillPointsLabel: "{n} skill point(s) available",
+    skillPickSub: "Put your point into 1 skill.",
+    skillPointsLabel: "{n} skill point available", skillPointsLabelN: "{n} skill points available",
     skillPointsNone: "No points yet — you earn 1 point when the bear catches a scroll during a game.",
     skillBarLabel: "Active skills",
     skillLvl: "Lv {n}",
@@ -380,8 +382,8 @@ var T = {
     mGames: "Play {n} games", mHearts: "Catch {n} hearts", mCoins: "Collect {n} gold coins",
     mLevel: "Reach level {n}", mCombo: "Get a {n} combo", mGifts: "Open {n} gift boxes",
     mCleavers: "Let {n} cleavers hit the ground", mComboMax: "Reach the ×3 combo ({n} hearts in a row)", mLevelNR: "Reach level {n} without a reborn",
-    lHeartsTotal: "Total hearts",
-    lHeartsGame: "Game hearts",
+    lHeartsTotal: "Hearts",
+    lHeartsGame: "Hearts",
     lMaxLevel: "Best level",
     livesOne: "life", livesMany: "lives",
     bossButcher: "The Blind Butcher", bossChef: "The Sushi Chef",
@@ -396,14 +398,14 @@ var T = {
   },
   es: {
     collection: "Colección Never Again · El juego",
-    titleHtml: 'Never Again: La Trampa de <span class="coeur">Corazones</span>',
+    titleHtml: 'La Trampa de <span class="coeur">Corazones</span>',
     docTitle: "Never Again: La Trampa de Corazones",
-    intro: "El osito cosido necesita corazones para remendar el suyo. Deslízalo, atrapa los corazones que caen… y esquiva todo lo que pueda hacerle daño.",
+    intro: "El osito necesita corazones para remendar el suyo. Deslízalo, atrapa los corazones que caen… y esquiva todo lo que pueda hacerle daño.",
     lScore: "Puntos", lLevel: "Nivel", lLives: "Vidas", lGold: "Oro", lDiamonds: "Diamantes",
     shieldBadge: "Escudo bonus activo — golpes restantes",
-    startTitle: "¿Listo, osito?",
+    startTitle: "¿Listo para ayudar al osito?",
     play: "Empezar", playAgain: "Jugar otra vez", menuBtn: "Menú principal",
-    overTitle: "Ay, ese corazón está cansado…", overText: "El osito se coserá un poquito y volverá. ¡Buena partida!",
+    overTitle: "¡Ay!\nEse corazón está roto…", overText: "El osito se coserá un poquito y volverá.\n¡Buena partida!",
     pause: "Pausa", resume: "Continuar", restart: "Reiniciar", soundOn: "Sonido: sí", soundOff: "Sonido: no",
     language: "Idioma",
     legendTitle: "Lo que cae del cielo",
@@ -420,7 +422,7 @@ var T = {
     i10t: "Subida de nivel", i10d: "Cada 100 puntos subes de nivel: todo cae un poco más rápido, y los cuchillos cada vez más seguido.",
     originHtml: "<strong>¿De dónde vienen los obstáculos?</strong> De la propia colección: el cuchillo estaba junto al oso en <strong>«Amor ciego»</strong>, el sushi rebosaba en <strong>«¡Demasiado sushi!»</strong>, y los corazones rotos… esa es toda la historia de <strong>Never Again</strong>.",
     footerHtml: 'Un jueguito de ZiiGi Arts <span class="sig">@ziigi.arts</span> — el osito cosido te dice gracias.',
-    totalsTitle: "Todo lo que has recogido desde el principio",
+    totalsTitle: "Todo lo que recogiste en esta partida",
     totHeart: "Corazones rojos", totGoldHeart: "Corazones dorados", totBroken: "Corazones rotos", totSushi: "Sushi",
     totCoin: "Monedas de oro", totDiamond: "Corazones de diamante", totMagic: "Corazones mágicos", totGift: "Cajas de regalo", totScroll: "Pergaminos",
     totSpool: "Carretes de hilo", totBoss: "Jefes vencidos",
@@ -436,15 +438,15 @@ var T = {
     rebornNoDiamond: "No tienes suficientes diamantes: necesitas 5, tienes {x}.",
     rebornNoEither: "No tienes suficiente para volver: necesitas 100 oro (tienes {g}) o 5 diamantes (tienes {d}).",
     rebornDone: "Ya no quedan retornos para esta partida — ¡era el último!",
-    bonusTitle: "¡Bonus! Elige una carta",
+    bonusTitle: "¡Bonus!\nElige una carta",
     bonusBarLabel: "Bonus activos",
-    bonusSub: "¡Nivel {n} alcanzado! El juego está en pausa.",
+    bonusSub: "¡Nivel {n} alcanzado!",
     bonusLvl: "Nivel {n}", bonusNext: "Pasará al nivel {n}", bonusNew: "¡Bonus nuevo!",
     bonusChosen: "¡{name} — nivel {n}!",
     bSlowName: "Tiempo lento", bSlowDesc: "Los objetos que caen se ralentizan durante {d} segundos. ¡Respira!",
     pillSlow: "¡Tiempo lento!",
     bPointsName: "Bonus X2", bPointsDesc: "Los puntos de los corazones se duplican durante {d} segundos.",
-    bShieldName: "Escudo", bShieldDesc1: "Sin temporizador: se rompe con el primer objeto dañino (cuchillo, corazón roto o wasabi).", bShieldDesc: "Sin temporizador: bloquea {d} objetos dañinos (cuchillo, corazón roto o wasabi) y luego se rompe.",
+    bShieldName: "Escudo", bShieldDesc1: "Se rompe con el primer objeto dañino (cuchillo, corazón roto o wasabi).", bShieldDesc: "Bloquea {d} objetos dañinos (cuchillo, corazón roto o wasabi) y luego se rompe.",
     bPandaName: "Súper osito", bPandaDesc: "El osito se vuelve grande e invencible: ningún daño durante {d} segundos.",
     pillSuperPanda: "¡Súper osito!", popInvincible: "¡Invencible!", popFullLives: "¡Vidas ya llenas!",
     rbShield: "Bloquea el cuchillo, el corazón roto y el wasabi, y luego se rompe. Aguanta 1, 2 y luego 3 golpes según su nivel. El corazón mágico nunca da un escudo.",
@@ -466,8 +468,8 @@ var T = {
     rRebornText: "¿Fin de la partida? Vuelve al mismo nivel, con todas tus vidas y tus bonus. Primer reborn: 100 de oro, o 5 diamantes si el oro no alcanza. Segundo reborn: 5 diamantes. Máximo dos por partida.",
     rbPoints: "Los puntos de los corazones se duplican.",
     rbSlow: "Los objetos caen más despacio.", skillsTitle: "Árbol de skills",
-    skillPickSub: "El juego está en pausa: pon tu punto en 1 skill.",
-    skillPointsLabel: "{n} punto(s) de skill disponible(s)",
+    skillPickSub: "Pon tu punto en 1 skill.",
+    skillPointsLabel: "{n} punto disponible", skillPointsLabelN: "{n} puntos disponibles",
     skillPointsNone: "Todavía no tienes puntos — ganas 1 punto cuando el osito atrapa un pergamino durante una partida.",
     skillBarLabel: "Skills activos",
     skillLvl: "Nv {n}",
@@ -497,7 +499,7 @@ var T = {
     mGames: "Jugar {n} partidas", mHearts: "Atrapar {n} corazones", mCoins: "Recoger {n} monedas de oro",
     mLevel: "Llegar al nivel {n}", mCombo: "Hacer un combo de {n}", mGifts: "Abrir {n} cajas de regalo",
     mCleavers: "Dejar caer {n} cuchillos al suelo", mComboMax: "Llegar al combo ×3 ({n} corazones seguidos)", mLevelNR: "Llegar al nivel {n} sin reborn",
-    lHeartsTotal: "Total corazones",
+    lHeartsTotal: "Corazones",
     lHeartsGame: "Corazones",
     lMaxLevel: "Nivel máx.",
     livesOne: "vida", livesMany: "vidas",
@@ -519,12 +521,26 @@ function fmt(str, vars){
   return String(str).replace(/\{(\w+)\}/g, function(m, k){ return (vars && vars[k] != null) ? vars[k] : m; });
 }
 
+// Texte avec \n : la 1re ligne reste grande, la suite va sur une ligne à part.
+function setLines(el, txt){
+  var parts = String(txt).split("\n");
+  el.textContent = parts[0];
+  for (var i = 1; i < parts.length; i++){
+    var s = document.createElement("span");
+    s.className = "line-2";
+    s.textContent = parts[i];
+    el.appendChild(s);
+  }
+}
+
 function applyLanguage(){
   document.documentElement.lang = lang;
   var nodes = document.querySelectorAll("[data-i18n]");
   for (var i = 0; i < nodes.length; i++){
     var key = nodes[i].getAttribute("data-i18n");
-    if (T[lang][key]) nodes[i].textContent = T[lang][key];
+    if (!T[lang][key]) continue;
+    if (nodes[i].hasAttribute("data-i18n-lines")) setLines(nodes[i], T[lang][key]);
+    else nodes[i].textContent = T[lang][key];
   }
   document.getElementById("gameTitle").innerHTML = t("titleHtml");
   if (T[lang].docTitle) document.title = T[lang].docTitle;
@@ -1581,7 +1597,7 @@ function treeBranchJoin(lit){
 var TREE_BRANCH_TRUNK = '<div class="tree-branch trunk" aria-hidden="true"><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M100 0 V24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>';
 
 function renderSkillGrids(){
-  var badge = skillPoints > 0 ? fmt(t("skillPointsLabel"), { n: skillPoints }) : t("skillPointsNone");
+  var badge = skillPoints > 0 ? fmt(t(skillPoints > 1 ? "skillPointsLabelN" : "skillPointsLabel"), { n: skillPoints }) : t("skillPointsNone");
   if (skillPointsHome) skillPointsHome.textContent = badge;
   if (skillPointsGame) skillPointsGame.textContent = badge;
   var html =
@@ -1941,13 +1957,15 @@ function gainLife(x, y){
 }
 
 function renderTotals(){
+  var g = {};
+  for (var key in totals) g[key] = Math.max(0, totals[key] - ((totalsAtStart && totalsAtStart[key]) || 0));
   var rows = [
-    ["totHeart", totals.heart], ["totGoldHeart", totals.gold],
-    ["totBroken", totals.broken], ["totSushi", totals.sushi],
-    ["totCoin", totals.coin], ["totDiamond", totals.diamond],
-    ["totMagic", totals.magic], ["totGift", totals.gift],
-    ["totScroll", totals.scroll], ["totSpool", totals.spool],
-    ["totBoss", totals.boss]
+    ["totHeart", g.heart], ["totGoldHeart", g.gold],
+    ["totBroken", g.broken], ["totSushi", g.sushi],
+    ["totCoin", g.coin], ["totDiamond", g.diamond],
+    ["totMagic", g.magic], ["totGift", g.gift],
+    ["totScroll", g.scroll], ["totSpool", g.spool],
+    ["totBoss", g.boss]
   ];
   var html = "";
   for (var i = 0; i < rows.length; i++){
@@ -2650,7 +2668,7 @@ var btnShopBack = document.getElementById("btnShopBack");
       shopBtn: "Boutique", shopTitle: "Boutique", shopOffer: "Offre du jour", shopTry: "Essayer",
       shopTabSkins: "Tenues", shopTabBoosts: "Coups de pouce", shopTabTreasures: "Trésors", shopFitting: "Essayage",
       shopEquipped: "Équipé", shopEquip: "Équiper", shopOwned: "À toi", shopLocked: "Boss niv. 20", shopBeatChef: "Bats le Chef Sushi",
-      shopBuy: "Acheter · {price}", shopGold: "{n} or", shopDia1: "{n} diamant", shopDiaN: "{n} diamants", shopClock: "{h} h {m}",
+      shopBuy: "{price}", shopGold: "{n} or", shopDia1: "{n} diamant", shopDiaN: "{n} diamants", shopClock: "{h} h {m}",
       shopBoostNote: "Pour ta prochaine partie seulement. Ils s'activent dès que tu touches Commencer.",
       shopChestT: "Coffre de l'atelier", shopChestD: "Au hasard : de l'or, un coup de pouce ou, rarement, une tenue.", shopChestBtn: "Ouvrir · {price}",
       shopSwapT: "Échanger 1 diamant", shopSwapD: "contre {n} or", shopSwapBtn: "Échanger",
@@ -2668,7 +2686,7 @@ var btnShopBack = document.getElementById("btnShopBack");
       shopBtn: "Shop", shopTitle: "Shop", shopOffer: "Deal of the day", shopTry: "Try on",
       shopTabSkins: "Outfits", shopTabBoosts: "Boosts", shopTabTreasures: "Treasures", shopFitting: "Fitting",
       shopEquipped: "Equipped", shopEquip: "Equip", shopOwned: "Yours", shopLocked: "Boss lv. 20", shopBeatChef: "Beat the Sushi Chef",
-      shopBuy: "Buy · {price}", shopGold: "{n} gold", shopDia1: "{n} diamond", shopDiaN: "{n} diamonds", shopClock: "{h} h {m}",
+      shopBuy: "{price}", shopGold: "{n} gold", shopDia1: "{n} diamond", shopDiaN: "{n} diamonds", shopClock: "{h} h {m}",
       shopBoostNote: "For your next game only. They switch on as soon as you tap Start.",
       shopChestT: "Workshop chest", shopChestD: "At random: gold, a boost or, rarely, an outfit.", shopChestBtn: "Open · {price}",
       shopSwapT: "Trade 1 diamond", shopSwapD: "for {n} gold", shopSwapBtn: "Trade",
@@ -2686,7 +2704,7 @@ var btnShopBack = document.getElementById("btnShopBack");
       shopBtn: "Tienda", shopTitle: "Tienda", shopOffer: "Oferta del día", shopTry: "Probar",
       shopTabSkins: "Trajes", shopTabBoosts: "Empujones", shopTabTreasures: "Tesoros", shopFitting: "Probador",
       shopEquipped: "Equipado", shopEquip: "Equipar", shopOwned: "Tuyo", shopLocked: "Jefe niv. 20", shopBeatChef: "Vence al Chef Sushi",
-      shopBuy: "Comprar · {price}", shopGold: "{n} de oro", shopDia1: "{n} diamante", shopDiaN: "{n} diamantes", shopClock: "{h} h {m}",
+      shopBuy: "{price}", shopGold: "{n} de oro", shopDia1: "{n} diamante", shopDiaN: "{n} diamantes", shopClock: "{h} h {m}",
       shopBoostNote: "Solo para tu próxima partida. Se activan en cuanto tocas Empezar.",
       shopChestT: "Cofre del taller", shopChestD: "Al azar: oro, un empujón o, rara vez, un traje.", shopChestBtn: "Abrir · {price}",
       shopSwapT: "Cambiar 1 diamante", shopSwapD: "por {n} de oro", shopSwapBtn: "Cambiar",
@@ -3195,6 +3213,7 @@ function startGame(){
   pointerActive = false; activePointerId = null;
   keys.left = false; keys.right = false;
   score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
+  totalsAtStart = {}; for (var tk in totals) totalsAtStart[tk] = totals[tk];
   combo = 0; bestComboRun = 0;
   missionsCheckWeek(); mTrack("games", 1);
   prog.games++; progLevelHurt = false;

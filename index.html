@@ -17,8 +17,8 @@
     <div class="page">
       <header>
         <span class="collection" data-i18n="collection">Collection Never Again · Le jeu</span>
-        <h1 id="gameTitle">Never Again : La Trappe-<span class="coeur">cœur</span></h1>
-        <p class="intro" data-i18n="intro">L'ourson cousu a besoin de cœurs pour recoudre le sien. Fais-le glisser, attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.</p>
+        <h1 id="gameTitle">La Trappe-<span class="coeur">cœur</span></h1>
+        <p class="intro" data-i18n="intro">L'ourson a besoin de cœurs pour recoudre le sien. Fais-le glisser, attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.</p>
       </header>
 
       <div id="gameHud" hidden>
@@ -46,9 +46,9 @@
       </div>
       </div>
       <div class="home-screen" id="overlayStart">
-          <h2 data-i18n="startTitle">Prêt, l'ourson ?</h2>
+          <h2 data-i18n="startTitle">Prêt à aider l'ourson ?</h2>
           <div class="wallet" role="status" aria-label="Cœurs ramassés au total, or, diamants et niveau maximum atteint">
-            <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg><span class="w-label" data-i18n="lHeartsTotal">Cœurs total</span><b class="w-heart js-hearts">0</b></span>
+            <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg><span class="w-label" data-i18n="lHeartsTotal">Cœurs</span><b class="w-heart js-hearts">0</b></span>
             <span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg><span class="w-label" data-i18n="lGold">Or</span><b class="w-gold js-gold">0</b></span>
             <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-i18n="lDiamonds">Diamants</span><b class="w-dia js-diamonds">0</b></span>
             <span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="27" width="9" height="12" rx="2" fill="#a78bfa"/><rect x="17.5" y="18" width="9" height="21" rx="2" fill="#d7f651"/><rect x="30" y="7" width="9" height="32" rx="2" fill="#ff5ca2"/></svg><span class="w-label" data-i18n="lMaxLevel">Niveau max</span><b class="w-level" id="introMaxLevel">1</b></span>
@@ -144,7 +144,7 @@
 
             <div class="rule-item">
               <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><rect x="11" y="8" width="24" height="26" rx="3" fill="#f3e2b8" stroke="#c9a45c" stroke-width="2"/><ellipse cx="23" cy="8" rx="12" ry="3.6" fill="#e8cf96" stroke="#c9a45c" stroke-width="2"/><path d="M17 17 H29 M17 22.5 H29 M17 28 H25" stroke="#b98d4f" stroke-width="2" stroke-linecap="round"/><rect x="11" y="18.5" width="24" height="4.5" fill="#ff3b5c"/></svg></div>
-              <div><h4><span data-i18n="parchT">Parchemin</span> <span class="points good" data-i18n="parchP">+1 point de skill · très rare</span></h4><p data-i18n="parchD">Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de skills s'ouvre pour placer ton point.</p></div>
+              <div><h4><span data-i18n="parchT">Parchemin</span> <span class="points good" data-i18n="parchP">+1 point de talent · très rare</span></h4><p data-i18n="parchD">Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.</p></div>
             </div>
 
             <h3 class="rules-h" data-i18n="rLivesTitle">Vies et niveaux</h3>
@@ -189,7 +189,7 @@
               <div><h4 data-i18n="bPandaName">Super ourson</h4><p data-i18n="rbPanda">L'ourson devient gros et invincible : aucun dégât.</p></div>
             </div>
 
-            <h3 class="rules-h" data-i18n="rSkillsTitle">Skills : permanents pendant la partie</h3>
+            <h3 class="rules-h" data-i18n="rSkillsTitle">Talents : permanents pendant la partie</h3>
             <p class="rules-p" data-i18n="rSkillsText">Contrairement aux bonus, un skill dure jusqu'à la fin de la partie. Chaque parchemin attrapé donne 1 point à placer, et chaque skill monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Skills et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.</p>
             <div class="rule-item">
               <span class="art" data-skill-icon="solid" aria-hidden="true"></span>
@@ -261,16 +261,16 @@
         </div>
 
         <div class="overlay" id="overlayOver" hidden>
-          <h2 data-i18n="overTitle">Ouille, le cœur est fatigué…</h2>
-          <p data-i18n="overText">L'ourson va se recoudre un petit peu et revenir. Belle partie !</p>
+          <h2 data-i18n="overTitle" data-i18n-lines>Ouille !<span class="line-2">Le cœur est brisé…</span></h2>
+          <p data-i18n="overText" data-i18n-lines>L'ourson va se recoudre un petit peu et revenir.<span class="line-2">Belle partie !</span></p>
           <p class="final-score" id="finalScore"></p>
           <div class="wallet" role="status" aria-label="Or, diamants et cœurs ramassés">
             <span class="wallet-item"><svg width="19" height="19" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="#ffb520" stroke="#d98a00" stroke-width="2.5"/><circle cx="22" cy="22" r="12.5" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M22 15 L24 19.5 L29 20 L25.2 23.4 L26.3 28.2 L22 25.6 L17.7 28.2 L18.8 23.4 L15 20 L20 19.5 Z" fill="#fff3cf"/></svg><span class="w-label" data-i18n="lGold">Or</span><b class="w-gold js-gold">0</b></span>
             <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-i18n="lDiamonds">Diamants</span><b class="w-dia js-diamonds">0</b></span>
-            <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg><span class="w-label" data-i18n="lHeartsGame">Cœurs partie</span><b class="w-heart js-hearts-game">0</b></span>
+            <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/></svg><span class="w-label" data-i18n="lHeartsGame">Cœurs</span><b class="w-heart js-hearts-game">0</b></span>
           </div>
           <div class="totals" id="totalsBox" hidden>
-            <h3 data-i18n="totalsTitle">Tout ce que tu as ramassé depuis le début</h3>
+            <h3 data-i18n="totalsTitle">Tout ce que tu as ramassé dans cette partie</h3>
             <div class="totals-grid" id="totalsGrid"></div>
           </div>
           <button class="btn btn-reborn" id="btnReborn">Revenir à la vie</button>
@@ -280,14 +280,14 @@
         </div>
 
         <div class="overlay" id="overlayBonus" hidden>
-          <h2 data-i18n="bonusTitle">Bonus ! Choisis une carte</h2>
+          <h2 data-i18n="bonusTitle" data-i18n-lines>Bonus !<span class="line-2">Choisis une carte</span></h2>
           <p id="bonusSub">Niveau atteint — choisis 1 seul bonus.</p>
           <div class="bonus-cards" id="bonusCards"></div>
         </div>
 
         <div class="overlay overlay-scroll" id="overlaySkill" hidden>
-          <h2 data-i18n="skillsTitle">Arbre de skills</h2>
-          <p data-i18n="skillPickSub">Le jeu est en pause : mets ton point dans 1 skill.</p>
+          <h2 class="one-line" data-i18n="skillsTitle">Arbre de talents</h2>
+          <p data-i18n="skillPickSub">Mets ton point dans 1 talent.</p>
           <span class="skill-points-badge" id="skillPointsGame">1 point</span>
           <div class="skill-tree" id="skillGridGame"></div>
         </div>

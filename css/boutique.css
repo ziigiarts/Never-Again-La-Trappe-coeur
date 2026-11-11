@@ -91,3 +91,9 @@
 /* Petit message */
 .shop-toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;width:min(92vw,420px);box-sizing:border-box;background:#d7f651;color:#1f2a00;border-radius:16px;padding:12px 16px;font-weight:900;font-size:.9rem;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .shop-toast[hidden]{display:none}
+
+/* Coups de pouce : icône et textes centrés dans l'encadré */
+.shop-boost{text-align:center;align-items:center;position:relative}
+.shop-boost-top{justify-content:center}
+.shop-boost .shop-stock{position:absolute;top:10px;right:10px}
+.shop-boost .shop-btn{align-self:stretch}
