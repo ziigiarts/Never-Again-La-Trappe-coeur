@@ -16,6 +16,7 @@ var BOSS_IMAGES = {
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
   final:   "",                // Le Boss final (chapitre 3) — dessin à venir, "" = dessin temporaire en code
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
+  chopsticks: "",             // Baguettes du Chef Sushi (elles remplacent la bobine pendant son combat)
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
 };
 
@@ -375,6 +376,7 @@ var T = {
     rBossText: "Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Attrape les bobines de fil qu'il laisse tomber pour vider sa barre de vie. Victoire : +100 points, +3 diamants et un parchemin. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.",
     bButcherP: "Niveaux 10, 30, 50…", bButcherD: "Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance.",
     bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. De temps en temps, il lance aussi ses couperets de cuisine : une ligne rouge montre où ils vont tomber. Plus il est blessé, plus il en lance.",
+    chopT: "Baguettes du Chef", chopP: "−1 vie au boss", chopD: "Pendant son combat, le Chef Sushi lance ses baguettes au lieu des bobines. Attrape-les en l'air, ou va les ramasser quand elles se plantent dans le sol : elles restent quelques secondes.",
     spoolT: "Bobine de fil", spoolP: "−1 vie au boss", spoolD: "Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.",
     wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle descend en zigzag d'un mur à l'autre, puis s'écrase au sol : suis sa trajectoire et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie."
   },
@@ -494,6 +496,7 @@ var T = {
     rBossText: "At levels 10, 20, 30… a boss appears at the top of the screen and normal objects stop falling. Catch the thread spools it drops to empty its health bar. Victory: +100 points, +3 diamonds and a scroll. The Blind Butcher and the Sushi Chef take turns, a little tougher each time they come back.",
     bButcherP: "Levels 10, 30, 50…", bButcherD: "Straight out of “Blind Love”. He can't see a thing, so he throws his cleavers almost at random. A red line and a shadow show where each one will land: get out of the way! The more hurt he is, the more he throws.",
     bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. Now and then he also throws his kitchen cleavers: a red line shows where they will land. The more hurt he is, the more he throws.",
+    chopT: "Chef's chopsticks", chopP: "−1 boss health", chopD: "During his fight, the Sushi Chef throws his chopsticks instead of spools. Catch them in the air, or go pick them up when they stick in the ground: they stay a few seconds.",
     spoolT: "Thread spool", spoolP: "−1 boss health", spoolD: "It only falls during a boss. Catch it to stitch your heart… and hurt the boss.",
     wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! Button moves half as fast and your combo drops to zero. Thrown at a wall, it zigzags down from wall to wall, then goes splat on the floor: follow its path and step aside. Once the Chef is beaten, one sometimes falls until the end of the game."
   },
@@ -613,6 +616,7 @@ var T = {
     rBossText: "En los niveles 10, 20, 30… aparece un jefe arriba de la pantalla y los objetos normales dejan de caer. Atrapa los carretes de hilo que deja caer para vaciar su barra de vida. Victoria: +100 puntos, +3 diamantes y un pergamino. El Carnicero Ciego y el Chef Sushi se turnan, un poco más fuertes cada vez que vuelven.",
     bButcherP: "Niveles 10, 30, 50…", bButcherD: "Directo de «Amor ciego». No ve nada, así que lanza sus cuchillos casi al azar. Una línea roja y una sombra muestran dónde caerá cada uno: ¡apártate! Cuanto más herido está, más lanza.",
     bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. De vez en cuando también lanza sus cuchillos de cocina: una línea roja muestra dónde caerán. Cuanto más herido está, más lanza.",
+    chopT: "Palillos del Chef", chopP: "−1 vida al jefe", chopD: "Durante su combate, el Chef Sushi lanza sus palillos en vez de carretes. Atrápalos en el aire o recógelos cuando se claven en el suelo: se quedan unos segundos.",
     spoolT: "Carrete de hilo", spoolP: "−1 vida al jefe", spoolD: "Solo cae durante un jefe. Atrápalo para coser tu corazón… y herir al jefe.",
     wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! Botón avanza la mitad de rápido y tu combo vuelve a cero. Lanzada contra una pared, baja en zigzag de una pared a otra y luego se aplasta en el suelo: sigue su trayectoria y apártate. Una vez vencido el Chef, a veces cae alguna hasta el final de la partida."
   }
@@ -935,6 +939,40 @@ function drawSpool(it){
   ctx.beginPath(); ctx.moveTo(s*.2, -s*.2); ctx.lineTo(s*1.05, -s*1.05);
   ctx.strokeStyle = "#e6ebf5"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.stroke();
   ctx.restore();
+}
+
+// Baguettes (Chef Sushi) : elles remplacent la bobine pendant son combat.
+// Lancées en l'air, elles se plantent dans le sol si on les rate ; Bouton
+// peut alors aller les ramasser. Dessin de base — remplaçable par
+// une image dans BOSS_IMAGES.chopsticks (pointes vers le bas).
+var CHOPSTICKS_STAY = 4.5;   // secondes plantées dans le sol avant de disparaître
+function chopLen(it){ return it.s * 4; }
+function drawChopsticks(it){
+  var s = it.s, L = chopLen(it);
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  if (it.planted && it.plantT < 1) ctx.globalAlpha = (Math.floor(it.plantT * 8) % 2) ? .35 : 1; // clignote avant de partir
+  if (!drawArt("chopsticks", 0, 0, L)){
+    ctx.shadowColor = "rgba(215,246,81,.85)"; ctx.shadowBlur = 12;
+    for (var k = -1; k <= 1; k += 2){
+      ctx.save();
+      ctx.rotate(k * .07);
+      ctx.translate(k * s * .22, 0);
+      // baguette : large en haut, fine en bas
+      ctx.beginPath();
+      ctx.moveTo(-s*.19, -L/2); ctx.lineTo(s*.19, -L/2);
+      ctx.lineTo(s*.07, L/2); ctx.lineTo(-s*.07, L/2); ctx.closePath();
+      ctx.fillStyle = "#b9773a"; ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "#3b1d0c"; ctx.stroke();
+      // bout décoré (bleu, puis bande orange) comme sur ton motif
+      ctx.fillStyle = "#3d8fb5"; ctx.fillRect(-s*.17, -L/2 + 1, s*.34, L*.09);
+      ctx.fillStyle = "#ff8a2b"; ctx.fillRect(-s*.16, -L/2 + L*.09, s*.32, L*.035);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 // Boule de wasabi (lancée par le Chef Sushi) — remplaçable par BOSS_IMAGES.wasabi.
@@ -1455,7 +1493,7 @@ function spawnBossItem(type, x, y, vy, vx){
   items.push({
     type: type, x: x, y: y,
     vy: vy * (H/540), vx: (vx || 0) * S,
-    s: big ? 16*S : (type === "spool" ? 17*S : 15*S),
+    s: big ? 16*S : (type === "spool" || type === "chopsticks" ? 17*S : 15*S),
     rot: (Math.random() - .5) * .3, vr: (Math.random() - .5) * .8,
     sway: Math.random() * Math.PI * 2, fromBoss: true
   });
@@ -1507,7 +1545,14 @@ function updateBoss(dt){
   // Bobines de fil : c'est en les attrapant qu'on blesse le boss
   boss.spoolT -= dt;
   if (boss.spoolT <= 0){
-    spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
+    if (boss.kind === "chef"){
+      // Le Chef Sushi lance ses baguettes : elles se plantent dans le sol si on les rate
+      spawnBossItem("chopsticks", boss.x, by + 30*S, 230, (Math.random() - .5) * 160);
+      var cs = items[items.length - 1];
+      cs.vr = 0; cs.rot = Math.max(-.35, Math.min(.35, cs.vx / (cs.vy || 1))) * -1;
+    } else {
+      spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
+    }
     boss.spoolT = 2.3 + Math.random() * 0.8;
   }
   // Boucher : quand l'avertissement est fini, le couperet tombe pile à cet endroit
@@ -1754,6 +1799,7 @@ function fillBossArtSpans(){
       ctx = c.getContext("2d");
       try {
         if (key === "spool") drawSpool({ x: 48, y: 48, s: 30, rot: 0 });
+        else if (key === "chopsticks") drawChopsticks({ x: 48, y: 48, s: 24, rot: .5 });
         else if (key === "wasabi") drawWasabi({ type: "wasabi", x: 48, y: 48, s: 40, rot: 0 });
         else { ctx.translate(48, 52); ctx.scale(.55, .55); drawBossFallback(key, 0, 0, 1); }
       } catch (e) {}
@@ -2573,6 +2619,59 @@ function drawChapterBg(now, dt){
   return true;
 }
 
+// ---------- Pétales qui tombent doucement par-dessus le fond fixe ----------
+// Peu nombreux, pâles et chacun à sa vitesse : comme les anciens petits cœurs,
+// ils ne donnent pas l'impression que tout l'écran bouge.
+var CHAPTER_PETALS = ["daisy", "cherry", ""];  // chapitre 1, 2, 3 ("" = petits cœurs flottants)
+var PETAL_COUNT = 12;                           // combien de pétales à l'écran
+var bgPetals = [];
+function newPetal(top){
+  return {
+    x: Math.random(), y: top ? -0.05 - Math.random() * .1 : Math.random(),
+    s: 5 + Math.random() * 5,
+    a: .28 + Math.random() * .25,
+    v: .05 + Math.random() * .06,          // en hauteurs d'écran par seconde
+    rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * 1.2,
+    ph: Math.random() * Math.PI * 2, sw: .6 + Math.random() * .8
+  };
+}
+function drawPetals(kind, dt, now){
+  while (bgPetals.length < PETAL_COUNT) bgPetals.push(newPetal(false));
+  var moving = state !== "paused";
+  for (var i = 0; i < bgPetals.length; i++){
+    var p = bgPetals[i];
+    if (moving){
+      p.y += p.v * dt;
+      p.rot += p.vr * dt;
+      p.ph += p.sw * dt;
+      if (p.y > 1.06) bgPetals[i] = p = newPetal(true);
+    }
+    var x = p.x * W + Math.sin(p.ph) * 18 * S, y = p.y * H, s = p.s * S;
+    ctx.save();
+    ctx.globalAlpha = p.a;
+    ctx.translate(x, y); ctx.rotate(p.rot);
+    ctx.scale(.45 + .55 * Math.abs(Math.cos(p.ph * .8)), 1); // le pétale se retourne en tombant
+    ctx.beginPath();
+    if (kind === "cherry"){
+      // pétale de cerisier : rond, avec la petite encoche en haut
+      ctx.moveTo(0, s);
+      ctx.bezierCurveTo(-s * 1.1, s * .3, -s * .9, -s * 1.0, -s * .25, -s * .85);
+      ctx.lineTo(0, -s * .55);
+      ctx.lineTo(s * .25, -s * .85);
+      ctx.bezierCurveTo(s * .9, -s * 1.0, s * 1.1, s * .3, 0, s);
+      ctx.fillStyle = "#ffc4de"; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#ff7fb8"; ctx.stroke();
+    } else {
+      // pétale de marguerite : long et blanc, bord lavande
+      ctx.ellipse(0, 0, s * .38, s * 1.15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f3f1ff"; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#8a7fe0"; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
 function initBg(){
   bgHearts = [];
   for (var i=0;i<14;i++){
@@ -2854,8 +2953,10 @@ function loop(ts){
 
   // Fond du chapitre : motif qui défile vers le bas (sinon, les cœurs flottants)
   var bgDrawn = drawChapterBg(now, dt);
-  // Cœurs décoratifs du fond
-  for (var i=0;i<bgHearts.length && !bgDrawn;i++){
+  var petalKind = bgDrawn ? CHAPTER_PETALS[bgShown] : "";
+  if (petalKind) drawPetals(petalKind, dt, now);
+  // Cœurs décoratifs du fond (chapitre 3, ou quand il n'y a pas de pétales)
+  for (var i=0;i<bgHearts.length && !petalKind;i++){
     var b = bgHearts[i];
     b.y -= b.v * dt * 8;
     if (b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
@@ -2940,6 +3041,9 @@ function loop(ts){
     if (state === "playing" && it.ball){
       updateWasabiBall(it, dt * slowF);
       if (it.dead) continue;
+    } else if (state === "playing" && it.planted){
+      it.plantT -= dt;
+      if (it.plantT <= 0) continue; // les baguettes repartent
     } else if (state === "playing"){
       it.y += it.vy * dt * slowF;
       it.rot += it.vr * dt * .4;
@@ -2949,6 +3053,7 @@ function loop(ts){
         it.x += it.vx * dt * slowF;
         if (it.x < 20*S){ it.x = 20*S; it.vx = -it.vx; }
         if (it.x > W - 20*S){ it.x = W - 20*S; it.vx = -it.vx; }
+        if (it.type === "chopsticks") it.rot = -Math.max(-.35, Math.min(.35, it.vx / (it.vy || 1))); // la pointe suit le vol
       }
       // Aimant (skill) : attire les cœurs rouges et dorés.
       if (magnetLvl > 0 && (it.type === "heart" || it.type === "gold")){
@@ -2961,7 +3066,18 @@ function loop(ts){
         }
       }
     }
-    if ((it.type === "spool" || it.type === "wasabi") && drawArt(it.type, it.x, it.y, it.s * 2.2)) { /* image perso */ }
+    // Baguettes : en touchant le sol, elles s'y plantent
+    if (it.type === "chopsticks" && !it.planted && state === "playing"){
+      var tipY = it.y + chopLen(it) * .5 * Math.cos(it.rot);
+      if (tipY >= H - 4){
+        it.planted = true; it.plantT = CHOPSTICKS_STAY;
+        it.y -= tipY - (H - 4) - chopLen(it) * .14; // la pointe s'enfonce un peu
+        it.rot *= .6; it.vx = 0;
+        burstHeart(it.x, H - 6, ["#b9773a", "#8a5a2b", "#e8c99a"], true);
+      }
+    }
+    if (it.type === "chopsticks") drawChopsticks(it);
+    else if ((it.type === "spool" || it.type === "wasabi") && drawArt(it.type, it.x, it.y, it.s * 2.2)) { /* image perso */ }
     else if (itemSprites && itemSprites[it.type]) drawItemSprite(it);
     else if (it.type === "heart" || it.type === "gold" || it.type === "broken") drawHeartItem(it);
     else if (it.type === "coin") drawCoin(it);
@@ -2975,7 +3091,10 @@ function loop(ts){
     else drawCleaver(it);
 
     if (state === "playing"){
-      var caughtIt = it.ball
+      var caughtIt = it.planted
+        // baguettes plantées : Bouton les ramasse en passant dessus
+        ? Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .9
+        : it.ball
         // la boule de wasabi touche Bouton sur le corps (pas pendant qu'elle s'écrase)
         ? (it.splatT === undefined && Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .45 + it.s * .3 && it.y > catchInfo.y)
         : (Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH);
@@ -3040,7 +3159,7 @@ function loop(ts){
           skillPoints++;
           addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
           openSkillChoice();
-        } else if (it.type === "spool"){
+        } else if (it.type === "spool" || it.type === "chopsticks"){
           totals.spool++; mTrack("spools", 1);
           hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
         } else if (it.type === "wasabi"){

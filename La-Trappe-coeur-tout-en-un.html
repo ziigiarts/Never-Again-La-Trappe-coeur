@@ -1178,6 +1178,10 @@ body:not(.in-game) .page{padding-top:14px}
               <div><h4><span data-i18n="spoolT">Bobine de fil</span> <span class="points good" data-i18n="spoolP">−1 vie au boss</span></h4><p data-i18n="spoolD">Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.</p></div>
             </div>
             <div class="rule-item">
+              <span class="art" data-boss-art="chopsticks" aria-hidden="true"></span>
+              <div><h4><span data-i18n="chopT">Baguettes du Chef</span> <span class="points good" data-i18n="chopP">−1 vie au boss</span></h4><p data-i18n="chopD">Pendant son combat, le Chef Sushi lance ses baguettes au lieu des bobines. Attrape-les en l'air, ou va les ramasser quand elles se plantent dans le sol : elles restent quelques secondes.</p></div>
+            </div>
+            <div class="rule-item">
               <span class="art" data-boss-art="wasabi" aria-hidden="true"></span>
               <div><h4><span data-i18n="wasabiT">Boule de wasabi</span> <span class="points" data-i18n="wasabiP">Ralenti 3 sec. · −5 points</span></h4><p data-i18n="wasabiD">Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle descend en zigzag d'un mur à l'autre, puis s'écrase au sol : suis sa trajectoire et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie.</p></div>
             </div>
@@ -1401,6 +1405,7 @@ var BOSS_IMAGES = {
   chef:    "data:image/webp;base64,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",   // Le Chef Sushi — dessin « Trop de sushis ! »
   final:   "",                // Le Boss final (chapitre 3) — dessin à venir, "" = dessin temporaire en code
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
+  chopsticks: "",             // Baguettes du Chef Sushi (elles remplacent la bobine pendant son combat)
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
 };
 
@@ -1760,6 +1765,7 @@ var T = {
     rBossText: "Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Attrape les bobines de fil qu'il laisse tomber pour vider sa barre de vie. Victoire : +100 points, +3 diamants et un parchemin. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.",
     bButcherP: "Niveaux 10, 30, 50…", bButcherD: "Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance.",
     bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. De temps en temps, il lance aussi ses couperets de cuisine : une ligne rouge montre où ils vont tomber. Plus il est blessé, plus il en lance.",
+    chopT: "Baguettes du Chef", chopP: "−1 vie au boss", chopD: "Pendant son combat, le Chef Sushi lance ses baguettes au lieu des bobines. Attrape-les en l'air, ou va les ramasser quand elles se plantent dans le sol : elles restent quelques secondes.",
     spoolT: "Bobine de fil", spoolP: "−1 vie au boss", spoolD: "Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.",
     wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle descend en zigzag d'un mur à l'autre, puis s'écrase au sol : suis sa trajectoire et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie."
   },
@@ -1879,6 +1885,7 @@ var T = {
     rBossText: "At levels 10, 20, 30… a boss appears at the top of the screen and normal objects stop falling. Catch the thread spools it drops to empty its health bar. Victory: +100 points, +3 diamonds and a scroll. The Blind Butcher and the Sushi Chef take turns, a little tougher each time they come back.",
     bButcherP: "Levels 10, 30, 50…", bButcherD: "Straight out of “Blind Love”. He can't see a thing, so he throws his cleavers almost at random. A red line and a shadow show where each one will land: get out of the way! The more hurt he is, the more he throws.",
     bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. Now and then he also throws his kitchen cleavers: a red line shows where they will land. The more hurt he is, the more he throws.",
+    chopT: "Chef's chopsticks", chopP: "−1 boss health", chopD: "During his fight, the Sushi Chef throws his chopsticks instead of spools. Catch them in the air, or go pick them up when they stick in the ground: they stay a few seconds.",
     spoolT: "Thread spool", spoolP: "−1 boss health", spoolD: "It only falls during a boss. Catch it to stitch your heart… and hurt the boss.",
     wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! Button moves half as fast and your combo drops to zero. Thrown at a wall, it zigzags down from wall to wall, then goes splat on the floor: follow its path and step aside. Once the Chef is beaten, one sometimes falls until the end of the game."
   },
@@ -1998,6 +2005,7 @@ var T = {
     rBossText: "En los niveles 10, 20, 30… aparece un jefe arriba de la pantalla y los objetos normales dejan de caer. Atrapa los carretes de hilo que deja caer para vaciar su barra de vida. Victoria: +100 puntos, +3 diamantes y un pergamino. El Carnicero Ciego y el Chef Sushi se turnan, un poco más fuertes cada vez que vuelven.",
     bButcherP: "Niveles 10, 30, 50…", bButcherD: "Directo de «Amor ciego». No ve nada, así que lanza sus cuchillos casi al azar. Una línea roja y una sombra muestran dónde caerá cada uno: ¡apártate! Cuanto más herido está, más lanza.",
     bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. De vez en cuando también lanza sus cuchillos de cocina: una línea roja muestra dónde caerán. Cuanto más herido está, más lanza.",
+    chopT: "Palillos del Chef", chopP: "−1 vida al jefe", chopD: "Durante su combate, el Chef Sushi lanza sus palillos en vez de carretes. Atrápalos en el aire o recógelos cuando se claven en el suelo: se quedan unos segundos.",
     spoolT: "Carrete de hilo", spoolP: "−1 vida al jefe", spoolD: "Solo cae durante un jefe. Atrápalo para coser tu corazón… y herir al jefe.",
     wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! Botón avanza la mitad de rápido y tu combo vuelve a cero. Lanzada contra una pared, baja en zigzag de una pared a otra y luego se aplasta en el suelo: sigue su trayectoria y apártate. Una vez vencido el Chef, a veces cae alguna hasta el final de la partida."
   }
@@ -2320,6 +2328,40 @@ function drawSpool(it){
   ctx.beginPath(); ctx.moveTo(s*.2, -s*.2); ctx.lineTo(s*1.05, -s*1.05);
   ctx.strokeStyle = "#e6ebf5"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.stroke();
   ctx.restore();
+}
+
+// Baguettes (Chef Sushi) : elles remplacent la bobine pendant son combat.
+// Lancées en l'air, elles se plantent dans le sol si on les rate ; Bouton
+// peut alors aller les ramasser. Dessin de base — remplaçable par
+// une image dans BOSS_IMAGES.chopsticks (pointes vers le bas).
+var CHOPSTICKS_STAY = 4.5;   // secondes plantées dans le sol avant de disparaître
+function chopLen(it){ return it.s * 4; }
+function drawChopsticks(it){
+  var s = it.s, L = chopLen(it);
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  if (it.planted && it.plantT < 1) ctx.globalAlpha = (Math.floor(it.plantT * 8) % 2) ? .35 : 1; // clignote avant de partir
+  if (!drawArt("chopsticks", 0, 0, L)){
+    ctx.shadowColor = "rgba(215,246,81,.85)"; ctx.shadowBlur = 12;
+    for (var k = -1; k <= 1; k += 2){
+      ctx.save();
+      ctx.rotate(k * .07);
+      ctx.translate(k * s * .22, 0);
+      // baguette : large en haut, fine en bas
+      ctx.beginPath();
+      ctx.moveTo(-s*.19, -L/2); ctx.lineTo(s*.19, -L/2);
+      ctx.lineTo(s*.07, L/2); ctx.lineTo(-s*.07, L/2); ctx.closePath();
+      ctx.fillStyle = "#b9773a"; ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "#3b1d0c"; ctx.stroke();
+      // bout décoré (bleu, puis bande orange) comme sur ton motif
+      ctx.fillStyle = "#3d8fb5"; ctx.fillRect(-s*.17, -L/2 + 1, s*.34, L*.09);
+      ctx.fillStyle = "#ff8a2b"; ctx.fillRect(-s*.16, -L/2 + L*.09, s*.32, L*.035);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 // Boule de wasabi (lancée par le Chef Sushi) — remplaçable par BOSS_IMAGES.wasabi.
@@ -2840,7 +2882,7 @@ function spawnBossItem(type, x, y, vy, vx){
   items.push({
     type: type, x: x, y: y,
     vy: vy * (H/540), vx: (vx || 0) * S,
-    s: big ? 16*S : (type === "spool" ? 17*S : 15*S),
+    s: big ? 16*S : (type === "spool" || type === "chopsticks" ? 17*S : 15*S),
     rot: (Math.random() - .5) * .3, vr: (Math.random() - .5) * .8,
     sway: Math.random() * Math.PI * 2, fromBoss: true
   });
@@ -2892,7 +2934,14 @@ function updateBoss(dt){
   // Bobines de fil : c'est en les attrapant qu'on blesse le boss
   boss.spoolT -= dt;
   if (boss.spoolT <= 0){
-    spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
+    if (boss.kind === "chef"){
+      // Le Chef Sushi lance ses baguettes : elles se plantent dans le sol si on les rate
+      spawnBossItem("chopsticks", boss.x, by + 30*S, 230, (Math.random() - .5) * 160);
+      var cs = items[items.length - 1];
+      cs.vr = 0; cs.rot = Math.max(-.35, Math.min(.35, cs.vx / (cs.vy || 1))) * -1;
+    } else {
+      spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
+    }
     boss.spoolT = 2.3 + Math.random() * 0.8;
   }
   // Boucher : quand l'avertissement est fini, le couperet tombe pile à cet endroit
@@ -3139,6 +3188,7 @@ function fillBossArtSpans(){
       ctx = c.getContext("2d");
       try {
         if (key === "spool") drawSpool({ x: 48, y: 48, s: 30, rot: 0 });
+        else if (key === "chopsticks") drawChopsticks({ x: 48, y: 48, s: 24, rot: .5 });
         else if (key === "wasabi") drawWasabi({ type: "wasabi", x: 48, y: 48, s: 40, rot: 0 });
         else { ctx.translate(48, 52); ctx.scale(.55, .55); drawBossFallback(key, 0, 0, 1); }
       } catch (e) {}
@@ -3958,6 +4008,59 @@ function drawChapterBg(now, dt){
   return true;
 }
 
+// ---------- Pétales qui tombent doucement par-dessus le fond fixe ----------
+// Peu nombreux, pâles et chacun à sa vitesse : comme les anciens petits cœurs,
+// ils ne donnent pas l'impression que tout l'écran bouge.
+var CHAPTER_PETALS = ["daisy", "cherry", ""];  // chapitre 1, 2, 3 ("" = petits cœurs flottants)
+var PETAL_COUNT = 12;                           // combien de pétales à l'écran
+var bgPetals = [];
+function newPetal(top){
+  return {
+    x: Math.random(), y: top ? -0.05 - Math.random() * .1 : Math.random(),
+    s: 5 + Math.random() * 5,
+    a: .28 + Math.random() * .25,
+    v: .05 + Math.random() * .06,          // en hauteurs d'écran par seconde
+    rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * 1.2,
+    ph: Math.random() * Math.PI * 2, sw: .6 + Math.random() * .8
+  };
+}
+function drawPetals(kind, dt, now){
+  while (bgPetals.length < PETAL_COUNT) bgPetals.push(newPetal(false));
+  var moving = state !== "paused";
+  for (var i = 0; i < bgPetals.length; i++){
+    var p = bgPetals[i];
+    if (moving){
+      p.y += p.v * dt;
+      p.rot += p.vr * dt;
+      p.ph += p.sw * dt;
+      if (p.y > 1.06) bgPetals[i] = p = newPetal(true);
+    }
+    var x = p.x * W + Math.sin(p.ph) * 18 * S, y = p.y * H, s = p.s * S;
+    ctx.save();
+    ctx.globalAlpha = p.a;
+    ctx.translate(x, y); ctx.rotate(p.rot);
+    ctx.scale(.45 + .55 * Math.abs(Math.cos(p.ph * .8)), 1); // le pétale se retourne en tombant
+    ctx.beginPath();
+    if (kind === "cherry"){
+      // pétale de cerisier : rond, avec la petite encoche en haut
+      ctx.moveTo(0, s);
+      ctx.bezierCurveTo(-s * 1.1, s * .3, -s * .9, -s * 1.0, -s * .25, -s * .85);
+      ctx.lineTo(0, -s * .55);
+      ctx.lineTo(s * .25, -s * .85);
+      ctx.bezierCurveTo(s * .9, -s * 1.0, s * 1.1, s * .3, 0, s);
+      ctx.fillStyle = "#ffc4de"; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#ff7fb8"; ctx.stroke();
+    } else {
+      // pétale de marguerite : long et blanc, bord lavande
+      ctx.ellipse(0, 0, s * .38, s * 1.15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f3f1ff"; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#8a7fe0"; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
 function initBg(){
   bgHearts = [];
   for (var i=0;i<14;i++){
@@ -4239,8 +4342,10 @@ function loop(ts){
 
   // Fond du chapitre : motif qui défile vers le bas (sinon, les cœurs flottants)
   var bgDrawn = drawChapterBg(now, dt);
-  // Cœurs décoratifs du fond
-  for (var i=0;i<bgHearts.length && !bgDrawn;i++){
+  var petalKind = bgDrawn ? CHAPTER_PETALS[bgShown] : "";
+  if (petalKind) drawPetals(petalKind, dt, now);
+  // Cœurs décoratifs du fond (chapitre 3, ou quand il n'y a pas de pétales)
+  for (var i=0;i<bgHearts.length && !petalKind;i++){
     var b = bgHearts[i];
     b.y -= b.v * dt * 8;
     if (b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
@@ -4325,6 +4430,9 @@ function loop(ts){
     if (state === "playing" && it.ball){
       updateWasabiBall(it, dt * slowF);
       if (it.dead) continue;
+    } else if (state === "playing" && it.planted){
+      it.plantT -= dt;
+      if (it.plantT <= 0) continue; // les baguettes repartent
     } else if (state === "playing"){
       it.y += it.vy * dt * slowF;
       it.rot += it.vr * dt * .4;
@@ -4334,6 +4442,7 @@ function loop(ts){
         it.x += it.vx * dt * slowF;
         if (it.x < 20*S){ it.x = 20*S; it.vx = -it.vx; }
         if (it.x > W - 20*S){ it.x = W - 20*S; it.vx = -it.vx; }
+        if (it.type === "chopsticks") it.rot = -Math.max(-.35, Math.min(.35, it.vx / (it.vy || 1))); // la pointe suit le vol
       }
       // Aimant (skill) : attire les cœurs rouges et dorés.
       if (magnetLvl > 0 && (it.type === "heart" || it.type === "gold")){
@@ -4346,7 +4455,18 @@ function loop(ts){
         }
       }
     }
-    if ((it.type === "spool" || it.type === "wasabi") && drawArt(it.type, it.x, it.y, it.s * 2.2)) { /* image perso */ }
+    // Baguettes : en touchant le sol, elles s'y plantent
+    if (it.type === "chopsticks" && !it.planted && state === "playing"){
+      var tipY = it.y + chopLen(it) * .5 * Math.cos(it.rot);
+      if (tipY >= H - 4){
+        it.planted = true; it.plantT = CHOPSTICKS_STAY;
+        it.y -= tipY - (H - 4) - chopLen(it) * .14; // la pointe s'enfonce un peu
+        it.rot *= .6; it.vx = 0;
+        burstHeart(it.x, H - 6, ["#b9773a", "#8a5a2b", "#e8c99a"], true);
+      }
+    }
+    if (it.type === "chopsticks") drawChopsticks(it);
+    else if ((it.type === "spool" || it.type === "wasabi") && drawArt(it.type, it.x, it.y, it.s * 2.2)) { /* image perso */ }
     else if (itemSprites && itemSprites[it.type]) drawItemSprite(it);
     else if (it.type === "heart" || it.type === "gold" || it.type === "broken") drawHeartItem(it);
     else if (it.type === "coin") drawCoin(it);
@@ -4360,7 +4480,10 @@ function loop(ts){
     else drawCleaver(it);
 
     if (state === "playing"){
-      var caughtIt = it.ball
+      var caughtIt = it.planted
+        // baguettes plantées : Bouton les ramasse en passant dessus
+        ? Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .9
+        : it.ball
         // la boule de wasabi touche Bouton sur le corps (pas pendant qu'elle s'écrase)
         ? (it.splatT === undefined && Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .45 + it.s * .3 && it.y > catchInfo.y)
         : (Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH);
@@ -4425,7 +4548,7 @@ function loop(ts){
           skillPoints++;
           addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
           openSkillChoice();
-        } else if (it.type === "spool"){
+        } else if (it.type === "spool" || it.type === "chopsticks"){
           totals.spool++; mTrack("spools", 1);
           hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
         } else if (it.type === "wasabi"){
