@@ -2814,7 +2814,7 @@ var SHOP_WALLET = '<div class="wallet" role="status">' +
 function renderShop(){
   if (!shopRoot) return;
   if (!shopUI.sel) shopUI.sel = shop.equipped;
-  var html = SHOP_WALLET;
+  var html = ''; // l'or et les diamants sont dans la barre du haut
   var offer = shopOffer();
   if (offer){
     html += '<div class="shop-offer"><div class="shop-offer-in">' + bearSvg(offer.skin.colors, 66, "offer") +
@@ -3129,7 +3129,7 @@ var PROG_ICON = {
 };
 function renderProgress(){
   if (!progressRoot) return;
-  var i, html = SHOP_WALLET;
+  var i, html = ''; // l'or et les diamants sont dans la barre du haut
   // Record + barre jusqu'au prochain boss
   var nextLv = (Math.floor(bestLevel / BOSS_EVERY) + 1) * BOSS_EVERY, prevLv = nextLv - BOSS_EVERY;
   var nextKind = ((nextLv / BOSS_EVERY) % 2 === 1) ? "butcher" : "chef";
