@@ -34,6 +34,20 @@ var ITEM_IMAGES = {
   coin:   "images/objets/piece-bouton.webp",   // Pièce d'or (+ l'or du porte-monnaie)
   wasabi: "images/objets/wasabi.webp"          // Boule de wasabi (lancée par le Chef Sushi)
 };
+// =====================================================================
+//  FONDS DES CHAPITRES — MOTIFS QUI DÉFILENT DU HAUT VERS LE BAS
+//  Une image par chapitre (motif qui se répète sans couture). Le motif
+//  prend toute la largeur de la scène et se répète vers le bas.
+//  Laisse "" pour revenir aux petits cœurs flottants de base.
+//  En mode infini, les fonds changent à chaque boss (1, 2, 3, 1, 2…).
+// =====================================================================
+var CHAPTER_BACKGROUNDS = [
+  "images/fonds/chapitre-1-fleurs.webp",  // Chapitre 1 — fleurs
+  "images/fonds/chapitre-2-sushi.webp",   // Chapitre 2 — sushis
+  "images/fonds/chapitre-3-coeurs.webp"   // Chapitre 3 — cœurs
+];
+var BG_OPACITY = 0.30;   // visibilité du motif sur le fond violet (0 = caché, 1 = motif plein, blanc)
+var BG_SPEED = 22;       // vitesse de défilement, en pixels par seconde (0 = immobile)
 // Chef Sushi : il lance ses couperets annoncés une attaque sur 3 (mets 2 pour plus souvent).
 var CHEF_CLEAVER_EVERY = 3;
 // Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
@@ -2499,6 +2513,66 @@ function resize(){
 window.addEventListener("resize", resize);
 window.addEventListener("scroll", updateCanvasRect, { passive: true });
 
+// ---------- Fonds des chapitres (motifs défilants) ----------
+// Chaque motif est préparé une fois à la bonne taille (et déjà adouci),
+// puis simplement recopié à chaque image : léger pour les téléphones.
+var bgImgs = CHAPTER_BACKGROUNDS.map(function(src){
+  if (!src) return null;
+  var im = new Image(); im.src = src; return im;
+});
+var bgTiles = [];          // motifs prêts, par chapitre
+var bgScroll = 0;          // décalage vertical actuel, en px
+var bgShown = -1, bgPrev = -1, bgFadeStart = 0;
+var BG_FADE_MS = 1200;     // fondu entre deux fonds quand le chapitre change
+
+function bgIndexNow(){
+  var n = CHAPTER_BACKGROUNDS.length;
+  if (!n) return -1;
+  if (playMode === "story") return Math.max(0, Math.min(n - 1, storyChapterNow - 1));
+  return Math.floor((Math.max(1, level) - 1) / BOSS_EVERY) % n; // mode infini : change à chaque boss
+}
+
+function bgTile(i){
+  var im = bgImgs[i];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  var t = bgTiles[i];
+  var pw = Math.max(1, Math.round(W * DPR));
+  if (t && t.pw === pw) return t;
+  var ph = Math.max(1, Math.round(im.naturalHeight * pw / im.naturalWidth));
+  var c = document.createElement("canvas"); c.width = pw; c.height = ph;
+  var g = c.getContext("2d");
+  g.globalAlpha = BG_OPACITY;
+  g.drawImage(im, 0, 0, pw, ph);
+  t = bgTiles[i] = { c: c, pw: pw, h: ph / DPR };
+  return t;
+}
+
+function drawBgTile(t, alpha){
+  if (!t || alpha <= 0) return;
+  // Dessiné en vrais pixels de l'écran, à des positions entières : aucune
+  // ligne fine ne se voit à la jonction de deux motifs.
+  var ph = t.c.height, hp = Math.round(H * DPR);
+  var off = Math.round(bgScroll * DPR) % ph;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = alpha;
+  for (var y = off - ph; y < hp; y += ph) ctx.drawImage(t.c, 0, y);
+  ctx.restore();
+}
+
+function drawChapterBg(now, dt){
+  var idx = bgIndexNow();
+  if (idx < 0) return false;
+  if (idx !== bgShown){ bgPrev = bgShown; bgShown = idx; bgFadeStart = now; }
+  var cur = bgTile(idx);
+  if (!cur) return false;
+  if (state !== "paused") bgScroll += BG_SPEED * S * dt; // vers le bas
+  var f = Math.min(1, (now - bgFadeStart) / BG_FADE_MS);
+  if (f < 1 && bgPrev >= 0) drawBgTile(bgTile(bgPrev), 1 - f);
+  drawBgTile(cur, bgPrev >= 0 ? f : 1);
+  return true;
+}
+
 function initBg(){
   bgHearts = [];
   for (var i=0;i<14;i++){
@@ -2778,8 +2852,10 @@ function loop(ts){
 
   ctx.clearRect(0, 0, W, H);
 
+  // Fond du chapitre : motif qui défile vers le bas (sinon, les cœurs flottants)
+  var bgDrawn = drawChapterBg(now, dt);
   // Cœurs décoratifs du fond
-  for (var i=0;i<bgHearts.length;i++){
+  for (var i=0;i<bgHearts.length && !bgDrawn;i++){
     var b = bgHearts[i];
     b.y -= b.v * dt * 8;
     if (b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
