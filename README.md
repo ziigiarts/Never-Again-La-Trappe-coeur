@@ -16,6 +16,8 @@ L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui
 | `css/progression.css` | Le look de la page Progression (stats et défis) |
 | `js/jeu.js` | Tout le code du jeu |
 | `js/boutique-donnees.js` | Ce qui se vend dans la boutique et à quel prix |
+| `polices/` | Les polices Chewy et Nunito, avec leurs licences |
+| `css/polices.css` | Charge les polices du dossier `polices/` |
 | `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) |
 | `La-Trappe-coeur-tout-en-un.html` | Le jeu complet en un seul fichier, fabriqué à partir des autres |
 Changer un dessin de boss
@@ -33,8 +35,9 @@ et l'or donné quand on échange 1 diamant.
 
 Polices
 -------
-Les polices Chewy et Nunito viennent de Google Fonts : il faut Internet pour les voir.
-Sans Internet, le jeu marche quand même, avec une police de secours.
+Les polices Chewy et Nunito sont rangées dans le dossier polices/ (et intégrées
+dans La-Trappe-coeur-tout-en-un.html) : plus besoin d'Internet pour les voir.
+Leurs licences (libres, usage commercial permis) sont à côté.
 
 Sauvegarde
 ----------
