@@ -20,7 +20,7 @@ L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui
 | `polices/` | Les polices Chewy et Nunito, avec leurs licences |
 | `css/polices.css` | Charge les polices du dossier `polices/` |
 | `images/` | Les dessins des boss (Boucher aveugle, Chef Sushi) et, dans `images/objets/`, les objets et icônes (cœurs, pièce-bouton, wasabi) |
-| `images/fonds/` | Les fonds des chapitres (fleurs, sushis, cœurs) : des motifs qui défilent du haut vers le bas. Réglages en haut de `js/jeu.js` (`CHAPTER_BACKGROUNDS`, `BG_OPACITY`, `BG_SPEED`) |
+| `images/fonds/` | Les fonds des chapitres (fleurs, sushis, cœurs) : des motifs immobiles (défilement possible avec `BG_SPEED`). Réglages en haut de `js/jeu.js` (`CHAPTER_BACKGROUNDS`, `BG_OPACITY`, `BG_SPEED`) |
 | `La-Trappe-coeur-tout-en-un.html` | Le jeu complet en un seul fichier, fabriqué à partir des autres |
 Mode Histoire et mode infini
 ----------------------------

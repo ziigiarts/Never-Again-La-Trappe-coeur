@@ -47,7 +47,7 @@ var CHAPTER_BACKGROUNDS = [
   "images/fonds/chapitre-3-coeurs.webp"   // Chapitre 3 — cœurs
 ];
 var BG_OPACITY = 0.30;   // visibilité du motif sur le fond violet (0 = caché, 1 = motif plein, blanc)
-var BG_SPEED = 22;       // vitesse de défilement, en pixels par seconde (0 = immobile)
+var BG_SPEED = 0;        // vitesse de défilement, en pixels par seconde (0 = immobile ; 22 = ancien défilement)
 // Chef Sushi : il lance ses couperets annoncés une attaque sur 3 (mets 2 pour plus souvent).
 var CHEF_CLEAVER_EVERY = 3;
 // Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
