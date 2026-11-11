@@ -691,8 +691,8 @@ h2 .line-2{font-size:.66em;margin-top:4px}
 .overlay h2.one-line{white-space:nowrap;font-size:clamp(1.6rem,6.6vw,2.4rem)}
 /* Le choix de la langue n'apparaît que sur l'accueil */
 .page:has(#overlayStart[hidden]) .lang-bar{display:none}
-/* Pas de texte d'intro au-dessus des missions */
-.page:has(#overlayMissions:not([hidden])) .intro{display:none}
+/* Le petit texte qui présente le jeu : seulement sur l'accueil et dans les règles */
+.page:not(:has(#overlayStart:not([hidden]))):not(:has(#overlayRules:not([hidden]))) .intro{display:none}
 
 /* Bouton de test « +5 niveaux » : visible seulement pendant une partie */
 .test-row{display:flex;justify-content:center;margin-top:10px}
