@@ -44,3 +44,11 @@
 .story-end .end-credits span{display:block;font-weight:700;font-size:.86rem;color:#e6dcff;line-height:1.5}
 .story-end .btn-play{margin-top:2px}
 .story-txt .shop-btn.muted[disabled]{font-size:.88rem;min-height:38px;padding:7px 13px;text-align:left}
+
+/* Mode Difficile (chapitre déjà terminé) */
+.story-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.story-btns .shop-btn{margin-top:0}
+.shop-btn.hard{background:#e0393e;color:#fff;box-shadow:0 4px 0 #8f1d22}
+.story-sub.story-hard{margin-top:6px;color:#ffb3b5}
+.shop-tag.hard-done{background:rgba(224,57,62,.25);color:#ffc2c4}
+.chapter-banner .cb-hard{color:#ff6b70}

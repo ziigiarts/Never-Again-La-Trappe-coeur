@@ -58,6 +58,15 @@ var STORY_REWARD_AGAIN = 3;      // diamants pour chaque victoire suivante
 // tombent assez souvent pour les reconstruire). Points de talent offerts au
 // départ de chaque chapitre : 0 pour l'instant (ex. [0, 1, 2] pour en donner).
 var CHAPTER_START_POINTS = [0, 0, 0];
+// Mode Difficile : un chapitre déjà terminé peut se rejouer 2 fois plus dur,
+// et l'or et les diamants gagnés pendant la partie comptent 4 fois.
+var HARD_MODE = {
+  fallSpeed: 1.35,        // les objets tombent 35 % plus vite
+  spawnFaster: 1.5,       // il en tombe 1,5 fois plus souvent
+  bossHp: 2,              // le boss a 2 fois plus de points de vie
+  bossAttackFaster: 1.5,  // le boss attaque 1,5 fois plus souvent
+  rewardMult: 4           // or et diamants gagnés × 4
+};
 
 // ---------- État du jeu ----------
 var canvas = document.getElementById("game");
@@ -139,7 +148,9 @@ var storyChapter = 1;     // chapitre choisi au départ de la partie
 var storyChapterNow = 1;  // chapitre en cours pendant la partie
 var levelOffset = 0;      // niveau = score/100 + 1 + levelOffset (départ au chapitre 2 ou 3)
 var runStartLevel = 1;    // niveau de départ de la partie (missions de niveau : seulement depuis le niveau 1)
-var story = { unlocked: 1, done: false, wins: 0 };
+var story = { unlocked: 1, done: false, wins: 0, hard: {} };
+var storyHard = false;    // Difficile choisi sur l'écran des chapitres
+var hardNow = false;      // la partie en cours est en Difficile
 var runSeq = 0;           // numéro de la partie (les petits délais d'une ancienne partie s'ignorent)
 var items = [], popups = [], bgHearts = [], particles = [];
 var spawnTimer = 0, lastTime = 0;
@@ -222,6 +233,8 @@ function loadSave(){
       story.unlocked = Math.max(1, Math.min(STORY_CHAPTERS.length, num(d.story.unlocked)));
       story.done = d.story.done === true;
       story.wins = num(d.story.wins);
+      story.hard = {};
+      if (d.story.hard && typeof d.story.hard === "object") for (var hk in d.story.hard) if (d.story.hard[hk] === true) story.hard[hk] = true;
     } else {
       // Ancienne sauvegarde : les boss déjà battus débloquent les chapitres qui suivent
       story.unlocked = prog.chef > 0 ? 3 : (prog.butcher > 0 ? 2 : 1);
@@ -1188,6 +1201,7 @@ function spawn(forcedType){
   // (×3,24) : au-delà, les objets devenaient trop rapides pour être lisibles.
   var speedBase = (95 + Math.random()*55) * (1 + Math.min(level - 1, 14)*0.16);
   if (type === "gold") speedBase *= 1.3;
+  if (hardNow) speedBase *= HARD_MODE.fallSpeed;
   var it = {
     type: type,
     x: 30*S + Math.random() * (W - 60*S),
@@ -1444,6 +1458,7 @@ function startBoss(){
   if (playMode === "story"){
     kind = STORY_CHAPTERS[storyChapterNow - 1].boss;
     hp = kind === "final" ? FINAL_BOSS_HP : 6;
+    if (hardNow) hp = Math.round(hp * HARD_MODE.bossHp);
   }
   boss = { kind: kind, hp: hp, maxHp: hp, t: 0, phase: "enter", phaseT: 0, attackT: 1.0, spoolT: 1.6, warnings: [], hitT: 0, x: W/2, hits: 0 };
   // On fait de la place : les couperets normaux encore en l'air disparaissent
@@ -1487,7 +1502,7 @@ function updateBoss(dt){
     w.t -= dt;
     if (w.t <= 0){ spawnBossItem("cleaver", w.x, by + 20*S, 600, 0); boss.warnings.splice(i, 1); }
   }
-  boss.attackT -= dt;
+  boss.attackT -= dt * (hardNow ? HARD_MODE.bossAttackFaster : 1);
   if (boss.attackT > 0) return;
   var margin = 30*S;
   if (boss.kind === "butcher"){
@@ -1585,10 +1600,11 @@ function hitBoss(x, y){
     if (boss.hits === 0) mTrack("bossNoHit", 1);
     if (boss.kind === "chef") prog.chef++; else if (boss.kind === "final") prog.finalBoss++; else prog.butcher++;
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
-    diamonds += 3; runEarn(0, 3);
+    gainRun(0, 3);
+    if (hardNow && playMode === "story"){ story.hard[storyChapterNow] = true; }
     score += 100;
     addPopup(W/2, H*0.36, fmt(t("popBossDown"), { name: t(bossNameKey(boss.kind)) }), "#ffb520");
-    addPopup(W/2, H*0.36 + 28, t("popBossReward"), "#5ee6f5");
+    addPopup(W/2, H*0.36 + 28, hardPop(t("popBossReward")), "#5ee6f5");
     // Mode Histoire : le chapitre suivant se débloque tout de suite (gardé même si Bouton meurt après)
     if (playMode === "story" && boss.kind !== "final"){
       story.unlocked = Math.max(story.unlocked, Math.min(STORY_CHAPTERS.length, storyChapterNow + 1));
@@ -2827,7 +2843,7 @@ function loop(ts){
       updateBoss(dt);
     } else {
       spawnTimer -= dt;
-      var interval = Math.max(0.42, 0.95 - (level-1)*0.07);
+      var interval = Math.max(0.42, 0.95 - (level-1)*0.07) / (hardNow ? HARD_MODE.spawnFaster : 1);
       if (spawnTimer <= 0){ spawn(); spawnTimer = interval * (0.75 + Math.random()*0.5); }
     }
   }
@@ -2916,11 +2932,11 @@ function loop(ts){
           pandaUntil = now + 5000;
           addPopup(it.x, it.y - 14, t("popPanda"), "#ffffff"); sndPanda();
         } else if (it.type === "coin"){
-          goldCoins += 10; runEarn(10, 0); totals.coin++; mTrack("coins", 1);
-          addPopup(it.x, it.y - 14, t("popCoin"), "#ffcf4d"); sndCoin();
+          gainRun(10, 0); totals.coin++; mTrack("coins", 1);
+          addPopup(it.x, it.y - 14, hardPop(t("popCoin")), "#ffcf4d"); sndCoin();
         } else if (it.type === "diamond"){
-          diamonds += 1; runEarn(0, 1); totals.diamond++;
-          addPopup(it.x, it.y - 14, t("popDiamond"), "#5ee6f5"); sndDiamond();
+          gainRun(0, 1); totals.diamond++;
+          addPopup(it.x, it.y - 14, hardPop(t("popDiamond")), "#5ee6f5"); sndDiamond();
           burstHeart(it.x, it.y, ["#7ce7f4", "#5ee6f5", "#ffffff"]);
         } else if (it.type === "magic"){
           totals.magic++;
@@ -2930,11 +2946,11 @@ function loop(ts){
           totals.gift++; mTrack("gifts", 1);
           var roll = Math.random();
           if (roll < 1/3){
-            diamonds += 1; runEarn(0, 1);
-            addPopup(it.x, it.y - 14, t("popSurpriseDiamond"), "#5ee6f5");
+            gainRun(0, 1);
+            addPopup(it.x, it.y - 14, hardPop(t("popSurpriseDiamond")), "#5ee6f5");
           } else if (roll < 2/3){
-            goldCoins += 20; runEarn(20, 0);
-            addPopup(it.x, it.y - 14, t("popSurpriseGold"), "#ffcf4d");
+            gainRun(20, 0);
+            addPopup(it.x, it.y - 14, hardPop(t("popSurpriseGold")), "#ffcf4d");
           } else {
             var beforeLives = lives;
             gainLife(it.x, it.y);
@@ -3158,6 +3174,19 @@ var chapterBannerT = null;
   for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
 })();
 
+// Textes du mode Difficile
+(function addHardTexts(){
+  var add = {
+    fr: { hardBtn: "Difficile ×2", hardTag: "Difficile", hardDesc: "Difficile : 2 fois plus dur, mais l'or et les diamants gagnés comptent 4 fois.",
+          popHardOff: "Chapitre jamais terminé : mode normal" },
+    en: { hardBtn: "Hard ×2", hardTag: "Hard", hardDesc: "Hard: twice as tough, but the gold and diamonds you earn count 4 times.",
+          popHardOff: "Chapter never finished: normal mode" },
+    es: { hardBtn: "Difícil ×2", hardTag: "Difícil", hardDesc: "Difícil: el doble de duro, pero el oro y los diamantes que ganes cuentan 4 veces.",
+          popHardOff: "Capítulo nunca terminado: modo normal" }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
 // Petite image d'un boss (dessin du dossier images/, ou dessin de base fait en code)
 var bossThumbCache = {};
 function bossThumbHtml(kind, px){
@@ -3189,11 +3218,15 @@ function renderStory(){
     var btn;
     if (!open) btn = '<button class="shop-btn muted" type="button" disabled>' + SHOP_ICON.lock + fmt(t("chLocked"), { n: num - 1 }) + '</button>';
     else btn = '<button class="shop-btn ' + (isNext ? 'pink' : (done ? 'violet' : 'lime')) + '" type="button" data-story="' + num + '">' + t(done ? "chReplay" : "chPlay") + '</button>';
+    // Chapitre terminé : il peut se rejouer en Difficile
+    if (open && done) btn = '<div class="story-btns">' + btn + '<button class="shop-btn hard" type="button" data-story="h' + num + '">' + t("hardBtn") + '</button></div>' +
+      '<div class="story-sub story-hard">' + t("hardDesc") + '</div>';
     html += '<div class="story-card' + (open ? '' : ' locked') + (isNext ? ' next' : '') + '">' +
       '<div class="story-art">' + bossThumbHtml(ch.boss, 70) + (open ? '' : '<span class="shop-lock">' + SHOP_ICON.lock + '</span>') + '</div>' +
       '<div class="story-txt">' +
         '<div class="story-top"><span class="shop-label">' + fmt(t("chapterN"), { n: num }) + '</span>' +
-        (done ? '<span class="shop-tag own">✓ ' + t("chDone") + '</span>' : '') + '</div>' +
+        (done ? '<span class="shop-tag own">✓ ' + t("chDone") + '</span>' : '') +
+        (story.hard[num] ? '<span class="shop-tag hard-done">✓ ' + t("hardTag") + '</span>' : '') + '</div>' +
         '<div class="story-name">' + t(ch.name) + '</div>' +
         '<div class="story-sub">' + fmt(t("chLevels"), { a: a, b: b, boss: t(bossNameKey(ch.boss)) }) + '</div>' +
         (pts > 0 && open ? '<div class="story-sub story-pts">' + fmt(t(pts > 1 ? "chPointsN" : "chPoints1"), { n: pts }) + '</div>' : '') +
@@ -3223,8 +3256,12 @@ storyRoot.addEventListener("click", function(e){
   var b = e.target && e.target.closest ? e.target.closest("[data-story]") : null;
   if (!b) return;
   var v = b.getAttribute("data-story");
-  if (v === "endless"){ if (!story.done) return; playMode = "endless"; }
-  else { playMode = "story"; storyChapter = Math.max(1, Math.min(story.unlocked, parseInt(v, 10) || 1)); }
+  if (v === "endless"){ if (!story.done) return; playMode = "endless"; storyHard = false; }
+  else {
+    playMode = "story";
+    storyHard = v.charAt(0) === "h";
+    storyChapter = Math.max(1, Math.min(story.unlocked, parseInt(storyHard ? v.slice(1) : v, 10) || 1));
+  }
   overlayStory.hidden = true;
   startGame();
 });
@@ -3239,7 +3276,7 @@ function replayGame(){
 // Grand titre du chapitre, par-dessus la scène, pendant quelques secondes
 function showChapterBanner(){
   if (!chapterBanner || playMode !== "story") return;
-  chapterBanner.innerHTML = '<span class="cb-label">' + fmt(t("chapterN"), { n: storyChapterNow }) + '</span>' +
+  chapterBanner.innerHTML = '<span class="cb-label">' + fmt(t("chapterN"), { n: storyChapterNow }) + (hardNow ? ' · <span class="cb-hard">' + t("hardTag") + '</span>' : '') + '</span>' +
     '<span class="cb-name">' + t(STORY_CHAPTERS[storyChapterNow - 1].name) + '</span>';
   chapterBanner.hidden = false;
   chapterBanner.classList.remove("show");
@@ -3253,6 +3290,10 @@ function showChapterBanner(){
 function advanceChapter(){
   if (storyChapterNow >= STORY_CHAPTERS.length) return;
   storyChapterNow++;
+  if (hardNow && !chapterDone(storyChapterNow)){
+    hardNow = false; // pas encore terminé en normal : on continue en normal
+    setTimeout(function(){ addPopup(W/2, H*0.54, t("popHardOff"), "#ffcf4d"); }, 1400);
+  }
   resetTalentsForChapter();
   level = (storyChapterNow - 1) * BOSS_EVERY + 1;
   levelOffset = level - (Math.floor(score / 100) + 1); // le niveau repart d'ici avec le score actuel
@@ -3310,7 +3351,7 @@ function showStoryEnd(){
   if (level > bestLevel) bestLevel = level;
   keepRun(); // l'or et les diamants de la partie sont gardés
   var first = !story.done;
-  var dia = first ? STORY_REWARD_FIRST : STORY_REWARD_AGAIN;
+  var dia = (first ? STORY_REWARD_FIRST : STORY_REWARD_AGAIN) * runMult();
   diamonds += dia; earn(0, dia);
   story.done = true; story.unlocked = STORY_CHAPTERS.length; story.wins++;
   if (first){ shop.owned.heros = true; }
@@ -3745,6 +3786,13 @@ function earn(g, d){ prog.goldEarned += g || 0; prog.diaEarned += d || 0; }
 // se termine (Bouton meurt). Si on quitte avant (Menu principal, Recommencer, fermer
 // l'application), on les perd.
 var runGold = 0, runDia = 0;
+// Gain pendant une partie (× 4 en Difficile)
+function runMult(){ return (hardNow && playMode === "story") ? HARD_MODE.rewardMult : 1; }
+function gainRun(g, d){
+  var m = runMult(); g = (g || 0) * m; d = (d || 0) * m;
+  goldCoins += g; diamonds += d; runEarn(g, d);
+}
+function hardPop(txt){ return runMult() > 1 ? txt + " ×" + runMult() : txt; }
 function runEarn(g, d){ runGold += g || 0; runDia += d || 0; earn(g, d); }
 function keepRun(){ runGold = 0; runDia = 0; }
 function forfeitRun(){
@@ -3951,8 +3999,10 @@ function startGame(){
     storyChapter = Math.max(1, Math.min(story.unlocked, storyChapter));
     storyChapterNow = storyChapter;
     levelOffset = (storyChapter - 1) * BOSS_EVERY;
+    hardNow = storyHard && chapterDone(storyChapter); // Difficile : seulement un chapitre déjà terminé
   } else {
     levelOffset = 0;
+    hardNow = false;
   }
   level = 1 + levelOffset;
   runStartLevel = level;
@@ -4382,7 +4432,7 @@ window.__trappeTest = {
   // Pour les tests : battre le boss tout de suite, avoir beaucoup de vies, lire l'état
   winBoss: function(){ if (boss && boss.phase === "fight"){ while (boss && boss.hp > 0) hitBoss(boss.x, bossCenterY()); } },
   lives: function(n){ lives = n; maxLives = Math.max(maxLives, n); renderHUD(); },
-  info: function(){ return { state: state, level: level, score: score, mode: playMode, chapter: storyChapterNow, story: story, boss: boss ? boss.kind : null, bossPhase: boss ? boss.phase : null, skillPoints: skillPoints, heros: shopOwns("heros"), diamonds: diamonds }; }
+  info: function(){ return { hard: hardNow, bossHp: boss ? boss.maxHp : null, state: state, level: level, score: score, mode: playMode, chapter: storyChapterNow, story: story, boss: boss ? boss.kind : null, bossPhase: boss ? boss.phase : null, skillPoints: skillPoints, heros: shopOwns("heros"), diamonds: diamonds }; }
 };
 
     })();
