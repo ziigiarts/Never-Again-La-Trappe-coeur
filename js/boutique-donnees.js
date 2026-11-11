@@ -18,7 +18,7 @@ window.BOUTIQUE = {
 
   tenues: [
     { id: "classique", price: 0, cur: "free",
-      name:  { fr: "Ourson cousu", en: "Stitched Bear", es: "Osito cosido" },
+      name:  { fr: "Bouton cousu", en: "Stitched Button", es: "Botón cosido" },
       blurb: { fr: "Le vrai, celui du jeu. Toujours là pour toi.", en: "The real one, from the game. Always there for you.", es: "El de siempre, el del juego. Siempre contigo." },
       colors: { body:"#8b5cf6", bodyStroke:"#5b21b6", head:"#d7f651", headStroke:"#8fb31d", belly:"#e9f97e", paw:"#d7f651", pawStroke:"#8fb31d", ear:"#8b5cf6", earIn:"#ff8ac2", feet:"#7c3aed", patch:"#a78bfa", eyePatch:"none", glow:"#d7f651" } },
 
@@ -28,23 +28,23 @@ window.BOUTIQUE = {
       colors: { body:"#fdfaff", bodyStroke:"#4a3f5c", head:"#fdfaff", headStroke:"#4a3f5c", belly:"#efe6f7", paw:"#2e2438", pawStroke:"#171021", ear:"#2e2438", earIn:"#57496b", feet:"#2e2438", patch:"#a78bfa", eyePatch:"#2e2438", glow:"#ffffff" } },
 
     { id: "fraise", price: 400, cur: "gold",
-      name:  { fr: "Ourson fraise", en: "Strawberry Bear", es: "Osito fresa" },
+      name:  { fr: "Bouton fraise", en: "Strawberry Button", es: "Botón fresa" },
       blurb: { fr: "Rose bonbon, avec une pièce verte recousue.", en: "Candy pink, with a green patch sewn on.", es: "Rosa caramelo, con un parche verde cosido." },
       colors: { body:"#ff5ca2", bodyStroke:"#b31257", head:"#ffe3f0", headStroke:"#e07aa8", belly:"#fff3f8", paw:"#ffe3f0", pawStroke:"#e07aa8", ear:"#ff5ca2", earIn:"#ffe3f0", feet:"#e0337e", patch:"#bfe62e", eyePatch:"none", glow:"#ff5ca2" } },
 
     { id: "nuit", price: 800, cur: "gold",
-      name:  { fr: "Ourson de nuit", en: "Night Bear", es: "Osito nocturno" },
+      name:  { fr: "Bouton de nuit", en: "Night Button", es: "Botón nocturno" },
       blurb: { fr: "Pour jouer tard, sous les cœurs en diamant.", en: "For late games, under the diamond hearts.", es: "Para jugar tarde, bajo los corazones de diamante." },
       colors: { body:"#3b2a6b", bodyStroke:"#a78bfa", head:"#c9b8e8", headStroke:"#7c6aa8", belly:"#ddd0f7", paw:"#c9b8e8", pawStroke:"#7c6aa8", ear:"#3b2a6b", earIn:"#5ee6f5", feet:"#2a1c52", patch:"#5ee6f5", eyePatch:"none", glow:"#5ee6f5" } },
 
     { id: "wasabi", price: 0, cur: "lock",
-      name:  { fr: "Ourson wasabi", en: "Wasabi Bear", es: "Osito wasabi" },
+      name:  { fr: "Bouton wasabi", en: "Wasabi Button", es: "Botón wasabi" },
       blurb: { fr: "Ça pique ! Se débloque en battant le Chef Sushi.", en: "It burns! Unlocked by beating the Sushi Chef.", es: "¡Pica! Se desbloquea al vencer al Chef Sushi." },
       colors: { body:"#7ccf3a", bodyStroke:"#3f7a12", head:"#e9f97e", headStroke:"#8fb31d", belly:"#f4ffc2", paw:"#e9f97e", pawStroke:"#8fb31d", ear:"#7ccf3a", earIn:"#ff8ac2", feet:"#5ea826", patch:"#ff5ca2", eyePatch:"none", glow:"#7ccf3a" } },
 
     { id: "dore", price: 8, cur: "dia",
-      name:  { fr: "Ourson doré", en: "Golden Bear", es: "Osito dorado" },
-      blurb: { fr: "Brillant comme le super ourson, tout le temps.", en: "Shiny like the super bear, all the time.", es: "Brillante como el súper osito, todo el tiempo." },
+      name:  { fr: "Bouton doré", en: "Golden Button", es: "Botón dorado" },
+      blurb: { fr: "Brillant comme Super Bouton, tout le temps.", en: "Shiny like Super Button, all the time.", es: "Brillante como Súper Botón, todo el tiempo." },
       colors: { body:"#ffb520", bodyStroke:"#b97a00", head:"#ffe08a", headStroke:"#d98a00", belly:"#fff3cf", paw:"#ffe08a", pawStroke:"#d98a00", ear:"#ffb520", earIn:"#fff3cf", feet:"#d98a00", patch:"#ff5ca2", eyePatch:"none", glow:"#ffcf4d" } }
   ],
 
