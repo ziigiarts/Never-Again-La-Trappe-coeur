@@ -1177,7 +1177,8 @@ var chefBeaten = false; // le Chef Sushi a été vaincu dans cette partie → wa
 var lastLoopNow = 0;
 
 function bossNameKey(kind){ return kind === "butcher" ? "bossButcher" : "bossChef"; }
-function bossCenterY(){ return 92 + 58*S; }
+// Le boss est un peu plus bas pour laisser la place aux icônes du haut au-dessus de sa barre de vie.
+function bossCenterY(){ return BOSS_BAR_Y + 26 + 58*S; }
 
 function spawnBossItem(type, x, y, vy, vx){
   var big = (type === "cleaver" || type === "sushi");
@@ -1354,7 +1355,7 @@ function drawBoss(now){
   ctx.restore();
   // Barre de vie + nom du boss, en haut de la scène
   if (boss.phase !== "leave"){
-    var bw = Math.min(W * 0.62, 270*S), bx = W/2 - bw/2, barY = 66, bh = 16;
+    var bw = Math.min(W * 0.62, 270*S), bx = W/2 - bw/2, barY = BOSS_BAR_Y, bh = 16;
     var fill = boss.phase === "enter" ? Math.min(1, boss.phaseT / 1.2) : boss.hp / boss.maxHp;
     ctx.save();
     rr(bx - 3, barY - 3, bw + 6, bh + 6, 10); ctx.fillStyle = "rgba(18,7,34,.8)"; ctx.fill();
@@ -1398,6 +1399,8 @@ function fillBossArtSpans(){
 // ---------- Missions de la semaine ----------
 // Mission de boss « rapide » : battre un boss en moins de X secondes de combat.
 var BOSS_FAST_SECONDS = 25;
+// Hauteur de la barre de vie du boss : sous les icônes du haut (bouclier, super ourson, panda), avec un espace.
+var BOSS_BAR_Y = 84;
 // 13 missions fixes pour le test (dont 4 missions de boss). Les progrès se cumulent sur toutes les
 // parties de la semaine et repartent à zéro chaque lundi (heure locale).
 // stat = compteur suivi ; les stats « max » gardent la meilleure valeur.
