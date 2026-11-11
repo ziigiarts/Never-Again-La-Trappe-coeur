@@ -1401,6 +1401,9 @@ function fillBossArtSpans(){
 var BOSS_FAST_SECONDS = 25;
 // Hauteur de la barre de vie du boss : sous les icônes du haut (bouclier, super ourson, panda), avec un espace.
 var BOSS_BAR_Y = 84;
+// Bouton « Test : +5 niveaux » sous les boutons du jeu, pour essayer vite les cartes bonus et les boss.
+// Mets false pour le cacher (avant de partager le jeu).
+var TEST_LEVEL_BUTTON = true;
 // 13 missions fixes pour le test (dont 4 missions de boss). Les progrès se cumulent sur toutes les
 // parties de la semaine et repartent à zéro chaque lundi (heure locale).
 // stat = compteur suivi ; les stats « max » gardent la meilleure valeur.
@@ -3553,6 +3556,22 @@ setTimeout(resize, 1200);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
 // Petit accès de test (console du navigateur) : sauter directement à un boss.
+// Bouton de test : +5 niveaux d'un coup. Les cartes bonus et les boss arrivent comme d'habitude.
+(function(){
+  var row = document.getElementById("testRow");
+  var btn = document.getElementById("btnTestLevels");
+  if (!row || !btn) return;
+  if (!TEST_LEVEL_BUTTON){ row.remove(); return; }
+  btn.addEventListener("click", function(){
+    if (state !== "playing") return; // pas pendant la pause, une carte bonus ou l'arbre de talents
+    level += 5;
+    addPopup(W/2, H*0.3, fmt(t("popLevel"), { n: level }), "#d7f651");
+    sndLevel();
+    renderHUD();
+    maybeOpenReward();
+  });
+})();
+
 window.__trappeTest = { boss: function(){ if (state === "playing"){ level = Math.max(level, nextBossLevel); nextBonusLevel = level + 5; renderHUD(); maybeOpenReward(); } } };
 
     })();

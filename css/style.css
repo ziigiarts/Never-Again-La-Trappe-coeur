@@ -681,3 +681,9 @@ h2 .line-2{font-size:.66em;margin-top:4px}
 .page:has(#overlayStart[hidden]) .lang-bar{display:none}
 /* Pas de texte d'intro au-dessus des missions */
 .page:has(#overlayMissions:not([hidden])) .intro{display:none}
+
+/* Bouton de test « +5 niveaux » : visible seulement pendant une partie */
+.test-row{display:flex;justify-content:center;margin-top:10px}
+.controls[hidden] + .test-row{display:none}
+.test-btn{background:transparent;color:var(--violet);border:2px dashed var(--violet);
+  padding:8px 18px;font-size:.95rem;box-shadow:none}
