@@ -3238,6 +3238,9 @@ var bonusShieldShownSecond = -1, superPandaShownSecond = -1;
 // Bouclier bonus : le seul bonus SANS minuteur. Il compte des coups (1, 2 ou 3
 // selon son niveau) et se brise au premier objet négatif qui le touche.
 var bonusShieldHits = 0;
+// Bouclier de départ (boutique) pas encore brisé : il traverse les chapitres
+// du mode Histoire jusqu'à ce qu'un objet le brise.
+var shopShieldAlive = false;
 var nextBonusLevel = 5;
 var lastBonusRailHtml = null;
 
@@ -3254,6 +3257,7 @@ function bonusShieldActive(now){ return bonusShieldHits > 0; }
 // Un objet négatif (couperet, cœur brisé, wasabi) touche le bouclier : un coup en moins.
 function useBonusShield(x, y){
   bonusShieldHits = Math.max(0, bonusShieldHits - 1);
+  if (bonusShieldHits === 0) shopShieldAlive = false; // le bouclier est brisé
   prog.shields++;
   addPopup(x, y - 14, t(bonusShieldHits > 0 ? "popShieldProtected" : "popShieldBroken"), "#ffb520");
   sndShieldBreak();
@@ -4486,13 +4490,15 @@ function resetTalentsForChapter(){
   var had = 0;
   for (var k in skillLevels) had += skillLevels[k];
   for (var bk in bonusLevels) had += bonusLevels[bk];
-  had += bonusShieldHits;
+  had += shopShieldAlive ? Math.max(0, bonusShieldHits - 1) : bonusShieldHits;
   bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
   bonusTimers = { points:0, shield:0 };
   bonusActiveLevels = { points:0, shield:0, panda:0, slowmo:0 };
-  slowUntil = 0; superPandaUntil = 0; bonusShieldHits = 0;
+  slowUntil = 0; superPandaUntil = 0;
+  // Le bouclier de départ de la boutique reste tant qu'aucun objet ne l'a brisé
+  bonusShieldHits = shopShieldAlive ? 1 : 0;
   bonusShieldShownSecond = -1; superPandaShownSecond = -1;
-  bonusShieldIndicator.classList.remove("show");
+  if (!bonusShieldHits) bonusShieldIndicator.classList.remove("show");
   superPandaIndicator.classList.remove("show");
   lastBonusRailHtml = null;
   renderBonusBar(performance.now());
@@ -4915,7 +4921,8 @@ function applyShopBoosts(){
   var used = [];
   function take(id){ if ((shop.stock[id] || 0) > 0){ shop.stock[id]--; used.push(shopName(shopBoostById(id))); return true; } return false; }
   if (take("life")){ lives = 4; maxLives = 4; }
-  if (take("shield")){ bonusShieldHits = Math.max(bonusShieldHits, 1); }
+  shopShieldAlive = false;
+  if (take("shield")){ bonusShieldHits = Math.max(bonusShieldHits, 1); shopShieldAlive = true; }
   if (take("magnet")){ shopMagnetRun = true; }
   if (take("scroll")){
     skillPoints += 1;
