@@ -36,9 +36,10 @@ var STORY_CHAPTERS = [
 var FINAL_BOSS_HP = 10;          // points de vie du Boss final (les autres en ont 6)
 var STORY_REWARD_FIRST = 10;     // diamants pour la 1re victoire (+ tenue Bouton héros + mode infini)
 var STORY_REWARD_AGAIN = 3;      // diamants pour chaque victoire suivante
-// Points de talent offerts quand on commence directement au chapitre 2 ou 3
-// (pour ne pas arriver au niveau 11 ou 21 les mains vides).
-var CHAPTER_START_POINTS = [0, 1, 2];
+// Talents : ils repartent à zéro au début de chaque chapitre (les parchemins
+// tombent assez souvent pour les reconstruire). Points de talent offerts au
+// départ de chaque chapitre : 0 pour l'instant (ex. [0, 1, 2] pour en donner).
+var CHAPTER_START_POINTS = [0, 0, 0];
 
 // ---------- État du jeu ----------
 var canvas = document.getElementById("game");
@@ -302,7 +303,7 @@ var T = {
     sMagnetName: "Aimant", sMagnetDesc: "Les cœurs sont attirés vers Bouton de plus loin : +1 d'aimant par point.",
     sChanceName: "Chance", sChanceDesc: "+1 de chance par point : +2 % de cœurs dorés et de diamants.",
     rSkillsTitle: "Talents : permanents pendant la partie",
-    rSkillsText: "Contrairement aux bonus, un talent dure jusqu'à la fin de la partie. Chaque parchemin attrapé donne 1 point à placer, et chaque talent monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Talents et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
+    rSkillsText: "Contrairement aux bonus, un talent dure jusqu'à la fin de la partie, ou jusqu'à la fin du chapitre en mode Histoire. Chaque parchemin attrapé donne 1 point à placer, et chaque talent monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Talents et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
     rsSolid: "+1 vie et +1 vie maximum par point.",
     rsSpeed: "Bouton se déplace plus vite.",
     rsMagnet: "Attire les cœurs de plus loin.",
@@ -421,7 +422,7 @@ var T = {
     sMagnetName: "Magnet", sMagnetDesc: "Hearts are pulled toward Button from farther away: +1 magnet per point.",
     sChanceName: "Luck", sChanceDesc: "+1 luck per point: +2% golden hearts and diamond hearts.",
     rSkillsTitle: "Skills: last for the whole game",
-    rSkillsText: "Unlike bonuses, a skill lasts until the end of the game. Each scroll you catch gives 1 point to place, and each skill goes up to level 4. Their icons show on the left of the game window. Skills and bonuses start over at zero each new game. The tree unlocks in order: Toughness first, then Move speed and Magnet (1 point in Toughness), then Luck (1 point in Move speed or Magnet). Padlock: locked. Gold branch: next tier unlocked.",
+    rSkillsText: "Unlike bonuses, a skill lasts until the end of the game, or until the end of the chapter in story mode. Each scroll you catch gives 1 point to place, and each skill goes up to level 4. Their icons show on the left of the game window. Skills and bonuses start over at zero each new game. The tree unlocks in order: Toughness first, then Move speed and Magnet (1 point in Toughness), then Luck (1 point in Move speed or Magnet). Padlock: locked. Gold branch: next tier unlocked.",
     rsSolid: "+1 life and +1 maximum life per point.",
     rsSpeed: "Button moves faster.",
     rsMagnet: "Pulls hearts from farther away.",
@@ -540,7 +541,7 @@ var T = {
     sMagnetName: "Imán", sMagnetDesc: "Los corazones son atraídos hacia Botón desde más lejos: +1 de imán por punto.",
     sChanceName: "Suerte", sChanceDesc: "+1 de suerte por punto: +2 % de corazones dorados y de diamante.",
     rSkillsTitle: "Skills: duran toda la partida",
-    rSkillsText: "A diferencia de los bonus, un skill dura hasta el final de la partida. Cada pergamino atrapado da 1 punto para colocar, y cada skill sube hasta el nivel 4. Sus iconos se muestran a la izquierda de la ventana de juego. Skills y bonus vuelven a cero en cada partida nueva. El árbol se desbloquea en orden: Robustez primero, luego Velocidad e Imán (1 punto en Robustez), luego Suerte (1 punto en Velocidad o Imán). Candado: bloqueado. Rama dorada: siguiente nivel desbloqueado.",
+    rSkillsText: "A diferencia de los bonus, un skill dura hasta el final de la partida, o hasta el final del capítulo en el modo Historia. Cada pergamino atrapado da 1 punto para colocar, y cada skill sube hasta el nivel 4. Sus iconos se muestran a la izquierda de la ventana de juego. Skills y bonus vuelven a cero en cada partida nueva. El árbol se desbloquea en orden: Robustez primero, luego Velocidad e Imán (1 punto en Robustez), luego Suerte (1 punto en Velocidad o Imán). Candado: bloqueado. Rama dorada: siguiente nivel desbloqueado.",
     rsSolid: "+1 vida y +1 vida máxima por punto.",
     rsSpeed: "Botón se mueve más rápido.",
     rsMagnet: "Atrae los corazones desde más lejos.",
@@ -1444,8 +1445,9 @@ function hitBoss(x, y){
       story.unlocked = Math.max(story.unlocked, Math.min(STORY_CHAPTERS.length, storyChapterNow + 1));
       addPopup(W/2, H*0.36 + 56, fmt(t("popChapterDone"), { n: storyChapterNow }), "#d7f651");
     }
-    // Pas de parchemin après le Boss final : la partie se termine sur la fin de l'histoire
-    if (boss.kind !== "final") spawnBossItem("scroll", boss.x, bossCenterY() + 30*S, 130, 0);
+    // Parchemin du boss. En mode Histoire, il tombe au début du chapitre suivant
+    // (après la remise à zéro des talents) ; pas de parchemin après le Boss final.
+    if (playMode !== "story") spawnBossItem("scroll", boss.x, bossCenterY() + 30*S, 130, 0);
     sndGold();
     saveProgress();
   }
@@ -2911,7 +2913,7 @@ var chapterBannerT = null;
       endlessDesc: "Le jeu sans fin : les boss reviennent de plus en plus forts. C'est ici que compte le classement.",
       endlessLocked: "Termine l'histoire pour le débloquer",
       bossFinal: "Le Boss final",
-      popChapterDone: "Chapitre {n} terminé !",
+      popChapterDone: "Chapitre {n} terminé !", popTalentsReset: "Talents remis à zéro",
       pauseScoreStory: "Chapitre {ch} · Score : {score} · Niveau {level}",
       overStoryNote: "Rejouer : tu reprends au début du chapitre {n} (niveau {level}).",
       endTitle: "Bouton est recousu !",
@@ -2923,7 +2925,7 @@ var chapterBannerT = null;
       endCredits: "Un jeu de ZiiGi Arts (@ziigi.arts)\nDessins : la collection Never Again\nBouton te dit merci d'avoir joué !",
       endEndless: "Jouer au mode infini",
       rStoryTitle: "Histoire et mode infini",
-      rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
+      rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Tes talents repartent à zéro au début de chaque chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
       bFinalP: "Chapitre 3 · niveau 30",
       bFinalD: "Dessin et nom à venir. Il lance des couperets annoncés par une ligne rouge, puis des cœurs brisés et du wasabi. Plus il est blessé, plus il en lance.",
       boardSub: "Les 10 meilleurs joueurs du mode infini. Tes parties sont en rose : à toi de grimper !",
@@ -2942,7 +2944,7 @@ var chapterBannerT = null;
       endlessDesc: "The game that never ends: bosses come back stronger and stronger. This is where the leaderboard counts.",
       endlessLocked: "Finish the story to unlock it",
       bossFinal: "The Final Boss",
-      popChapterDone: "Chapter {n} complete!",
+      popChapterDone: "Chapter {n} complete!", popTalentsReset: "Skills reset",
       pauseScoreStory: "Chapter {ch} · Score: {score} · Level {level}",
       overStoryNote: "Play again: you'll restart at the beginning of chapter {n} (level {level}).",
       endTitle: "Button is stitched up!",
@@ -2954,7 +2956,7 @@ var chapterBannerT = null;
       endCredits: "A game by ZiiGi Arts (@ziigi.arts)\nArt: the Never Again collection\nButton thanks you for playing!",
       endEndless: "Play endless mode",
       rStoryTitle: "Story and endless mode",
-      rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
+      rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Your skills reset at the start of each chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
       bFinalP: "Chapter 3 · level 30",
       bFinalD: "Art and name coming soon. He throws cleavers announced by a red line, then broken hearts and wasabi. The more hurt he is, the more he throws.",
       boardSub: "The 10 best endless mode players. Your games are in pink: time to climb!",
@@ -2973,7 +2975,7 @@ var chapterBannerT = null;
       endlessDesc: "El juego sin fin: los jefes vuelven cada vez más fuertes. Aquí cuenta la clasificación.",
       endlessLocked: "Termina la historia para desbloquearlo",
       bossFinal: "El Jefe final",
-      popChapterDone: "¡Capítulo {n} terminado!",
+      popChapterDone: "¡Capítulo {n} terminado!", popTalentsReset: "Skills a cero",
       pauseScoreStory: "Capítulo {ch} · Puntos: {score} · Nivel {level}",
       overStoryNote: "Volver a jugar: empiezas al inicio del capítulo {n} (nivel {level}).",
       endTitle: "¡Botón está cosido!",
@@ -2985,7 +2987,7 @@ var chapterBannerT = null;
       endCredits: "Un juego de ZiiGi Arts (@ziigi.arts)\nDibujos: la colección Never Again\n¡Botón te da las gracias por jugar!",
       endEndless: "Jugar al modo infinito",
       rStoryTitle: "Historia y modo infinito",
-      rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
+      rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Tus skills vuelven a cero al inicio de cada capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
       bFinalP: "Capítulo 3 · nivel 30",
       bFinalD: "Dibujo y nombre próximamente. Lanza cuchillos anunciados por una línea roja, y luego corazones rotos y wasabi. Cuanto más herido está, más lanza.",
       boardSub: "Los 10 mejores jugadores del modo infinito. Tus partidas están en rosa: ¡a escalar!",
@@ -3091,6 +3093,7 @@ function showChapterBanner(){
 function advanceChapter(){
   if (storyChapterNow >= STORY_CHAPTERS.length) return;
   storyChapterNow++;
+  resetTalentsForChapter();
   level = (storyChapterNow - 1) * BOSS_EVERY + 1;
   levelOffset = level - (Math.floor(score / 100) + 1); // le niveau repart d'ici avec le score actuel
   nextBossLevel = storyChapterNow * BOSS_EVERY;
@@ -3099,7 +3102,23 @@ function advanceChapter(){
   renderHUD();
   sndLevel();
   showChapterBanner();
+  // Le parchemin gagné contre le boss tombe maintenant, pour le nouveau chapitre
+  spawnBossItem("scroll", W/2, H*0.18, 130, 0);
+  var bonusPts = CHAPTER_START_POINTS[storyChapterNow - 1] || 0;
+  if (bonusPts > 0){ skillPoints += bonusPts; setTimeout(function(){ if (state === "playing" && skillPoints > 0) openSkillChoice(); }, 1100); }
   saveProgress();
+}
+
+// Nouveau chapitre : les talents repartent à zéro (les vies en plus de Robustesse aussi)
+function resetTalentsForChapter(){
+  var had = 0;
+  for (var k in skillLevels) had += skillLevels[k];
+  maxLives = Math.max(1, maxLives - skillLevels.solid);
+  lives = Math.max(1, Math.min(lives, maxLives));
+  skillLevels = { solid:0, speed:0, magnetPerm:0, chancePerm:0 };
+  renderSkillRail();
+  renderSkillGrids();
+  if (had > 0) setTimeout(function(){ addPopup(W/2, H*0.46, t("popTalentsReset"), "#ff8ac2"); }, 900);
 }
 
 function renderOverStoryNote(){
