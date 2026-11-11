@@ -687,3 +687,10 @@ h2 .line-2{font-size:.66em;margin-top:4px}
 .controls[hidden] + .test-row{display:none}
 .test-btn{background:transparent;color:var(--violet);border:2px dashed var(--violet);
   padding:8px 18px;font-size:.95rem;box-shadow:none}
+
+/* Menu de pause */
+.pause-menu .pause-score{font-family:"Chewy",cursive;font-size:1.3rem;color:#ffb520;margin:0 0 14px}
+.pause-menu .btn-play{width:100%;max-width:300px}
+.pause-btns{display:flex;gap:10px;width:100%;max-width:300px;margin-top:18px}
+.pause-btns .btn{flex:1;margin:0}
+.pause-menu .totals{width:100%;max-width:320px;margin-top:16px}

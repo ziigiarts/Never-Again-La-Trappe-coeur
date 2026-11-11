@@ -279,6 +279,20 @@
           <button class="btn btn-menu btn-nav" id="btnMenu" data-i18n="menuBtn">Menu principal</button>
         </div>
 
+        <div class="overlay overlay-scroll pause-menu" id="overlayPause" hidden>
+          <h2 data-i18n="pauseTitle">Pause</h2>
+          <p class="pause-score" id="pauseScore"></p>
+          <button class="btn btn-play" id="btnPauseResume" data-i18n="resume">Reprendre</button>
+          <div class="pause-btns">
+            <button class="btn btn-menu" id="btnPauseRules" data-i18n="rulesBtn">Règles</button>
+            <button class="btn btn-menu" id="btnPauseMenu" data-i18n="menuBtn">Menu principal</button>
+          </div>
+          <div class="totals">
+            <h3 data-i18n="pauseSummary">Ce que tu as ramassé dans cette partie</h3>
+            <div class="totals-grid" id="pauseTotals"></div>
+          </div>
+        </div>
+
         <div class="overlay" id="overlayBonus" hidden>
           <h2 data-i18n="bonusTitle" data-i18n-lines>Bonus !<span class="line-2">Choisis une carte</span></h2>
           <p id="bonusSub">Niveau atteint — choisis 1 seul bonus.</p>

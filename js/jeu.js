@@ -172,6 +172,7 @@ var T = {
     startTitle: "Prêt à aider l'ourson ?",
     play: "Commencer", playAgain: "Rejouer", menuBtn: "Menu principal",
     overTitle: "Ouille !\nLe cœur est brisé…", overText: "L'ourson va se recoudre un petit peu et revenir.\nBelle partie !",
+    pauseTitle: "Pause", pauseSummary: "Ce que tu as ramassé dans cette partie", pauseScore: "Score : {score} · Niveau {level}",
     pause: "Pause", resume: "Reprendre", restart: "Recommencer", soundOn: "Son : oui", soundOff: "Son : non",
     language: "Langue",
     legendTitle: "Ce qui tombe du ciel",
@@ -289,6 +290,7 @@ var T = {
     startTitle: "Ready to help the bear?",
     play: "Start", playAgain: "Play again", menuBtn: "Main menu",
     overTitle: "Ouch!\nThat heart is broken…", overText: "The bear will stitch himself up a little and come back.\nGreat game!",
+    pauseTitle: "Paused", pauseSummary: "What you collected this game", pauseScore: "Score: {score} · Level {level}",
     pause: "Pause", resume: "Resume", restart: "Restart", soundOn: "Sound: on", soundOff: "Sound: off",
     language: "Language",
     legendTitle: "What falls from the sky",
@@ -406,6 +408,7 @@ var T = {
     startTitle: "¿Listo para ayudar al osito?",
     play: "Empezar", playAgain: "Jugar otra vez", menuBtn: "Menú principal",
     overTitle: "¡Ay!\nEse corazón está roto…", overText: "El osito se coserá un poquito y volverá.\n¡Buena partida!",
+    pauseTitle: "Pausa", pauseSummary: "Lo que recogiste en esta partida", pauseScore: "Puntos: {score} · Nivel {level}",
     pause: "Pausa", resume: "Continuar", restart: "Reiniciar", soundOn: "Sonido: sí", soundOff: "Sonido: no",
     language: "Idioma",
     legendTitle: "Lo que cae del cielo",
@@ -1962,7 +1965,7 @@ function gainLife(x, y){
   return false;
 }
 
-function renderTotals(){
+function totalsHtml(){
   var g = {};
   for (var key in totals) g[key] = Math.max(0, totals[key] - ((totalsAtStart && totalsAtStart[key]) || 0));
   var rows = [
@@ -1977,7 +1980,11 @@ function renderTotals(){
   for (var i = 0; i < rows.length; i++){
     html += '<div class="tot-row"><span>' + t(rows[i][0]) + '</span><b>' + rows[i][1] + '</b></div>';
   }
-  totalsGrid.innerHTML = html;
+  return html;
+}
+
+function renderTotals(){
+  totalsGrid.innerHTML = totalsHtml();
   totalsBox.hidden = false;
 }
 
@@ -2017,6 +2024,7 @@ function goToMenu(){
   state = "idle";
   items = []; popups = [];
   boss = null;
+  if (overlayPause) overlayPause.hidden = true;
   overlayOver.hidden = true;
   overlayBonus.hidden = true;
   overlaySkill.hidden = true;
@@ -3219,6 +3227,8 @@ function startGame(){
   pointerActive = false; activePointerId = null;
   keys.left = false; keys.right = false;
   score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
+  if (overlayPause) overlayPause.hidden = true;
+  if (rulesFromPause) closeRulesFromPause();
   totalsAtStart = {}; for (var tk in totals) totalsAtStart[tk] = totals[tk];
   combo = 0; bestComboRun = 0;
   missionsCheckWeek(); mTrack("games", 1);
@@ -3352,24 +3362,69 @@ function doReborn(){
   saveProgress();
 }
 
+// ---------- Menu de pause : Reprendre, Règles, Menu principal + résumé de la partie ----------
+var overlayPause = document.getElementById("overlayPause");
+var rulesFromPause = false; // les règles ont été ouvertes depuis la pause : « Retour » revient au jeu
+
+function showPauseMenu(){
+  document.getElementById("pauseScore").textContent = fmt(t("pauseScore"), { score: score, level: level });
+  document.getElementById("pauseTotals").innerHTML = totalsHtml();
+  overlayPause.hidden = false;
+}
+
 function togglePause(){
   if (state === "playing"){
     state = "paused";
     btnPause.textContent = t("resume");
+    showPauseMenu();
   } else if (state === "paused"){
+    if (rulesFromPause) closeRulesFromPause();
     state = "playing";
     btnPause.textContent = t("pause");
+    overlayPause.hidden = true;
   }
   syncHud();
 }
+
+function openRulesFromPause(){
+  rulesFromPause = true;
+  stageWrap.hidden = true;
+  gameControls.hidden = true;
+  gameHud.hidden = true;
+  overlayRules.hidden = false;
+  overlayRules.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function closeRulesFromPause(){
+  rulesFromPause = false;
+  overlayRules.hidden = true;
+  stageWrap.hidden = false;
+  gameControls.hidden = false;
+  syncHud();
+  centerGameFrame();
+}
+
+function rulesBack(){
+  if (rulesFromPause) closeRulesFromPause();
+  else showIntro();
+}
+
+document.getElementById("btnPauseResume").addEventListener("click", function(){ if (state === "paused") togglePause(); });
+document.getElementById("btnPauseRules").addEventListener("click", openRulesFromPause);
+document.getElementById("btnPauseMenu").addEventListener("click", function(){
+  rulesFromPause = false;
+  overlayPause.hidden = true;
+  goToMenu();
+});
 
 btnBoard.addEventListener("click", function(){ renderBoard(); overlayStart.hidden = true; overlayBoard.hidden = false; });
 btnRules.addEventListener("click", function(){ overlayStart.hidden = true; overlayRules.hidden = false; overlayRules.scrollTop = 0; scrollCenterOn(overlayRules, false); });
 btnBoardBack.addEventListener("click", showIntro);
 btnMissions.addEventListener("click", function(){ renderMissions(); overlayStart.hidden = true; overlayMissions.hidden = false; overlayMissions.scrollTop = 0; scrollCenterOn(overlayMissions, false); });
 btnMissionsBack.addEventListener("click", showIntro);
-btnRulesBack.addEventListener("click", showIntro);
-btnRulesBackTop.addEventListener("click", showIntro);
+btnRulesBack.addEventListener("click", rulesBack);
+btnRulesBackTop.addEventListener("click", rulesBack);
 btnStart.addEventListener("click", startGame);
 btnReborn.addEventListener("click", doReborn);
 btnAgain.addEventListener("click", startGame);
