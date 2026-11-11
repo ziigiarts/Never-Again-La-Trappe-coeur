@@ -1367,7 +1367,7 @@ var totalsAtStart = null;
 var rebornsUsed = 0;
 var gameHistory = [], runEntry = null; // parties jouées, pour le classement
 var lang = "fr";
-var items = [], popups = [], bgHearts = [];
+var items = [], popups = [], bgHearts = [], particles = [];
 var spawnTimer = 0, lastTime = 0;
 var pandaUntil = 0, hurtUntil = 0, shakeUntil = 0, slowUntil = 0;
 var soundOn = true, audioCtx = null;
@@ -2376,6 +2376,57 @@ function addPopup(x, y, text, color){
   popups.push({ x:x, y:y, text:text, color:color, t:0 });
 }
 
+// ---------- Particules : petite explosion de cœurs quand on en attrape un ----------
+// colors : couleurs des petits cœurs. shards = true : éclats qui tombent (cœur brisé).
+function burstHeart(x, y, colors, shards){
+  var n = reduceMotion ? 5 : (shards ? 9 : 14);
+  if (particles.length > 260) particles.splice(0, particles.length - 260); // garde le jeu fluide
+  for (var i = 0; i < n; i++){
+    var a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    var v = (shards ? 70 : 110 + Math.random() * 110) * S;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v - (shards ? 30 : 70) * S,
+      s: (shards ? 4.5 : 5 + Math.random() * 4) * S,
+      rot: Math.random() * 6.28, vr: (Math.random() - .5) * 8,
+      color: colors[i % colors.length],
+      dot: !shards && i % 3 === 2,   // quelques étincelles rondes au milieu des cœurs
+      shard: !!shards,
+      t: 0, life: 0.55 + Math.random() * 0.35
+    });
+  }
+}
+
+function drawParticles(dt){
+  if (!particles.length) return;
+  var keep = [];
+  for (var i = 0; i < particles.length; i++){
+    var p = particles[i];
+    p.t += dt;
+    if (p.t >= p.life) continue;
+    p.vy += 420 * S * dt;                 // gravité
+    p.vx *= (1 - 1.8 * dt);               // freinage
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    var k = 1 - p.t / p.life;
+    ctx.globalAlpha = Math.min(1, k * 1.6);
+    ctx.fillStyle = p.color;
+    if (p.dot){
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 0.55 * (0.5 + k * 0.5), 0, 6.283); ctx.fill();
+    } else {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.shard){
+        ctx.beginPath(); ctx.moveTo(-p.s, -p.s*0.6); ctx.lineTo(p.s, -p.s*0.2); ctx.lineTo(-p.s*0.2, p.s); ctx.closePath(); ctx.fill();
+      } else {
+        heartPath(0, 0, p.s * (0.6 + k * 0.4)); ctx.fill();
+      }
+      ctx.restore();
+    }
+    keep.push(p);
+  }
+  ctx.globalAlpha = 1;
+  particles = keep;
+}
+
 // ---------- Combo ----------
 // Chaque cœur (rouge ou doré) attrapé d'affilée fait monter le combo.
 // Tous les 10 cœurs, le multiplicateur de points monte de 0,5 :
@@ -3309,7 +3360,7 @@ function showIntro(){
 function goToMenu(){
   forfeitRun(); // partie quittée avant la fin : l'or et les diamants ramassés sont perdus
   state = "idle";
-  items = []; popups = [];
+  items = []; popups = []; particles = [];
   boss = null;
   if (overlayPause) overlayPause.hidden = true;
   overlayOver.hidden = true;
@@ -3805,13 +3856,16 @@ function loop(ts){
         if (it.type === "heart"){
           var heartPts = Math.round(10 * pointsMult(now) * comboMult());
           score += heartPts; caught++; totals.heart++; addPopup(it.x, it.y - 14, "+" + heartPts, "#ff5ca2"); sndCatch();
+          burstHeart(it.x, it.y, ["#ff3b5c", "#ff5ca2", "#ffd1dc"]);
           addCombo(); mTrack("hearts", 1);
         } else if (it.type === "gold"){
           var goldPts = Math.round(30 * pointsMult(now) * comboMult());
           score += goldPts; caught++; totals.gold++; addPopup(it.x, it.y - 14, "+" + goldPts, "#ffb520"); sndGold();
+          burstHeart(it.x, it.y, ["#ffb520", "#ffcf4d", "#fff3b0"]);
           addCombo(); mTrack("hearts", 1);
         } else if (it.type === "broken"){
           totals.broken++;
+          burstHeart(it.x, it.y, ["#8d7bb5", "#b9a9dc", "#5d4e86"], true);
           if (superPandaActive(now)){
             addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
           } else if (bonusShieldActive(now)){
@@ -3831,8 +3885,10 @@ function loop(ts){
         } else if (it.type === "diamond"){
           diamonds += 1; runEarn(0, 1); totals.diamond++;
           addPopup(it.x, it.y - 14, t("popDiamond"), "#5ee6f5"); sndDiamond();
+          burstHeart(it.x, it.y, ["#7ce7f4", "#5ee6f5", "#ffffff"]);
         } else if (it.type === "magic"){
           totals.magic++;
+          burstHeart(it.x, it.y, ["#ff5ca2", "#ff8ac2", "#ffd1ec"]);
           if (gainLife(it.x, it.y)) sndMagic();
         } else if (it.type === "gift"){
           totals.gift++; mTrack("gifts", 1);
@@ -3924,6 +3980,9 @@ function loop(ts){
   } else if (canvas.style.transform){
     canvas.style.transform = "";
   }
+
+  // Petites explosions de cœurs
+  drawParticles(dt);
 
   // Popups de points
   if (popups.length){
@@ -4567,7 +4626,7 @@ function startGame(){
   renderBonusBar(performance.now());
   renderSkillRail();
   renderSkillGrids();
-  items = []; popups = [];
+  items = []; popups = []; particles = [];
   pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
   spawnTimer = 0.3;
   setPill(null);
@@ -4656,7 +4715,7 @@ function doReborn(){
   rebornsUsed++;
   lives = maxLives; // on repart avec toutes ses vies, bonus gardés
   combo = 0;
-  items = []; popups = [];
+  items = []; popups = []; particles = [];
   pandaUntil = 0; hurtUntil = 0; shakeUntil = 0; wasabiUntil = 0;
   // Si on est mort pendant un boss, le combat reprend (même vie du boss), avec un petit répit
   if (boss){ boss.warnings = []; boss.attackT = 1.6; boss.spoolT = 1.2; }
