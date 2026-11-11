@@ -36,7 +36,7 @@ var STORY_CHAPTERS = [
 var FINAL_BOSS_HP = 10;          // points de vie du Boss final (les autres en ont 6)
 var STORY_REWARD_FIRST = 10;     // diamants pour la 1re victoire (+ tenue Bouton héros + mode infini)
 var STORY_REWARD_AGAIN = 3;      // diamants pour chaque victoire suivante
-// Talents : ils repartent à zéro au début de chaque chapitre (les parchemins
+// Talents et bonus : ils repartent à zéro au début de chaque chapitre (les parchemins
 // tombent assez souvent pour les reconstruire). Points de talent offerts au
 // départ de chaque chapitre : 0 pour l'instant (ex. [0, 1, 2] pour en donner).
 var CHAPTER_START_POINTS = [0, 0, 0];
@@ -2913,7 +2913,7 @@ var chapterBannerT = null;
       endlessDesc: "Le jeu sans fin : les boss reviennent de plus en plus forts. C'est ici que compte le classement.",
       endlessLocked: "Termine l'histoire pour le débloquer",
       bossFinal: "Le Boss final",
-      popChapterDone: "Chapitre {n} terminé !", popTalentsReset: "Talents remis à zéro",
+      popChapterDone: "Chapitre {n} terminé !", popTalentsReset: "Talents et bonus remis à zéro",
       pauseScoreStory: "Chapitre {ch} · Score : {score} · Niveau {level}",
       overStoryNote: "Rejouer : tu reprends au début du chapitre {n} (niveau {level}).",
       endTitle: "Bouton est recousu !",
@@ -2925,7 +2925,7 @@ var chapterBannerT = null;
       endCredits: "Un jeu de ZiiGi Arts (@ziigi.arts)\nDessins : la collection Never Again\nBouton te dit merci d'avoir joué !",
       endEndless: "Jouer au mode infini",
       rStoryTitle: "Histoire et mode infini",
-      rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Tes talents repartent à zéro au début de chaque chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
+      rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Tes talents et tes bonus repartent à zéro au début de chaque chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
       bFinalP: "Chapitre 3 · niveau 30",
       bFinalD: "Dessin et nom à venir. Il lance des couperets annoncés par une ligne rouge, puis des cœurs brisés et du wasabi. Plus il est blessé, plus il en lance.",
       boardSub: "Les 10 meilleurs joueurs du mode infini. Tes parties sont en rose : à toi de grimper !",
@@ -2944,7 +2944,7 @@ var chapterBannerT = null;
       endlessDesc: "The game that never ends: bosses come back stronger and stronger. This is where the leaderboard counts.",
       endlessLocked: "Finish the story to unlock it",
       bossFinal: "The Final Boss",
-      popChapterDone: "Chapter {n} complete!", popTalentsReset: "Skills reset",
+      popChapterDone: "Chapter {n} complete!", popTalentsReset: "Skills and bonuses reset",
       pauseScoreStory: "Chapter {ch} · Score: {score} · Level {level}",
       overStoryNote: "Play again: you'll restart at the beginning of chapter {n} (level {level}).",
       endTitle: "Button is stitched up!",
@@ -2956,7 +2956,7 @@ var chapterBannerT = null;
       endCredits: "A game by ZiiGi Arts (@ziigi.arts)\nArt: the Never Again collection\nButton thanks you for playing!",
       endEndless: "Play endless mode",
       rStoryTitle: "Story and endless mode",
-      rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Your skills reset at the start of each chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
+      rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Your skills and bonuses reset at the start of each chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
       bFinalP: "Chapter 3 · level 30",
       bFinalD: "Art and name coming soon. He throws cleavers announced by a red line, then broken hearts and wasabi. The more hurt he is, the more he throws.",
       boardSub: "The 10 best endless mode players. Your games are in pink: time to climb!",
@@ -2975,7 +2975,7 @@ var chapterBannerT = null;
       endlessDesc: "El juego sin fin: los jefes vuelven cada vez más fuertes. Aquí cuenta la clasificación.",
       endlessLocked: "Termina la historia para desbloquearlo",
       bossFinal: "El Jefe final",
-      popChapterDone: "¡Capítulo {n} terminado!", popTalentsReset: "Skills a cero",
+      popChapterDone: "¡Capítulo {n} terminado!", popTalentsReset: "Skills y bonus a cero",
       pauseScoreStory: "Capítulo {ch} · Puntos: {score} · Nivel {level}",
       overStoryNote: "Volver a jugar: empiezas al inicio del capítulo {n} (nivel {level}).",
       endTitle: "¡Botón está cosido!",
@@ -2987,7 +2987,7 @@ var chapterBannerT = null;
       endCredits: "Un juego de ZiiGi Arts (@ziigi.arts)\nDibujos: la colección Never Again\n¡Botón te da las gracias por jugar!",
       endEndless: "Jugar al modo infinito",
       rStoryTitle: "Historia y modo infinito",
-      rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Tus skills vuelven a cero al inicio de cada capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
+      rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Tus skills y bonus vuelven a cero al inicio de cada capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
       bFinalP: "Capítulo 3 · nivel 30",
       bFinalD: "Dibujo y nombre próximamente. Lanza cuchillos anunciados por una línea roja, y luego corazones rotos y wasabi. Cuanto más herido está, más lanza.",
       boardSub: "Los 10 mejores jugadores del modo infinito. Tus partidas están en rosa: ¡a escalar!",
@@ -3109,10 +3109,22 @@ function advanceChapter(){
   saveProgress();
 }
 
-// Nouveau chapitre : les talents repartent à zéro (les vies en plus de Robustesse aussi)
+// Nouveau chapitre : les talents ET les bonus repartent à zéro
+// (les vies en plus de Robustesse aussi)
 function resetTalentsForChapter(){
   var had = 0;
   for (var k in skillLevels) had += skillLevels[k];
+  for (var bk in bonusLevels) had += bonusLevels[bk];
+  had += bonusShieldHits;
+  bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
+  bonusTimers = { points:0, shield:0 };
+  bonusActiveLevels = { points:0, shield:0, panda:0, slowmo:0 };
+  slowUntil = 0; superPandaUntil = 0; bonusShieldHits = 0;
+  bonusShieldShownSecond = -1; superPandaShownSecond = -1;
+  bonusShieldIndicator.classList.remove("show");
+  superPandaIndicator.classList.remove("show");
+  lastBonusRailHtml = null;
+  renderBonusBar(performance.now());
   maxLives = Math.max(1, maxLives - skillLevels.solid);
   lives = Math.max(1, Math.min(lives, maxLives));
   skillLevels = { solid:0, speed:0, magnetPerm:0, chancePerm:0 };
