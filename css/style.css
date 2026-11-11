@@ -715,3 +715,4 @@ h2 .line-2{font-size:.66em;margin-top:4px}
 body.in-game .top-wallet{display:none}
 /* La barre prend déjà l'espace de l'encoche */
 body:not(.in-game) .page{padding-top:14px}
+.pause-warn{max-width:300px;margin:12px 0 0;font-size:.85rem;font-weight:800;color:#ffb3c7;line-height:1.35}

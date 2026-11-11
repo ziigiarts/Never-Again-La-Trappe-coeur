@@ -727,6 +727,7 @@ h2 .line-2{font-size:.66em;margin-top:4px}
 body.in-game .top-wallet{display:none}
 /* La barre prend déjà l'espace de l'encoche */
 body:not(.in-game) .page{padding-top:14px}
+.pause-warn{max-width:300px;margin:12px 0 0;font-size:.85rem;font-weight:800;color:#ffb3c7;line-height:1.35}
 
 /* Never Again : La Trappe-cœur — boutique (look « vitrine » sombre) */
 .shop{width:min(100%,420px);display:flex;flex-direction:column;gap:14px;margin-top:6px;text-align:left}
@@ -1152,6 +1153,7 @@ body:not(.in-game) .page{padding-top:14px}
             <button class="btn btn-menu" id="btnPauseRules" data-i18n="rulesBtn">Règles</button>
             <button class="btn btn-menu" id="btnPauseMenu" data-i18n="menuBtn">Menu principal</button>
           </div>
+          <p class="pause-warn" id="pauseWarn" hidden></p>
           <div class="totals">
             <h3 data-i18n="pauseSummary">Ce que tu as ramassé dans cette partie</h3>
             <div class="totals-grid" id="pauseTotals"></div>
@@ -1384,9 +1386,19 @@ var SAVE_KEY = "neverAgain.trappeCoeur.v1";
 function saveProgress(){
   try {
     var hist = gameHistory.slice().sort(function(a, b){ return b.score - a.score; }).slice(0, 10);
+    // Pendant une partie, ce qui vient d'être ramassé n'est pas encore enregistré :
+    // si l'application se ferme avant la fin, on le perd.
+    var rg = (typeof runGold === "number") ? runGold : 0, rd = (typeof runDia === "number") ? runDia : 0;
+    var progSave = prog;
+    if (rg || rd){
+      progSave = {};
+      for (var pk in prog) progSave[pk] = prog[pk];
+      progSave.goldEarned = Math.max(0, prog.goldEarned - rg);
+      progSave.diaEarned = Math.max(0, prog.diaEarned - rd);
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      gold: goldCoins, diamonds: diamonds, totals: totals, best: best, bestLevel: bestLevel,
-      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop, prog: prog
+      gold: Math.max(0, goldCoins - rg), diamonds: Math.max(0, diamonds - rd), totals: totals, best: best, bestLevel: bestLevel,
+      history: hist, lang: lang, sound: soundOn, missions: missions, shop: shop, prog: progSave
     }));
   } catch (e) { /* stockage indisponible : le jeu continue sans sauvegarde */ }
 }
@@ -1444,7 +1456,7 @@ var T = {
     startTitle: "Prêt à aider l'ourson ?",
     play: "Commencer", playAgain: "Rejouer", menuBtn: "Menu principal",
     overTitle: "Ouille !\nLe cœur est brisé…", overText: "Bouton va se recoudre un petit peu et revenir.\nBelle partie !",
-    pauseTitle: "Pause", pauseSummary: "Ce que tu as ramassé dans cette partie", pauseScore: "Score : {score} · Niveau {level}",
+    pauseTitle: "Pause", pauseSummary: "Ce que tu as ramassé dans cette partie", pauseScore: "Score : {score} · Niveau {level}", pauseWarn: "Si tu quittes maintenant (Menu principal ou Recommencer), tu perds {g} or et {d} diamant(s) ramassés dans cette partie.",
     pause: "Pause", resume: "Reprendre", restart: "Recommencer", soundOn: "Son : oui", soundOff: "Son : non",
     language: "Langue",
     legendTitle: "Ce qui tombe du ciel",
@@ -1562,7 +1574,7 @@ var T = {
     startTitle: "Ready to help the bear?",
     play: "Start", playAgain: "Play again", menuBtn: "Main menu",
     overTitle: "Ouch!\nThat heart is broken…", overText: "Button will stitch himself up a little and come back.\nGreat game!",
-    pauseTitle: "Paused", pauseSummary: "What you collected this game", pauseScore: "Score: {score} · Level {level}",
+    pauseTitle: "Paused", pauseSummary: "What you collected this game", pauseScore: "Score: {score} · Level {level}", pauseWarn: "If you quit now (Main menu or Restart), you lose the {g} gold and {d} diamond(s) from this game.",
     pause: "Pause", resume: "Resume", restart: "Restart", soundOn: "Sound: on", soundOff: "Sound: off",
     language: "Language",
     legendTitle: "What falls from the sky",
@@ -1680,7 +1692,7 @@ var T = {
     startTitle: "¿Listo para ayudar al osito?",
     play: "Empezar", playAgain: "Jugar otra vez", menuBtn: "Menú principal",
     overTitle: "¡Ay!\nEse corazón está roto…", overText: "Botón se coserá un poquito y volverá.\n¡Buena partida!",
-    pauseTitle: "Pausa", pauseSummary: "Lo que recogiste en esta partida", pauseScore: "Puntos: {score} · Nivel {level}",
+    pauseTitle: "Pausa", pauseSummary: "Lo que recogiste en esta partida", pauseScore: "Puntos: {score} · Nivel {level}", pauseWarn: "Si sales ahora (Menú principal o Reiniciar), pierdes {g} de oro y {d} diamante(s) recogidos en esta partida.",
     pause: "Pausa", resume: "Continuar", restart: "Reiniciar", soundOn: "Sonido: sí", soundOff: "Sonido: no",
     language: "Idioma",
     legendTitle: "Lo que cae del cielo",
@@ -2562,7 +2574,7 @@ function hitBoss(x, y){
     if (boss.hits === 0) mTrack("bossNoHit", 1);
     if (boss.kind === "chef") prog.chef++; else prog.butcher++;
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
-    diamonds += 3; earn(0, 3);
+    diamonds += 3; runEarn(0, 3);
     score += 100;
     addPopup(W/2, H*0.36, fmt(t("popBossDown"), { name: t(bossNameKey(boss.kind)) }), "#ffb520");
     addPopup(W/2, H*0.36 + 28, t("popBossReward"), "#5ee6f5");
@@ -3293,6 +3305,7 @@ function showIntro(){
 // première partie finie, l'accueil (et donc le classement, les règles et
 // l'arbre de skills) n'était plus jamais accessible sans recharger la page.
 function goToMenu(){
+  forfeitRun(); // partie quittée avant la fin : l'or et les diamants ramassés sont perdus
   state = "idle";
   items = []; popups = [];
   boss = null;
@@ -3811,10 +3824,10 @@ function loop(ts){
           pandaUntil = now + 5000;
           addPopup(it.x, it.y - 14, t("popPanda"), "#ffffff"); sndPanda();
         } else if (it.type === "coin"){
-          goldCoins += 10; earn(10, 0); totals.coin++; mTrack("coins", 1);
+          goldCoins += 10; runEarn(10, 0); totals.coin++; mTrack("coins", 1);
           addPopup(it.x, it.y - 14, t("popCoin"), "#ffcf4d"); sndCoin();
         } else if (it.type === "diamond"){
-          diamonds += 1; earn(0, 1); totals.diamond++;
+          diamonds += 1; runEarn(0, 1); totals.diamond++;
           addPopup(it.x, it.y - 14, t("popDiamond"), "#5ee6f5"); sndDiamond();
         } else if (it.type === "magic"){
           totals.magic++;
@@ -3823,10 +3836,10 @@ function loop(ts){
           totals.gift++; mTrack("gifts", 1);
           var roll = Math.random();
           if (roll < 1/3){
-            diamonds += 1; earn(0, 1);
+            diamonds += 1; runEarn(0, 1);
             addPopup(it.x, it.y - 14, t("popSurpriseDiamond"), "#5ee6f5");
           } else if (roll < 2/3){
-            goldCoins += 20; earn(20, 0);
+            goldCoins += 20; runEarn(20, 0);
             addPopup(it.x, it.y - 14, t("popSurpriseGold"), "#ffcf4d");
           } else {
             var beforeLives = lives;
@@ -4319,6 +4332,23 @@ var prog = { games:0, playMs:0, bestCombo:0, butcher:0, chef:0, shields:0, clean
 // Or et diamants gagnés depuis le début (ne baissent jamais quand on dépense).
 // L'échange diamant → or ne compte pas : ce n'est pas un gain.
 function earn(g, d){ prog.goldEarned += g || 0; prog.diaEarned += d || 0; }
+
+// Or et diamants ramassés PENDANT la partie en cours. Ils sont gardés quand la partie
+// se termine (Bouton meurt). Si on quitte avant (Menu principal, Recommencer, fermer
+// l'application), on les perd.
+var runGold = 0, runDia = 0;
+function runEarn(g, d){ runGold += g || 0; runDia += d || 0; earn(g, d); }
+function keepRun(){ runGold = 0; runDia = 0; }
+function forfeitRun(){
+  if (!runGold && !runDia) return;
+  goldCoins = Math.max(0, goldCoins - runGold);
+  diamonds = Math.max(0, diamonds - runDia);
+  prog.goldEarned = Math.max(0, prog.goldEarned - runGold);
+  prog.diaEarned = Math.max(0, prog.diaEarned - runDia);
+  keepRun();
+  saveProgress();
+  renderWallet();
+}
 var progLevelHurt = false; // une vie perdue pendant le niveau en cours ?
 var overlayProgress = document.getElementById("overlayProgress");
 var progressRoot = document.getElementById("progressRoot");
@@ -4505,6 +4535,7 @@ function startGame(){
   inputSettleUntil = 0; lastSampleX = null; followWas = false;
   pointerActive = false; activePointerId = null;
   keys.left = false; keys.right = false;
+  forfeitRun(); // Recommencer en pleine partie : on perd ce qui a été ramassé
   score = 0; caught = 0; lives = 3; maxLives = 3; level = 1;
   if (overlayPause) overlayPause.hidden = true;
   if (rulesFromPause) closeRulesFromPause();
@@ -4571,6 +4602,7 @@ function endGame(){
   else { runEntry = { score: score, hearts: caught, level: level }; gameHistory.push(runEntry); }
   finalScore.textContent = finalScoreText();
   renderTotals();
+  keepRun(); // Bouton est mort : la partie est finie, on garde l'or et les diamants
   updateRebornUI();
   overlayOver.hidden = false;
   btnPause.disabled = true;
@@ -4648,6 +4680,9 @@ var rulesFromPause = false; // les règles ont été ouvertes depuis la pause : 
 function showPauseMenu(){
   document.getElementById("pauseScore").textContent = fmt(t("pauseScore"), { score: score, level: level });
   document.getElementById("pauseTotals").innerHTML = totalsHtml();
+  var warn = document.getElementById("pauseWarn");
+  warn.textContent = fmt(t("pauseWarn"), { g: runGold, d: runDia });
+  warn.hidden = !(runGold || runDia);
   overlayPause.hidden = false;
 }
 
