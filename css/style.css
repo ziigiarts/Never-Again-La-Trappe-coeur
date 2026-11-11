@@ -603,7 +603,11 @@ body.in-game canvas{
 .board-row:nth-child(1) .board-rank{background:var(--gold);color:#3a2400}
 .board-row:nth-child(2) .board-rank{background:#cfd6e4;color:#241536}
 .board-row:nth-child(3) .board-rank{background:#e8a06a;color:#3a2400}
-.board-score{font-family:"Chewy",cursive;font-weight:800;font-size:1.25rem;color:#fff;min-width:52px}
+.board-score{font-family:"Chewy",cursive;font-weight:800;font-size:1.25rem;color:#fff;min-width:52px;margin-left:auto;text-align:right}
+.board-who{display:flex;flex-direction:column;min-width:0}
+.board-name{font-family:"Chewy",cursive;font-weight:400;font-size:1.05rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-row.me{background:rgba(255,46,136,.22);border-color:var(--pink,#ff2e88)}
+.board-row.me .board-name{color:#ff8ac2}
 .board-meta{color:#ddd0f7;font-weight:700;font-size:.85rem}
 .rules-wrap{width:min(100%,440px)}
 /* ---------- Missions de la semaine ---------- */

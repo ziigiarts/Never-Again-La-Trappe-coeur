@@ -234,7 +234,8 @@ var T = {
     i11t: "Cartes bonus", i11d: "Tous les 5 niveaux, le jeu se met en pause : choisis 1 carte parmi 3. Chaque bonus monte jusqu'au niveau 3 et dure 5, 10 puis 15 secondes — sauf le bouclier, qui n'a pas de minuteur. Les icônes des bonus actifs s'affichent dans la fenêtre de jeu : à droite pour le temps ralenti et le X2, en haut pour le bouclier et le Super Bouton.",
     boardBtn: "Classement", rulesBtn: "Règles", backBtn: "Retour",
     boardTitle: "Classement",
-    boardSub: "Tes 10 meilleures parties, gardées sur cet appareil.",
+    boardSub: "Les 10 meilleurs joueurs. Tes parties sont en rose : à toi de grimper !",
+    boardYou: "Toi",
     boardEmpty: "Aucune partie jouée pour l'instant — lance ta première partie et reviens voir ton classement !",
     boardMeta: "{hearts} cœurs · niveau {level}",
     rulesTitle: "Règles du jeu",
@@ -352,7 +353,8 @@ var T = {
     i11t: "Bonus cards", i11d: "Every 5 levels, the game pauses: pick 1 card out of 3. Each bonus goes up to level 3 and lasts 5, 10, then 15 seconds — except the shield, which has no timer. Active bonus icons show in the game window: on the right for slow time and X2, at the top for the shield and Super Button.",
     boardBtn: "Leaderboard", rulesBtn: "Rules", backBtn: "Back",
     boardTitle: "Leaderboard",
-    boardSub: "Your 10 best games, saved on this device.",
+    boardSub: "The 10 best players. Your games are in pink: time to climb!",
+    boardYou: "You",
     boardEmpty: "No games played yet — play your first game and come back to see your ranking!",
     boardMeta: "{hearts} hearts · level {level}",
     rulesTitle: "Game rules",
@@ -470,7 +472,8 @@ var T = {
     i11t: "Cartas bonus", i11d: "Cada 5 niveles, el juego se pausa: elige 1 carta de 3. Cada bonus sube hasta el nivel 3 y dura 5, 10 y luego 15 segundos — salvo el escudo, que no tiene temporizador. Los iconos de los bonus activos se muestran en la ventana de juego: a la derecha el tiempo lento y el X2, arriba el escudo y el Súper Botón.",
     boardBtn: "Clasificación", rulesBtn: "Reglas", backBtn: "Volver",
     boardTitle: "Clasificación",
-    boardSub: "Tus 10 mejores partidas, guardadas en este dispositivo.",
+    boardSub: "Los 10 mejores jugadores. Tus partidas están en rosa: ¡a escalar!",
+    boardYou: "Tú",
     boardEmpty: "Todavía no has jugado ninguna partida — ¡juega la primera y vuelve a ver tu clasificación!",
     boardMeta: "{hearts} corazones · nivel {level}",
     rulesTitle: "Reglas del juego",
@@ -2052,15 +2055,38 @@ function renderTotals(){
   totalsBox.hidden = false;
 }
 
+// Faux classement : des joueurs inventés, en attendant le vrai classement
+// partagé. Les parties du joueur se glissent entre eux. Pour l'enlever,
+// vider la liste : FAUX_CLASSEMENT = [];
+var FAUX_CLASSEMENT = [
+  { name: "Mimi-Recousue",    score: 4820, hearts: 402, level: 31 },
+  { name: "Capitaine Bobine", score: 3960, hearts: 331, level: 27 },
+  { name: "PandaGourmand",    score: 3215, hearts: 268, level: 23 },
+  { name: "Lulu_Wasabi",      score: 2540, hearts: 212, level: 19 },
+  { name: "CœurDeFil",        score: 1980, hearts: 165, level: 15 },
+  { name: "Nounours_Ninja",   score: 1430, hearts: 119, level: 11 },
+  { name: "Pique-Aiguille",   score: 960,  hearts: 80,  level: 8 },
+  { name: "Petit Bouton",     score: 610,  hearts: 51,  level: 5 },
+  { name: "Sushi_Lover",      score: 340,  hearts: 28,  level: 3 },
+  { name: "Doudou",           score: 150,  hearts: 13,  level: 2 }
+];
+function escHtml(v){ return String(v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
 function renderBoard(){
-  var sorted = gameHistory.slice().sort(function(a, b){ return b.score - a.score; });
-  boardEmpty.hidden = sorted.length > 0;
+  var rows = [];
+  for (var i = 0; i < FAUX_CLASSEMENT.length; i++) rows.push(FAUX_CLASSEMENT[i]);
+  for (var j = 0; j < gameHistory.length; j++){
+    var g = gameHistory[j];
+    rows.push({ name: t("boardYou"), score: g.score, hearts: g.hearts, level: g.level, me: true });
+  }
+  rows.sort(function(a, b){ return b.score - a.score; });
+  boardEmpty.hidden = rows.length > 0;
   var html = "";
-  for (var i = 0; i < Math.min(sorted.length, 10); i++){
-    var g = sorted[i];
-    html += '<div class="board-row"><span class="board-rank">' + (i + 1) + '</span>' +
-            '<span class="board-score">' + g.score + '</span>' +
-            '<span class="board-meta">' + fmt(t("boardMeta"), { hearts: g.hearts, level: g.level }) + '</span></div>';
+  for (var k = 0; k < Math.min(rows.length, 10); k++){
+    var r = rows[k];
+    html += '<div class="board-row' + (r.me ? ' me' : '') + '"><span class="board-rank">' + (k + 1) + '</span>' +
+            '<span class="board-who"><b class="board-name">' + escHtml(r.name) + '</b>' +
+            '<span class="board-meta">' + fmt(t("boardMeta"), { hearts: r.hearts, level: r.level }) + '</span></span>' +
+            '<span class="board-score">' + r.score + '</span></div>';
   }
   boardList.innerHTML = html;
 }
