@@ -732,3 +732,5 @@ body:not(.in-game) .page{padding-top:14px}
 #homeHearts{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none;background:transparent;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:none;aspect-ratio:auto;margin:0;touch-action:auto;cursor:default}
 body.home-on #homeHearts{display:block}
 .page, .top-wallet{position:relative;z-index:1}
+/* Pendant un boss : sa barre de vie est tout en haut, les bonus et talents descendent un peu */
+.stage-wrap.boss-on .bonus-rail, .stage-wrap.boss-on .left-rails{top:44px}

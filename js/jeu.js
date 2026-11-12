@@ -14,7 +14,7 @@
 var BOSS_IMAGES = {
   butcher: "images/boucher-aveugle.webp", // Le Boucher aveugle — dessin « L'amour aveugle »
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
-  final:   "",                // Le Boss final (chapitre 3) — dessin à venir, "" = dessin temporaire en code
+  final:   "images/boss-final.webp", // Le Boss final (chapitre 3) — dessin de l'auteur (nom et attaques à venir)
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
   chopsticks: "",             // Baguettes du Chef Sushi (elles remplacent la bobine pendant son combat)
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
@@ -1517,7 +1517,7 @@ var lastLoopNow = 0;
 
 function bossNameKey(kind){ return kind === "butcher" ? "bossButcher" : (kind === "final" ? "bossFinal" : "bossChef"); }
 // Le boss est un peu plus bas pour laisser la place aux icônes du haut au-dessus de sa barre de vie.
-function bossCenterY(){ return BOSS_BAR_Y + 26 + 58*S; }
+function bossCenterY(){ return BOSS_BAR_Y + 40 + (boss && boss.kind === "final" ? 82 : 58)*S; }
 
 function spawnBossItem(type, x, y, vy, vx){
   if (type === "wasabi" && wasabiCount() >= WASABI_BALL.maxOnScreen) return; // 2 au maximum
@@ -1799,7 +1799,7 @@ function drawBoss(now){
   ctx.save();
   ctx.globalAlpha = alpha;
   if (boss.hitT > 0 && Math.floor(now / 60) % 2 === 0) ctx.globalAlpha = alpha * .4;
-  var size = (boss.kind === "butcher" || boss.kind === "final" ? 160 : 140) * S;
+  var size = (boss.kind === "final" ? 210 : (boss.kind === "butcher" ? 160 : 140)) * S; // le Boss final est grand et étroit
   if (!drawArt(boss.kind, boss.x, by + off + bob, size)) drawBossFallback(boss.kind, boss.x, by + off + bob, S);
   ctx.restore();
   // Barre de vie + nom du boss, en haut de la scène
@@ -1850,7 +1850,7 @@ function fillBossArtSpans(){
 // Mission de boss « rapide » : battre un boss en moins de X secondes de combat.
 var BOSS_FAST_SECONDS = 25;
 // Hauteur de la barre de vie du boss : sous les icônes du haut (bouclier, super ourson, panda), avec un espace.
-var BOSS_BAR_Y = 84;
+var BOSS_BAR_Y = 10; // barre de vie du boss : tout en haut de la scène
 // Bouton « Test : +5 niveaux » sous les boutons du jeu, pour essayer vite les cartes bonus et les boss.
 // Mets false pour le cacher (avant de partager le jeu).
 var TEST_LEVEL_BUTTON = true;
