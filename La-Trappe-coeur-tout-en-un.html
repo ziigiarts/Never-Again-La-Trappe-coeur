@@ -1185,7 +1185,7 @@ body.home-on #homeHearts{display:block}
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="final" aria-hidden="true"></span>
-              <div><h4><span data-i18n="bossFinal">Le Boss final</span> <span class="points" data-i18n="bFinalP">Chapitre 3 · niveau 30</span></h4><p data-i18n="bFinalD">Dessin et nom à venir.</p></div>
+              <div><h4><span data-i18n="bossFinal">Le Gardien des petits bouts de toi</span> <span class="points" data-i18n="bFinalP">Chapitre 3 · niveau 30</span></h4><p data-i18n="bFinalD">Il garde les petits bouts de toi dans son sac. Il fait pleuvoir des cœurs (attrape les rouges, laisse tomber les brisés), laisse couler des gouttes de cœur annoncées par une ombre (la flaque colle et ralentit : un dash t'en sort), et lance des bouts arrachés de son sac (−1 vie). À moitié blessé, il serre son sac et attaque plus vite.</p></div>
             </div>
             <div class="rule-item">
               <span class="art" data-boss-art="spool" aria-hidden="true"></span>
@@ -1461,6 +1461,30 @@ var BG_OPACITY = 0.30;   // visibilité du motif sur le fond violet (0 = caché,
 var BG_SPEED = 0;        // vitesse de défilement, en pixels par seconde (0 = immobile ; 22 = ancien défilement)
 // Chef Sushi : il lance ses couperets annoncés une attaque sur 3 (mets 2 pour plus souvent).
 var CHEF_CLEAVER_EVERY = 3;
+// =====================================================================
+//  LE GARDIEN DES PETITS BOUTS DE TOI (Boss final, chapitre 3)
+//  Il alterne 3 attaques tirées du dessin :
+//   1. Pluie de cœurs : un éventail de cœurs rouges (à attraper) et brisés.
+//   2. Gouttes de cœur : annoncées par une ombre au sol ; elles laissent une
+//      flaque qui ralentit Bouton (le dash aide à en sortir).
+//   3. Bouts arrachés : boutons et petits os de son sac « Toi », à esquiver
+//      comme des couperets (−1 vie).
+//  À moitié blessé, il serre son sac : il attaque plus vite et plus fort.
+// =====================================================================
+var GARDIEN = {
+  attackEvery: 1.6,   // secondes entre deux attaques
+  rageAt: 0.5,        // à moitié blessé (0,5) : il serre son sac
+  rageFaster: 1.4,    // ... et attaque 1,4 fois plus souvent
+  rainHearts: 5,      // cœurs dans la pluie (7 quand il est en colère)
+  brokenShare: 0.4,   // part de cœurs brisés dans la pluie
+  drops: 1,           // gouttes par attaque (2 quand il est en colère)
+  dropWarn: 0.9,      // l'ombre annonce la goutte pendant 0,9 s
+  puddleTime: 4,      // la flaque reste 4 s
+  puddleSlow: 0.45,   // vitesse de Bouton dans la flaque (0,45 = un peu moins de la moitié)
+  bits: 2             // bouts arrachés par attaque (3 quand il est en colère)
+};
+var puddles = [];          // flaques de cœur au sol
+var puddleSlowUntil = 0;   // Bouton est ralenti par une flaque jusqu'à ce moment
 // Un boss tous les 10 niveaux. Pour tester vite, mets 2 : un boss au niveau 2.
 var BOSS_EVERY = 10;
 
@@ -2533,7 +2557,7 @@ function pickType(){
 // et un cœur ne tombe jamais pile en face d'un mauvais objet.
 var lastCatchInfo = null;
 function isGoodHeart(type){ return type === "heart" || type === "gold" || type === "magic" || type === "diamond"; }
-function isHazard(type){ return type === "cleaver" || type === "broken"; }
+function isHazard(type){ return type === "cleaver" || type === "broken" || type === "bit"; }
 
 function fairGeometry(){
   var ci = lastCatchInfo;
@@ -2996,6 +3020,14 @@ function updateBoss(dt){
     w.t -= dt;
     if (w.t <= 0){ spawnBossItem("cleaver", w.x, by + 20*S, 600, 0); boss.warnings.splice(i, 1); }
   }
+  // Gardien : quand l'ombre a fini d'annoncer, la goutte de cœur tombe
+  if (boss.drops){
+    for (var di = boss.drops.length - 1; di >= 0; di--){
+      var dw = boss.drops[di];
+      dw.t -= dt;
+      if (dw.t <= 0){ spawnBossItem("drop", dw.x, by + 30*S, 520, 0); items[items.length - 1].s = 12*S; boss.drops.splice(di, 1); }
+    }
+  }
   boss.attackT -= dt * (hardNow ? HARD_MODE.bossAttackFaster : 1);
   if (boss.attackT > 0) return;
   var margin = 30*S;
@@ -3018,31 +3050,7 @@ function updateBoss(dt){
     boss.attackT = 1.75 - rage * 0.6;
     sndWarn();
   } else if (boss.kind === "final"){
-    // Boss final (attaques temporaires, en attendant le vrai personnage) :
-    // une fois sur deux des couperets annoncés comme le Boucher, sinon une
-    // pluie de cœurs brisés et de wasabi comme le Chef. Plus il est blessé,
-    // plus il en lance.
-    boss.pattern = (boss.pattern || 0) + 1;
-    if (boss.pattern % 2 === 1){
-      var nf = 1 + Math.min(1, Math.floor(rage * 2));
-      for (var f = 0; f < nf; f++){
-        var fx0 = (f === 0) ? bear.x + (Math.random() - .5) * 60*S : margin + Math.random() * (W - 2*margin);
-        fx0 = Math.max(margin, Math.min(W - margin, fx0));
-        var fvy = 600 * (H/540);
-        var ffx = fairBossX({ type: "cleaver", x: fx0, y: by + 20*S - fvy * 0.95, vy: fvy }, fx0);
-        if (ffx !== null) boss.warnings.push({ x: ffx, t: 0.95, total: 0.95 });
-      }
-      sndWarn();
-    } else {
-      var nt = rage >= 0.5 ? 3 : 2;
-      for (var ft = 0; ft < nt; ft++){
-        var fr = Math.random();
-        var ftype = fr < 0.45 ? "broken" : (fr < 0.75 ? "wasabi" : "heart");
-        var fvx = ftype === "wasabi" ? (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 120) : (Math.random() - .5) * 230;
-        spawnBossItem(ftype, boss.x, by + 30*S, 170 + Math.random()*60 + rage*70, fvx);
-      }
-    }
-    boss.attackT = 1.3 - rage * 0.4;
+    gardienAttack(by, rage, margin);
   } else {
     // Chef Sushi : une attaque sur trois, il lance ses couperets de cuisine,
     // annoncés par une ligne rouge comme ceux du Boucher (1, puis 2 quand il
@@ -3074,6 +3082,128 @@ function updateBoss(dt){
     }
     boss.attackT = 1.05 - rage * 0.35;
   }
+}
+
+// Le Gardien des petits bouts de toi : une attaque (voir GARDIEN plus haut)
+function gardienAttack(by, rage, margin){
+  var angry = rage >= GARDIEN.rageAt;
+  if (angry && !boss.rageShown){
+    boss.rageShown = true;
+    addPopup(W/2, H*0.42, t("popGardienRage"), "#ff8ac2");
+    shakeUntil = performance.now() + 350;
+  }
+  boss.pattern = (boss.pattern || 0) + 1;
+  // Calme : toujours dans l'ordre. En colère : au hasard.
+  var kindA = angry ? Math.floor(Math.random() * 3) : (boss.pattern - 1) % 3;
+  if (kindA === 0){
+    // 1. Pluie de cœurs, en éventail
+    var nh = GARDIEN.rainHearts + (angry ? 2 : 0);
+    for (var h = 0; h < nh; h++){
+      var spread = nh > 1 ? (h / (nh - 1)) * 2 - 1 : 0;
+      var typeH = Math.random() < GARDIEN.brokenShare ? "broken" : "heart";
+      spawnBossItem(typeH, boss.x, by + 10*S, 150 + Math.random() * 40 + rage * 50, spread * 210 + (Math.random() - .5) * 30);
+    }
+  } else if (kindA === 1){
+    // 2. Gouttes de cœur, annoncées par une ombre
+    var nd = GARDIEN.drops + (angry ? 1 : 0);
+    for (var d = 0; d < nd; d++){
+      var dx = d === 0 ? bear.x + (Math.random() - .5) * 70*S : margin + Math.random() * (W - 2*margin);
+      dx = Math.max(margin, Math.min(W - margin, dx));
+      boss.drops = boss.drops || [];
+      boss.drops.push({ x: dx, t: GARDIEN.dropWarn, total: GARDIEN.dropWarn });
+    }
+    sndWarn();
+  } else {
+    // 3. Bouts arrachés de son sac : boutons et petits os
+    var nb = GARDIEN.bits + (angry ? 1 : 0);
+    for (var b = 0; b < nb; b++){
+      spawnBossItem("bit", boss.x + (Math.random() - .5) * 30*S, by + 30*S, 190 + Math.random() * 50 + rage * 50, (Math.random() - .5) * 300);
+      var bi = items[items.length - 1];
+      bi.variant = Math.floor(Math.random() * 3); bi.s = 13*S; bi.vr = (Math.random() - .5) * 6;
+    }
+  }
+  boss.attackT = GARDIEN.attackEvery / (angry ? GARDIEN.rageFaster : 1);
+}
+
+// Une goutte de cœur touche le sol : elle laisse une flaque
+function makePuddle(x){
+  puddles.push({ x: x, t: GARDIEN.puddleTime, w: 54*S, shown: false });
+  burstHeart(x, H - 10*S, ["#ff3b5c", "#c2183f", "#ff8a8a"], true);
+}
+function updatePuddles(dt, now){
+  if (!puddles.length) return;
+  var keep = [];
+  for (var i = 0; i < puddles.length; i++){
+    var p = puddles[i];
+    if (state === "playing") p.t -= dt;
+    if (p.t <= 0) continue;
+    if (state === "playing" && dashT <= 0 && Math.abs(bear.x - p.x) < p.w / 2 + 14*S){
+      puddleSlowUntil = now + 250;
+      if (!p.shown){ p.shown = true; addPopup(p.x, H - 70*S, t("popSticky"), "#ff8a8a"); }
+    }
+    keep.push(p);
+  }
+  puddles = keep;
+}
+function drawPuddles(){
+  for (var i = 0; i < puddles.length; i++){
+    var p = puddles[i];
+    var a = Math.min(1, p.t / 0.6) * Math.min(1, (GARDIEN.puddleTime - p.t) / 0.15 + .2);
+    ctx.save();
+    ctx.globalAlpha = a * .9;
+    ctx.beginPath(); ctx.ellipse(p.x, H - 8*S, p.w / 2, 7*S, 0, 0, Math.PI*2);
+    ctx.fillStyle = "#c2183f"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x - p.w*.12, H - 9.5*S, p.w * .3, 3.6*S, 0, 0, Math.PI*2);
+    ctx.fillStyle = "#ff3b5c"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x - p.w*.2, H - 11*S, p.w * .08, 1.6*S, 0, 0, Math.PI*2);
+    ctx.fillStyle = "rgba(255,220,225,.85)"; ctx.fill();
+    ctx.restore();
+  }
+}
+// Goutte de cœur (rouge, en forme de larme)
+function drawDrop(it){
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  var s = it.s;
+  ctx.beginPath();
+  ctx.moveTo(0, -s*1.1);
+  ctx.bezierCurveTo(s*.2, -s*.5, s*.75, -s*.05, s*.75, s*.35);
+  ctx.arc(0, s*.35, s*.75, 0, Math.PI);
+  ctx.bezierCurveTo(-s*.75, -s*.05, -s*.2, -s*.5, 0, -s*1.1);
+  ctx.fillStyle = "#e0233f"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#7a0a22"; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-s*.28, s*.15, s*.14, s*.26, -.4, 0, Math.PI*2);
+  ctx.fillStyle = "rgba(255,230,235,.85)"; ctx.fill();
+  ctx.restore();
+}
+// Bout arraché : bouton (2 couleurs) ou petit os
+function drawBit(it){
+  ctx.save();
+  ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  var s = it.s;
+  if (it.variant === 2){
+    // petit os
+    ctx.fillStyle = "#f4efe6"; ctx.strokeStyle = "#3a2a3a"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-s*.9, -s*.22, s*1.8, s*.44, s*.2) : ctx.rect(-s*.9, -s*.22, s*1.8, s*.44);
+    ctx.fill(); ctx.stroke();
+    var ends = [[-s*.9, -s*.3], [-s*.9, s*.3], [s*.9, -s*.3], [s*.9, s*.3]];
+    for (var e = 0; e < 4; e++){ ctx.beginPath(); ctx.arc(ends[e][0], ends[e][1], s*.3, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.rect(-s*.85, -s*.18, s*1.7, s*.36); ctx.fill();
+  } else {
+    // bouton
+    var col = it.variant === 0 ? ["#ff8a1c", "#b34d00"] : ["#8a3fd1", "#4b1d7a"];
+    ctx.beginPath(); ctx.arc(0, 0, s*.85, 0, Math.PI*2);
+    ctx.fillStyle = col[0]; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = "#1a0b2e"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, s*.62, 0, Math.PI*2);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = col[1]; ctx.stroke();
+    ctx.fillStyle = "#1a0b2e";
+    var hs = [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]];
+    for (var k = 0; k < 4; k++){ ctx.beginPath(); ctx.arc(hs[k][0]*s, hs[k][1]*s, s*.11, 0, Math.PI*2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(-s*.35, -s*.42, s*.14, 0, Math.PI*2); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fill();
+  }
+  ctx.restore();
 }
 
 function hitBoss(x, y){
@@ -3195,6 +3325,19 @@ function drawBoss(now){
     ctx.fillStyle = "#ff3b5c"; ctx.fill();
     ctx.restore();
   }
+  // Gardien : ombre rose au sol qui annonce une goutte de cœur
+  if (boss.drops){
+    for (var dI = 0; dI < boss.drops.length; dI++){
+      var dW = boss.drops[dI], dp = 1 - dW.t / dW.total;
+      ctx.save();
+      ctx.globalAlpha = .25 + .55 * dp;
+      ctx.beginPath(); ctx.ellipse(dW.x, H - 9*S, (10 + 20*dp) * S, (3 + 4*dp) * S, 0, 0, Math.PI*2);
+      ctx.fillStyle = "#ff3b5c"; ctx.fill();
+      ctx.setLineDash([4, 6]); ctx.strokeStyle = "rgba(255,138,138,.6)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(dW.x, H - 40*S - 90*S*(1 - dp)); ctx.lineTo(dW.x, H - 14*S); ctx.stroke();
+      ctx.restore();
+    }
+  }
   var off = 0, alpha = 1;
   if (boss.phase === "enter") off = -(1 - Math.min(1, boss.phaseT / 1.4)) * 190*S;
   if (boss.phase === "leave"){ var lp = Math.min(1, boss.phaseT / 1.3); off = -lp * 190*S; alpha = 1 - lp * .7; }
@@ -3216,6 +3359,7 @@ function drawBoss(now){
     ctx.font = "400 12px 'Chewy', sans-serif"; ctx.textAlign = "center";
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(18,7,34,.9)";
     var label = t(bossNameKey(boss.kind));
+    var fsz = 12; while (fsz > 8 && ctx.measureText(label).width > bw - 14){ fsz -= 1; ctx.font = "400 " + fsz + "px 'Chewy', sans-serif"; }
     ctx.strokeText(label, W/2, barY + 12); ctx.fillStyle = "#ffffff"; ctx.fillText(label, W/2, barY + 12);
     ctx.restore();
   }
@@ -4522,7 +4666,7 @@ function loop(ts){
   if (state === "playing"){
     // Skill Vitesse de mouvement : +25 % par point (×1,00 → ×2,00).
     // Wasabi (boss Chef Sushi) : ×0,5 pendant 3 s.
-    var speedMult = (1 + skillLevels.speed * 0.25) * (now < wasabiUntil ? 0.5 : 1);
+    var speedMult = (1 + skillLevels.speed * 0.25) * (now < wasabiUntil ? 0.5 : 1) * (now < puddleSlowUntil ? GARDIEN.puddleSlow : 1);
     // Clavier : base 170 px/s, × speedMult.
     var keySpeed = 170 * S * speedMult;
     if (keys.left) bear.targetX -= keySpeed * dt;
@@ -4583,6 +4727,8 @@ function loop(ts){
   // Le boss est dessiné derrière le combo, l'ourson et les objets
   drawBoss(now);
   drawCombo();
+  updatePuddles(dt, now);
+  drawPuddles();
   drawDashFx(now);
   var catchInfo = drawBear(now);
   drawDashBar(now);
@@ -4645,6 +4791,8 @@ function loop(ts){
     else if (it.type === "sushi") drawSushi(it);
     else if (it.type === "spool") drawSpool(it);
     else if (it.type === "wasabi") drawWasabi(it);
+    else if (it.type === "bit") drawBit(it);
+    else if (it.type === "drop") drawDrop(it);
     else drawCleaver(it);
 
     if (state === "playing"){
@@ -4655,6 +4803,7 @@ function loop(ts){
         // la boule de wasabi touche Bouton sur le corps (pas pendant qu'elle s'écrase)
         ? (it.splatT === undefined && Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .45 + it.s * .3 && it.y > catchInfo.y)
         : (Math.abs(it.x - catchInfo.x) < catchInfo.halfW && it.y > catchInfo.y && it.y < catchInfo.y + catchInfo.winH);
+      if (it.type === "drop" && it.y >= H - 14*S){ makePuddle(it.x); continue; }
       var missed = it.y > H + 34;
       if (caughtIt){
         if (it.type === "heart"){
@@ -4732,7 +4881,12 @@ function loop(ts){
             addPopup(it.x, it.y - 14, t("popWasabi"), "#7ccf3a"); sndHurt();
             breakCombo(it.x, it.y - 44);
           }
-        } else if (it.type === "cleaver"){
+        } else if (it.type === "drop"){
+          // goutte de cœur : collante, Bouton est ralenti un moment
+          puddleSlowUntil = now + 1500;
+          addPopup(it.x, it.y - 14, t("popSticky"), "#ff8a8a"); sndHurt();
+          burstHeart(it.x, it.y, ["#ff3b5c", "#c2183f", "#ff8a8a"], true);
+        } else if (it.type === "cleaver" || it.type === "bit"){
           if (superPandaActive(now)){
             addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
           } else if (bonusShieldActive(now)){
@@ -4841,7 +4995,7 @@ var chapterBannerT = null;
       endlessName: "Mode infini",
       endlessDesc: "Le jeu sans fin : les boss reviennent de plus en plus forts. C'est ici que compte le classement.",
       endlessLocked: "Termine l'histoire pour le débloquer",
-      bossFinal: "Le Boss final",
+      bossFinal: "Le Gardien des petits bouts de toi",
       popChapterDone: "Chapitre {n} terminé !", popTalentsReset: "Talents et bonus remis à zéro",
       pauseScoreStory: "Chapitre {ch} · Score : {score} · Niveau {level}",
       overStoryNote: "Rejouer : tu reprends au début du chapitre {n} (niveau {level}).",
@@ -4856,7 +5010,7 @@ var chapterBannerT = null;
       rStoryTitle: "Histoire et mode infini",
       rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Tes talents et tes bonus repartent à zéro au début de chaque chapitre. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
       bFinalP: "Chapitre 3 · niveau 30",
-      bFinalD: "Dessin et nom à venir. Il lance des couperets annoncés par une ligne rouge, puis des cœurs brisés et du wasabi. Plus il est blessé, plus il en lance.",
+      bFinalD: "Il garde les petits bouts de toi dans son sac. Il fait pleuvoir des cœurs (attrape les rouges, laisse tomber les brisés), laisse couler des gouttes de cœur annoncées par une ombre (la flaque colle et ralentit : un dash t'en sort), et lance des bouts arrachés de son sac (−1 vie). À moitié blessé, il serre son sac et attaque plus vite.",
       boardSub: "Les 10 meilleurs joueurs du mode infini. Tes parties sont en rose : à toi de grimper !",
       shopLockedStory: "Fin de l'histoire", shopBeatStory: "Termine l'histoire",
       shopToastLockedStory: "Bats le Boss final du chapitre 3 pour la gagner."
@@ -4872,7 +5026,7 @@ var chapterBannerT = null;
       endlessName: "Endless mode",
       endlessDesc: "The game that never ends: bosses come back stronger and stronger. This is where the leaderboard counts.",
       endlessLocked: "Finish the story to unlock it",
-      bossFinal: "The Final Boss",
+      bossFinal: "The Keeper of the Little Pieces of You",
       popChapterDone: "Chapter {n} complete!", popTalentsReset: "Skills and bonuses reset",
       pauseScoreStory: "Chapter {ch} · Score: {score} · Level {level}",
       overStoryNote: "Play again: you'll restart at the beginning of chapter {n} (level {level}).",
@@ -4887,7 +5041,7 @@ var chapterBannerT = null;
       rStoryTitle: "Story and endless mode",
       rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. Your skills and bonuses reset at the start of each chapter. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
       bFinalP: "Chapter 3 · level 30",
-      bFinalD: "Art and name coming soon. He throws cleavers announced by a red line, then broken hearts and wasabi. The more hurt he is, the more he throws.",
+      bFinalD: "He keeps the little pieces of you in his bag. He rains hearts (catch the red ones, let the broken ones fall), drips heart drops announced by a shadow (the puddle is sticky and slows you: a dash gets you out), and throws pieces torn from his bag (−1 life). Once half hurt, he squeezes his bag and attacks faster.",
       boardSub: "The 10 best endless mode players. Your games are in pink: time to climb!",
       shopLockedStory: "Story ending", shopBeatStory: "Finish the story",
       shopToastLockedStory: "Beat the Final Boss in chapter 3 to win it."
@@ -4903,7 +5057,7 @@ var chapterBannerT = null;
       endlessName: "Modo infinito",
       endlessDesc: "El juego sin fin: los jefes vuelven cada vez más fuertes. Aquí cuenta la clasificación.",
       endlessLocked: "Termina la historia para desbloquearlo",
-      bossFinal: "El Jefe final",
+      bossFinal: "El Guardián de los pedacitos de ti",
       popChapterDone: "¡Capítulo {n} terminado!", popTalentsReset: "Skills y bonus a cero",
       pauseScoreStory: "Capítulo {ch} · Puntos: {score} · Nivel {level}",
       overStoryNote: "Volver a jugar: empiezas al inicio del capítulo {n} (nivel {level}).",
@@ -4918,11 +5072,21 @@ var chapterBannerT = null;
       rStoryTitle: "Historia y modo infinito",
       rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Tus skills y bonus vuelven a cero al inicio de cada capítulo. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
       bFinalP: "Capítulo 3 · nivel 30",
-      bFinalD: "Dibujo y nombre próximamente. Lanza cuchillos anunciados por una línea roja, y luego corazones rotos y wasabi. Cuanto más herido está, más lanza.",
+      bFinalD: "Guarda los pedacitos de ti en su bolsa. Hace llover corazones (atrapa los rojos, deja caer los rotos), deja caer gotas de corazón anunciadas por una sombra (el charco es pegajoso y te frena: un dash te saca), y lanza trozos arrancados de su bolsa (−1 vida). Cuando está medio herido, aprieta su bolsa y ataca más rápido.",
       boardSub: "Los 10 mejores jugadores del modo infinito. Tus partidas están en rosa: ¡a escalar!",
       shopLockedStory: "Final de la historia", shopBeatStory: "Termina la historia",
       shopToastLockedStory: "Vence al Jefe final del capítulo 3 para ganarlo."
     }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
+// Textes du Gardien (Boss final)
+(function addGardienTexts(){
+  var add = {
+    fr: { popGardienRage: "Il serre son sac !", popSticky: "Collant !" },
+    en: { popGardienRage: "He squeezes his bag!", popSticky: "Sticky!" },
+    es: { popGardienRage: "¡Aprieta su bolsa!", popSticky: "¡Pegajoso!" }
   };
   for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
 })();
@@ -5807,6 +5971,7 @@ function startGame(){
   items = []; popups = []; particles = [];
   pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
   dashT = 0; dashReadyAt = 0; dashFlashT = 0;
+  puddles = []; puddleSlowUntil = 0;
   spawnTimer = 0.3;
   setPill(null);
   applyShopBoosts(); // coups de pouce achetés à la boutique
@@ -5915,7 +6080,8 @@ function doReborn(){
   combo = 0;
   items = []; popups = []; particles = [];
   pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
-  dashT = 0; dashReadyAt = 0; dashFlashT = 0; wasabiUntil = 0;
+  dashT = 0; dashReadyAt = 0; dashFlashT = 0;
+  puddles = []; puddleSlowUntil = 0; wasabiUntil = 0;
   // Si on est mort pendant un boss, le combat reprend (même vie du boss), avec un petit répit
   if (boss){ boss.warnings = []; boss.attackT = 1.6; boss.spoolT = 1.2; }
   spawnTimer = 0.4;
