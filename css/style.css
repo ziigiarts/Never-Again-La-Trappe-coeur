@@ -727,3 +727,8 @@ body:not(.in-game) .page{padding-top:14px}
 .lives img.off{opacity:.18;filter:grayscale(1)}
 .hud .lives img{width:16px;height:16px}
 .btn-reborn .reborn-ico{width:26px;height:26px;margin-right:8px;vertical-align:-7px;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box}
+
+/* Accueil : les cœurs qui tombent derrière le menu (seulement quand l'accueil est affiché) */
+#homeHearts{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none;background:transparent;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:none;aspect-ratio:auto;margin:0;touch-action:auto;cursor:default}
+body.home-on #homeHearts{display:block}
+.page, .top-wallet{position:relative;z-index:1}

@@ -4647,6 +4647,68 @@ for (var sic = 0; sic < skillIconSpans.length; sic++) skillIconSpans[sic].innerH
 // Dessins des boss : chargés une fois, puis affichés dans le jeu et les règles
 loadBossArt();
 loadItemArt();
+
+// =====================================================================
+//  ACCUEIL : TOUS LES CŒURS TOMBENT EN ARRIÈRE-PLAN
+//  Cœur rouge, doré, brisé, magique et en diamant (images de ITEM_IMAGES).
+//  Ils tombent seulement quand l'accueil est affiché.
+// =====================================================================
+var HOME_HEARTS = {
+  count: 18,          // nombre de cœurs à l'écran
+  opacity: 0.55,      // transparence (1 = pas transparent)
+  types: ["heart", "heart", "heart", "heart", "gold", "gold", "broken", "magic", "diamond"] // les plus fréquents en premier
+};
+(function homeHeartsLoop(){
+  var cv = document.getElementById("homeHearts");
+  if (!cv || !cv.getContext) return;
+  var hc = cv.getContext("2d"), list = [], last = 0, cw = 0, ch = 0, dpr = 1;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function newHeart(top){
+    return {
+      type: HOME_HEARTS.types[Math.floor(Math.random() * HOME_HEARTS.types.length)],
+      x: Math.random() * cw,
+      y: top ? -40 - Math.random() * 80 : Math.random() * ch,
+      size: 22 + Math.random() * 22,
+      v: 28 + Math.random() * 40,            // pixels par seconde
+      rot: (Math.random() - .5) * .8, vr: (Math.random() - .5) * .9,
+      sway: Math.random() * Math.PI * 2
+    };
+  }
+  function resize(){
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cw = window.innerWidth; ch = window.innerHeight;
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    var on = !overlayStart.hidden && document.body.classList.contains("home-on");
+    if (!on || document.hidden){ last = 0; return; }
+    if (cw !== window.innerWidth || ch !== window.innerHeight) resize();
+    var dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+    while (list.length < HOME_HEARTS.count) list.push(newHeart(list.length > 0 && dt > 0));
+    hc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hc.clearRect(0, 0, cw, ch);
+    hc.globalAlpha = HOME_HEARTS.opacity;
+    for (var i = 0; i < list.length; i++){
+      var h = list[i];
+      if (!reduce){ h.y += h.v * dt; h.rot += h.vr * dt; }
+      if (h.y > ch + 50){ list[i] = h = newHeart(true); }
+      var im = itemArt[h.type];
+      if (!im || !im.complete || !im.naturalWidth) continue;
+      var x = h.x + Math.sin(now / 900 + h.sway) * 10;
+      hc.save(); hc.translate(x, h.y); hc.rotate(h.rot);
+      hc.drawImage(im, -h.size / 2, -h.size / 2, h.size, h.size);
+      hc.restore();
+    }
+    hc.globalAlpha = 1;
+  }
+  // L'accueil est-il affiché ? (on suit l'attribut hidden de l'écran d'accueil)
+  function sync(){ document.body.classList.toggle("home-on", !overlayStart.hidden); }
+  sync();
+  if (window.MutationObserver) new MutationObserver(sync).observe(overlayStart, { attributes: true, attributeFilter: ["hidden"] });
+  resize();
+  requestAnimationFrame(frame);
+})();
 fillBossArtSpans();
 
 loadSave();
