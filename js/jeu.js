@@ -46,6 +46,7 @@ var ITEM_IMAGES = {
   levelUp: "images/objets/coeur-niveau.webp",  // Règles : « Le niveau monte » (icône seulement)
   combo:  "images/objets/combo.webp",          // Règles : « Combo » (icône seulement)
   petal:  "images/objets/petale-cerisier.webp",// Chapitre 2 : pétales de cerisier qui tombent (dessin de l'auteur)
+  flower: "images/objets/fleur.webp",         // Chapitre 1 : fleurs qui tombent (dessin de l'auteur)
   bgHeart:"images/objets/coeur-fond.webp"      // Chapitre 3 : cœurs qui flottent derrière le jeu
 };
 // =====================================================================
@@ -2865,7 +2866,7 @@ function drawChapterBg(now, dt){
 // ---------- Pétales qui tombent doucement par-dessus le fond fixe ----------
 // Peu nombreux, pâles et chacun à sa vitesse : comme les anciens petits cœurs,
 // ils ne donnent pas l'impression que tout l'écran bouge.
-var CHAPTER_PETALS = ["daisy", "cherry", ""];  // chapitre 1, 2 (pétale de cerisier dessiné par l'auteur), 3 ("" = petits cœurs flottants)
+var CHAPTER_PETALS = ["flower", "cherry", ""]; // chapitre 1 (fleur), 2 (pétale de cerisier) : dessins de l'auteur ; 3 ("" = petits cœurs flottants)
 var PETAL_COUNT = 12;                           // combien de pétales à l'écran
 var bgPetals = [];
 function newPetal(top){
@@ -2895,11 +2896,11 @@ function drawPetals(kind, dt, now){
     ctx.translate(x, y); ctx.rotate(p.rot);
     ctx.scale(.45 + .55 * Math.abs(Math.cos(p.ph * .8)), 1); // le pétale se retourne en tombant
     ctx.beginPath();
-    var pim = kind === "cherry" ? itemArt.petal : null;
+    var pim = kind === "cherry" ? itemArt.petal : (kind === "flower" ? itemArt.flower : null);
     if (pim && pim.complete && pim.naturalWidth){
-      // chapitre 2 : pétale de cerisier dessiné par l'auteur
+      // chapitre 1 (fleur) et 2 (pétale de cerisier) : dessins de l'auteur
       ctx.globalAlpha = Math.min(1, p.a * 1.7);
-      var pw = s * 2.1, ph2 = pw * pim.naturalHeight / pim.naturalWidth;
+      var pw = s * (kind === "flower" ? 4.2 : 2.1), ph2 = pw * pim.naturalHeight / pim.naturalWidth;
       ctx.drawImage(pim, -pw/2, -ph2/2, pw, ph2);
     } else if (kind === "cherry"){
       // pétale de cerisier : rond, avec la petite encoche en haut
