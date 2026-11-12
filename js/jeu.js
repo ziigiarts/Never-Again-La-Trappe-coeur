@@ -162,6 +162,8 @@ var playMode = "story";
 var storyChapter = 1;     // chapitre choisi au départ de la partie
 var storyChapterNow = 1;  // chapitre en cours pendant la partie
 var levelOffset = 0;      // niveau = score/100 + 1 + levelOffset (départ au chapitre 2 ou 3)
+var runTested = false;     // le bouton de test a servi pendant la partie
+var runCleanStreak = 0;   // niveaux d'affilée sans perdre de vie
 var runStartLevel = 1;    // niveau de départ de la partie (missions de niveau : seulement depuis le niveau 1)
 var story = { unlocked: 1, done: false, wins: 0, hard: {} };
 var storyHard = false;    // Difficile choisi sur l'écran des chapitres
@@ -226,7 +228,7 @@ function loadSave(){
       for (var mk in ms) ms[mk] = num(d.missions.stats && d.missions.stats[mk]);
       var mc = {};
       if (d.missions.claimed) for (var ck in d.missions.claimed) if (d.missions.claimed[ck]) mc[ck] = true;
-      missions = { week: d.missions.week, stats: ms, claimed: mc };
+      missions = { week: d.missions.week, stats: ms, claimed: mc, lastDay: typeof d.missions.lastDay === "string" ? d.missions.lastDay : "" };
     }
     // Boutique : tenues achetées, tenue portée, coups de pouce en réserve
     if (d.shop && typeof d.shop === "object"){
@@ -361,7 +363,7 @@ var T = {
     missionsSub: "Tes progrès se cumulent sur toutes tes parties de la semaine.",
     missionsReset: "Nouvelles missions dans {d} jour(s)", mClaim: "Récupérer", mClaimed: "Récupéré ✓", popMission: "Mission accomplie !",
     tierEasy: "Facile", tierMid: "Moyenne", tierHard: "Difficile", tierBoss: "Boss",
-    mBossWin: "Battre {n} boss", mSpools: "Attraper {n} bobines de fil", mBossFast: "Battre un boss en moins de {n} secondes", mBossNoHit: "Battre un boss sans te faire toucher",
+    mBossWin: "Battre {n} boss", mDays: "Jouer {n} jours différents cette semaine", mGoldHearts: "Attraper {n} cœurs dorés", mDiamonds: "Attraper {n} diamants", mScrolls: "Attraper {n} parchemins", mCombo3: "Atteindre le combo ×3 ({n} cœurs d'affilée) {t} fois", mCleanStreak: "Passer {n} niveaux d'affilée sans perdre de vie", mChefWins: "Battre le Chef Sushi {n} fois", mChefNoHit: "Battre le Chef Sushi sans te faire toucher", mButcherNoHit: "Battre le Boucher aveugle sans te faire toucher", mHardBoss: "Battre un boss en difficulté ×2", mSpools: "Attraper {n} bobines de fil", mBossFast: "Battre un boss en moins de {n} secondes", mBossNoHit: "Battre un boss sans te faire toucher",
     mGames: "Jouer {n} parties", mHearts: "Attraper {n} cœurs", mCoins: "Ramasser {n} pièces d'or",
     mLevel: "Atteindre le niveau {n}", mCombo: "Faire un combo de {n}", mGifts: "Ouvrir {n} boîtes cadeaux",
     mCleavers: "Laisser tomber {n} couperets au sol", mComboMax: "Atteindre le combo ×3 ({n} cœurs d'affilée)", mLevelNR: "Atteindre le niveau {n} sans revivre",
@@ -481,7 +483,7 @@ var T = {
     missionsSub: "Your progress adds up across all your games of the week.",
     missionsReset: "New missions in {d} day(s)", mClaim: "Claim", mClaimed: "Claimed ✓", popMission: "Mission complete!",
     tierEasy: "Easy", tierMid: "Medium", tierHard: "Hard", tierBoss: "Boss",
-    mBossWin: "Beat {n} boss", mSpools: "Catch {n} thread spools", mBossFast: "Beat a boss in under {n} seconds", mBossNoHit: "Beat a boss without getting hit",
+    mBossWin: "Beat {n} boss", mDays: "Play on {n} different days this week", mGoldHearts: "Catch {n} golden hearts", mDiamonds: "Catch {n} diamonds", mScrolls: "Catch {n} scrolls", mCombo3: "Reach the ×3 combo ({n} hearts in a row) {t} times", mCleanStreak: "Clear {n} levels in a row without losing a life", mChefWins: "Beat the Sushi Chef {n} times", mChefNoHit: "Beat the Sushi Chef without getting hit", mButcherNoHit: "Beat the Blind Butcher without getting hit", mHardBoss: "Beat a boss on ×2 difficulty", mSpools: "Catch {n} thread spools", mBossFast: "Beat a boss in under {n} seconds", mBossNoHit: "Beat a boss without getting hit",
     mGames: "Play {n} games", mHearts: "Catch {n} hearts", mCoins: "Collect {n} gold coins",
     mLevel: "Reach level {n}", mCombo: "Get a {n} combo", mGifts: "Open {n} gift boxes",
     mCleavers: "Let {n} cleavers hit the ground", mComboMax: "Reach the ×3 combo ({n} hearts in a row)", mLevelNR: "Reach level {n} without a reborn",
@@ -601,7 +603,7 @@ var T = {
     missionsSub: "Tu progreso se suma en todas tus partidas de la semana.",
     missionsReset: "Nuevas misiones en {d} día(s)", mClaim: "Recoger", mClaimed: "Recogido ✓", popMission: "¡Misión cumplida!",
     tierEasy: "Fácil", tierMid: "Media", tierHard: "Difícil", tierBoss: "Jefe",
-    mBossWin: "Vencer {n} jefe", mSpools: "Atrapar {n} carretes de hilo", mBossFast: "Vencer a un jefe en menos de {n} segundos", mBossNoHit: "Vencer a un jefe sin que te toquen",
+    mBossWin: "Vencer {n} jefes", mDays: "Jugar {n} días distintos esta semana", mGoldHearts: "Atrapar {n} corazones dorados", mDiamonds: "Atrapar {n} diamantes", mScrolls: "Atrapar {n} pergaminos", mCombo3: "Llegar al combo ×3 ({n} corazones seguidos) {t} veces", mCleanStreak: "Pasar {n} niveles seguidos sin perder una vida", mChefWins: "Vencer al Chef Sushi {n} veces", mChefNoHit: "Vencer al Chef Sushi sin que te toquen", mButcherNoHit: "Vencer al Carnicero Ciego sin que te toquen", mHardBoss: "Vencer a un jefe en dificultad ×2", mSpools: "Atrapar {n} carretes de hilo", mBossFast: "Vencer a un jefe en menos de {n} segundos", mBossNoHit: "Vencer a un jefe sin que te toquen",
     mGames: "Jugar {n} partidas", mHearts: "Atrapar {n} corazones", mCoins: "Recoger {n} monedas de oro",
     mLevel: "Llegar al nivel {n}", mCombo: "Hacer un combo de {n}", mGifts: "Abrir {n} cajas de regalo",
     mCleavers: "Dejar caer {n} cuchillos al suelo", mComboMax: "Llegar al combo ×3 ({n} corazones seguidos)", mLevelNR: "Llegar al nivel {n} sin revivir",
@@ -1413,6 +1415,7 @@ function addCombo(){
   if (combo > bestComboRun) bestComboRun = combo;
   if (combo > prog.bestCombo) prog.bestCombo = combo;
   mTrack("combo", combo, true);
+  if (combo === 40) mTrack("combo3", 1); // combo ×3 atteint
   var after = comboMult();
   if (after > before){
     addPopup(W/2, H*0.42, fmt(t("popCombo"), { m: fmtMult(after) }), "#d7f651");
@@ -1657,6 +1660,9 @@ function hitBoss(x, y){
     mTrack("bossWins", 1);
     if (fightTime <= BOSS_FAST_SECONDS) mTrack("bossFast", 1);
     if (boss.hits === 0) mTrack("bossNoHit", 1);
+    if (boss.kind === "chef"){ mTrack("chefWins", 1); if (boss.hits === 0) mTrack("chefNoHit", 1); }
+    else if (boss.kind === "butcher"){ mTrack("butcherWins", 1); if (boss.hits === 0) mTrack("butcherNoHit", 1); }
+    if (hardNow) mTrack("hardBoss", 1);
     if (boss.kind === "chef") prog.chef++; else if (boss.kind === "final") prog.finalBoss++; else prog.butcher++;
     if (boss.kind === "chef"){ chefBeaten = true; shop.wasabi = true; } // débloque l'Ourson wasabi à la boutique
     gainRun(0, 3);
@@ -1819,31 +1825,82 @@ var BOSS_BAR_Y = 84;
 // Bouton « Test : +5 niveaux » sous les boutons du jeu, pour essayer vite les cartes bonus et les boss.
 // Mets false pour le cacher (avant de partager le jeu).
 var TEST_LEVEL_BUTTON = true;
-// 13 missions fixes pour le test (dont 4 missions de boss). Les progrès se cumulent sur toutes les
-// parties de la semaine et repartent à zéro chaque lundi (heure locale).
-// stat = compteur suivi ; les stats « max » gardent la meilleure valeur.
-var MISSIONS = [
-  { id:"m1", tier:"easy", stat:"games",    target:10,  gold:50,  dia:0, txt:"mGames" },
-  { id:"m2", tier:"easy", stat:"hearts",   target:150, gold:50,  dia:0, txt:"mHearts" },
-  { id:"m3", tier:"easy", stat:"coins",    target:10,  gold:50,  dia:0, txt:"mCoins" },
-  { id:"m4", tier:"mid",  stat:"level",    target:8,   gold:120, dia:1, txt:"mLevel" },
-  { id:"m5", tier:"mid",  stat:"combo",    target:30,  gold:120, dia:1, txt:"mCombo" },
-  { id:"m6", tier:"mid",  stat:"gifts",    target:5,   gold:120, dia:1, txt:"mGifts" },
-  { id:"m7", tier:"mid",  stat:"cleavers", target:40,  gold:120, dia:1, txt:"mCleavers" },
-  { id:"m8", tier:"hard", stat:"combo",    target:40,  gold:200, dia:3, txt:"mComboMax" },
-  { id:"m9", tier:"hard", stat:"levelNR",  target:12,  gold:0,   dia:5, txt:"mLevelNR" },
-  // Missions de boss. « n » = nombre affiché dans le texte quand il diffère de l'objectif.
-  { id:"b1", tier:"boss", stat:"bossWins", target:1,   gold:150, dia:1, txt:"mBossWin" },
-  { id:"b2", tier:"boss", stat:"spools",   target:12,  gold:100, dia:1, txt:"mSpools" },
-  { id:"b3", tier:"boss", stat:"bossFast", target:1,   n:BOSS_FAST_SECONDS, gold:150, dia:3, txt:"mBossFast" },
-  { id:"b4", tier:"boss", stat:"bossNoHit",target:1,   gold:0,   dia:5, txt:"mBossNoHit" }
+// Missions de la semaine : un mélange de missions à cumuler (il faut revenir jouer plusieurs
+// jours) et d'exploits difficiles à réussir en une seule partie. Chaque lundi (heure locale),
+// le jeu tire au hasard de nouvelles missions dans les listes ci-dessous : la même semaine
+// donne toujours le même tirage. Les progrès se cumulent sur toutes les parties de la semaine.
+// stat = compteur suivi ; les stats « max » (niveau, combo, série) gardent la meilleure valeur.
+// « n » = nombre affiché dans le texte quand il diffère de l'objectif.
+// Toujours présente : jouer plusieurs jours différents dans la semaine.
+var MISSION_FIXED = [
+  { id:"w_days", tier:"easy", stat:"playDays", target:4, gold:100, dia:1, txt:"mDays" }
 ];
+// Combien de missions tirer dans chaque liste.
+var MISSION_DRAW = { easy:3, mid:3, hard:2, boss:2 };
+var MISSION_POOL = {
+  // Facile : à cumuler sur la semaine
+  easy: [
+    { id:"e_games",    stat:"games",      target:15,   gold:80,  dia:0, txt:"mGames" },
+    { id:"e_hearts",   stat:"hearts",     target:1200, gold:80,  dia:0, txt:"mHearts" },
+    { id:"e_coins",    stat:"coins",      target:80,   gold:80,  dia:0, txt:"mCoins" },
+    { id:"e_gold",     stat:"goldHearts", target:120,  gold:80,  dia:0, txt:"mGoldHearts" },
+    { id:"e_cleavers", stat:"cleavers",   target:300,  gold:80,  dia:0, txt:"mCleavers" }
+  ],
+  // Moyenne : à cumuler, plus long
+  mid: [
+    { id:"m_hearts",   stat:"hearts",     target:2500, gold:150, dia:1, txt:"mHearts" },
+    { id:"m_games",    stat:"games",      target:25,   gold:150, dia:1, txt:"mGames" },
+    { id:"m_gifts",    stat:"gifts",      target:20,   gold:150, dia:1, txt:"mGifts" },
+    { id:"m_dia",      stat:"diamondsC",  target:20,   gold:150, dia:1, txt:"mDiamonds" },
+    { id:"m_scrolls",  stat:"scrolls",    target:15,   gold:150, dia:1, txt:"mScrolls" },
+    { id:"m_combo3",   stat:"combo3",     target:5,    n:40, gold:150, dia:1, txt:"mCombo3" }
+  ],
+  // Difficile : exploits en une seule partie
+  hard: [
+    { id:"h_levelNR",  stat:"levelNR",    target:20,   gold:0,   dia:6, txt:"mLevelNR" },
+    { id:"h_combo",    stat:"combo",      target:80,   gold:250, dia:4, txt:"mCombo" },
+    { id:"h_clean",    stat:"cleanStreak",target:8,    gold:250, dia:4, txt:"mCleanStreak" },
+    { id:"h_level",    stat:"level",      target:25,   gold:250, dia:4, txt:"mLevel" }
+  ],
+  // Boss
+  boss: [
+    { id:"b_wins",     stat:"bossWins",   target:5,    gold:200, dia:2, txt:"mBossWin" },
+    { id:"b_chef",     stat:"chefWins",   target:2,    gold:200, dia:2, txt:"mChefWins" },
+    { id:"b_fast",     stat:"bossFast",   target:1,    n:BOSS_FAST_SECONDS, gold:150, dia:3, txt:"mBossFast" },
+    { id:"b_noHitB",   stat:"butcherNoHit", target:1,  gold:0,   dia:5, txt:"mButcherNoHit" },
+    { id:"b_noHitC",   stat:"chefNoHit",  target:1,    gold:0,   dia:6, txt:"mChefNoHit" },
+    { id:"b_hard",     stat:"hardBoss",   target:1,    gold:0,   dia:6, txt:"mHardBoss" }
+  ]
+};
+// Tirage de la semaine : toujours le même pour une même semaine.
+function drawMissions(wk){
+  var h = 2166136261;
+  for (var i = 0; i < wk.length; i++){ h ^= wk.charCodeAt(i); h = Math.imul(h, 16777619); }
+  function rnd(){ h = (h + 0x6D2B79F5) | 0; var x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }
+  var list = MISSION_FIXED.slice();
+  ["easy", "mid", "hard", "boss"].forEach(function(tier){
+    var pool = MISSION_POOL[tier].slice(), usedStats = {};
+    for (var k = 0; k < list.length; k++) usedStats[list[k].stat] = true;
+    var picked = 0;
+    while (pool.length && picked < MISSION_DRAW[tier]){
+      var m = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      if (usedStats[m.stat]) continue; // pas deux missions sur le même compteur
+      usedStats[m.stat] = true;
+      var c = {}; for (var key in m) c[key] = m[key]; c.tier = tier;
+      list.push(c); picked++;
+    }
+  });
+  return list;
+}
+var MISSIONS = drawMissions(weekKey());
 var overlayMissions = document.getElementById("overlayMissions");
 var missionList = document.getElementById("missionList");
 var missionsResetEl = document.getElementById("missionsReset");
 var btnMissions = document.getElementById("btnMissions");
 var btnMissionsBack = document.getElementById("btnMissionsBack");
-function freshMissionStats(){ return { games:0, hearts:0, coins:0, level:0, combo:0, gifts:0, cleavers:0, levelNR:0, bossWins:0, spools:0, bossFast:0, bossNoHit:0 }; }
+function freshMissionStats(){ return { games:0, hearts:0, coins:0, level:0, combo:0, gifts:0, cleavers:0, levelNR:0, bossWins:0, spools:0, bossFast:0, bossNoHit:0,
+  playDays:0, goldHearts:0, diamondsC:0, scrolls:0, combo3:0, cleanStreak:0, chefWins:0, butcherWins:0, chefNoHit:0, butcherNoHit:0, hardBoss:0 }; }
+function dayKey(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
 function weekKey(){
   var d = new Date(); d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // lundi de la semaine
@@ -1852,11 +1909,13 @@ function weekKey(){
 var missions = { week: weekKey(), stats: freshMissionStats(), claimed: {} };
 function missionsCheckWeek(){
   var wk = weekKey();
-  if (missions.week !== wk) missions = { week: wk, stats: freshMissionStats(), claimed: {} };
+  if (missions.week !== wk) missions = { week: wk, stats: freshMissionStats(), claimed: {}, lastDay: "" };
+  if (MISSIONS.week !== wk){ MISSIONS = drawMissions(wk); MISSIONS.week = wk; }
 }
 function missionDone(m){ return (missions.stats[m.stat] || 0) >= m.target; }
 // Ajoute à un compteur (ou garde le max) et annonce les missions qui viennent d'être réussies.
 function mTrack(stat, value, isMax){
+  if (runTested) return; // partie où le bouton de test a servi : les missions ne comptent pas
   var before = missions.stats[stat] || 0;
   var after = isMax ? Math.max(before, value) : before + value;
   if (after === before) return;
@@ -1886,7 +1945,7 @@ function renderMissions(){
     var tierKey = { easy:"tierEasy", mid:"tierMid", hard:"tierHard", boss:"tierBoss" }[m.tier];
     html += '<div class="mission-row tier-' + m.tier + (done ? " done" : "") + (cl ? " claimed" : "") + '">' +
       '<div class="m-top"><span class="m-tier">' + t(tierKey) + '</span><span class="m-reward">' + reward + '</span></div>' +
-      '<div class="m-name">' + fmt(t(m.txt), { n: m.n || m.target }) + '</div>' +
+      '<div class="m-name">' + fmt(t(m.txt), { n: m.n || m.target, t: m.target }) + '</div>' +
       '<div class="m-bar" aria-hidden="true"><span style="width:' + Math.round(val / m.target * 100) + '%"></span></div>' +
       '<div class="m-bottom"><span class="m-prog">' + val + ' / ' + m.target + '</span>' +
       (cl ? '<span class="m-claimed">' + t("mClaimed") + '</span>'
@@ -3107,7 +3166,7 @@ function loop(ts){
           addCombo(); mTrack("hearts", 1);
         } else if (it.type === "gold"){
           var goldPts = Math.round(30 * pointsMult(now) * comboMult());
-          score += goldPts; caught++; totals.gold++; addPopup(it.x, it.y - 14, "+" + goldPts, "#ffb520"); sndGold();
+          score += goldPts; caught++; totals.gold++; mTrack("goldHearts", 1); addPopup(it.x, it.y - 14, "+" + goldPts, "#ffb520"); sndGold();
           burstHeart(it.x, it.y, ["#ffb520", "#ffcf4d", "#fff3b0"]);
           addCombo(); mTrack("hearts", 1);
         } else if (it.type === "broken"){
@@ -3130,7 +3189,7 @@ function loop(ts){
           gainRun(10, 0); totals.coin++; mTrack("coins", 1);
           addPopup(it.x, it.y - 14, hardPop(t("popCoin")), "#ffcf4d"); sndCoin();
         } else if (it.type === "diamond"){
-          gainRun(0, 1); totals.diamond++;
+          gainRun(0, 1); totals.diamond++; mTrack("diamondsC", 1);
           addPopup(it.x, it.y - 14, hardPop(t("popDiamond")), "#5ee6f5"); sndDiamond();
           burstHeart(it.x, it.y, ["#7ce7f4", "#5ee6f5", "#ffffff"]);
         } else if (it.type === "magic"){
@@ -3155,7 +3214,7 @@ function loop(ts){
           }
           sndGift();
         } else if (it.type === "scroll"){
-          totals.scroll++;
+          totals.scroll++; mTrack("scrolls", 1);
           skillPoints++;
           addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
           openSkillChoice();
@@ -3193,7 +3252,8 @@ function loop(ts){
         if (playMode === "story") newLevel = Math.min(newLevel, storyChapterNow * BOSS_EVERY);
         if (newLevel < level) newLevel = level;
         if (newLevel !== level){
-          if (!progLevelHurt) prog.cleanLevels++;
+          if (!progLevelHurt){ prog.cleanLevels++; runCleanStreak++; mTrack("cleanStreak", runCleanStreak, true); }
+          else runCleanStreak = 0;
           progLevelHurt = false;
           level = newLevel;
           if (level > bestLevel) bestLevel = level;
@@ -4206,7 +4266,9 @@ function startGame(){
   if (rulesFromPause) closeRulesFromPause();
   totalsAtStart = {}; for (var tk in totals) totalsAtStart[tk] = totals[tk];
   combo = 0; bestComboRun = 0;
+  runTested = false; runCleanStreak = 0;
   missionsCheckWeek(); mTrack("games", 1);
+  if (missions.lastDay !== dayKey()){ missions.lastDay = dayKey(); mTrack("playDays", 1); }
   prog.games++; progLevelHurt = false;
   pandaShownSecond = -1; rebornsUsed = 0; // or et diamants : gardés d'une partie à l'autre
   bonusLevels = { slowmo:0, points:0, shield:0, panda:0 };
@@ -4614,6 +4676,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   btn.addEventListener("click", function(){
     if (state !== "playing") return; // pas pendant la pause, une carte bonus ou l'arbre de talents
     level += 5;
+    runTested = true; // les missions ne comptent plus pour cette partie
     if (playMode === "story") level = Math.min(level, storyChapterNow * BOSS_EVERY); // jamais plus loin que le boss du chapitre
     addPopup(W/2, H*0.3, fmt(t("popLevel"), { n: level }), "#d7f651");
     sndLevel();
