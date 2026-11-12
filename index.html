@@ -16,7 +16,7 @@
     <!-- Barre du haut hors du jeu : l'or et les diamants qu'on a -->
     <div class="top-wallet" role="status" aria-label="Or et diamants">
       <span class="tw-item tw-gold"><img class="obj-ico" src="images/objets/piece-bouton.webp" width="20" height="20" alt="" aria-hidden="true"><b class="js-gold">0</b></span>
-      <span class="tw-item tw-dia"><svg width="21" height="19" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><b class="js-diamonds">0</b></span>
+      <span class="tw-item tw-dia"><img class="obj-ico" src="images/objets/coeur-diamant.webp" width="21" height="21" alt="" aria-hidden="true"><b class="js-diamonds">0</b></span>
     </div>
     <div class="page">
       <header>
@@ -44,7 +44,7 @@
           <span class="hud-value gold" id="hudGold">0</span>
         </div>
         <div class="hud-cell money" role="group" aria-label="Diamants">
-          <svg width="16" height="14" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>
+          <img class="obj-ico" src="images/objets/coeur-diamant.webp" width="16" height="16" alt="" aria-hidden="true">
           <span class="hud-value diamond" id="hudDiamonds">0</span>
         </div>
       </div>
@@ -128,11 +128,11 @@
               <div><h4><span data-i18n="i3t">Cœur brisé</span> <span class="points" data-i18n="i3p">−10 points</span></h4><p data-i18n="i3d">Il ressemble à un vrai cœur, mais il casse ton score : laisse-le tomber.</p></div>
             </div>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="40" height="35" viewBox="0 0 48 42"><rect x="4" y="16" width="40" height="20" rx="9" fill="#fff" stroke="#d9d2e8" stroke-width="2"/><rect x="9" y="6" width="30" height="15" rx="7" fill="#ff8a4c" stroke="#e56a26" stroke-width="2"/><path d="M16 9 L15 18 M25 8 L24 19 M34 9 L33 18" stroke="#ffd9bd" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/sushi.webp" width="40" height="40" alt="" aria-hidden="true"></div>
               <div><h4><span data-i18n="i4t">Sushi</span> <span class="points" data-i18n="i4p">Gros panda 5 sec.</span></h4><p data-i18n="i4d">Clin d'œil à « Trop de sushis ! » : Bouton devient un gros panda, comme dans le dessin. Plus large pour attraper les cœurs, mais plus lourd à déplacer !</p></div>
             </div>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="40" height="35" viewBox="0 0 48 42"><path d="M6 6 H33 V24 C33 30 28 34 21 34 H6 Z" fill="#cfd6e4" stroke="#8b96ad" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#8b96ad"/><rect x="33" y="8" width="11" height="7" rx="3" fill="#8a5a2b"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/couperet.webp" width="42" height="42" alt="" aria-hidden="true"></div>
               <div><h4><span data-i18n="i5t">Couperet</span> <span class="points" data-i18n="i5p">−1 vie</span></h4><p data-i18n="i5d">Directement sorti de « L'amour aveugle ». Celui-là, on n'y touche pas, jamais.</p></div>
             </div>
             <div class="rule-item">
@@ -140,20 +140,20 @@
               <div><h4><span data-i18n="i6t">Pièce d'or</span> <span class="points good" data-i18n="i6p">+10 or · rare</span></h4><p data-i18n="i6d">Une pièce en forme de bouton, qui brille. Elle ne donne pas de points, elle remplit ton compteur d'or.</p></div>
             </div>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/><path d="M8 13 L38 13 M23 8 L16 20 L23 34 L30 20 L23 8" fill="none" stroke="#e6fbff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/coeur-diamant.webp" width="38" height="38" alt="" aria-hidden="true"></div>
               <div><h4><span data-i18n="i7t">Cœur en diamant</span> <span class="points good" data-i18n="i7p">+1 diamant · très rare</span></h4><p data-i18n="i7d">Le trésor du jeu : il scintille en bleu.</p></div>
             </div>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/coeur-plus-un.webp" width="38" height="38" alt="" aria-hidden="true"></div>
-              <div><h4><span data-i18n="i8t">Cœur magique</span> <span class="points good" data-i18n="i8p">+1 vie · rare</span></h4><p data-i18n="i8d">Le cœur « +1 » qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.</p></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/coeur-magique.webp" width="38" height="38" alt="" aria-hidden="true"></div>
+              <div><h4><span data-i18n="i8t">Cœur magique</span> <span class="points good" data-i18n="i8p">+1 vie · rare</span></h4><p data-i18n="i8d">Le cœur magique qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.</p></div>
             </div>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><rect x="6" y="16" width="34" height="22" rx="3" fill="#7c3aed" stroke="#5b21b6" stroke-width="2"/><rect x="4" y="10" width="38" height="9" rx="3" fill="#ff2e88" stroke="#c2185b" stroke-width="2"/><rect x="20" y="10" width="6" height="28" fill="#ffb520"/><path d="M23 10 C17 2 10 6 13 10 C15 12.5 20 11 23 10 C26 11 31 12.5 33 10 C36 6 29 2 23 10 Z" fill="#ffb520" stroke="#d98a00" stroke-width="1.6"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/cadeau.webp" width="38" height="38" alt="" aria-hidden="true"></div>
               <div><h4><span data-i18n="i9t">Boîte cadeau</span> <span class="points good" data-i18n="i9p">Surprise ! · rare</span></h4><p data-i18n="i9d">Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).</p></div>
             </div>
 
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="38" height="34" viewBox="0 0 46 42"><rect x="11" y="8" width="24" height="26" rx="3" fill="#f3e2b8" stroke="#c9a45c" stroke-width="2"/><ellipse cx="23" cy="8" rx="12" ry="3.6" fill="#e8cf96" stroke="#c9a45c" stroke-width="2"/><path d="M17 17 H29 M17 22.5 H29 M17 28 H25" stroke="#b98d4f" stroke-width="2" stroke-linecap="round"/><rect x="11" y="18.5" width="24" height="4.5" fill="#ff3b5c"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/parchemin.webp" width="38" height="38" alt="" aria-hidden="true"></div>
               <div><h4><span data-i18n="parchT">Parchemin</span> <span class="points good" data-i18n="parchP">+1 point de talent · très rare</span></h4><p data-i18n="parchD">Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.</p></div>
             </div>
 
@@ -176,7 +176,7 @@
 
             <h3 class="rules-h" data-i18n="rRebornTitle">Revivre</h3>
             <div class="rule-item">
-              <div class="art" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 44 44"><path d="M36 22 a14 14 0 1 1 -4.2 -10.1" fill="none" stroke="#ffb520" stroke-width="3.4" stroke-linecap="round"/><path d="M33.8 4.2 L32.5 12.8 L24.4 10.3 Z" fill="#ffb520"/></svg></div>
+              <div class="art" aria-hidden="true"><img class="obj-ico" src="images/objets/revivre.webp" width="34" height="34" alt="" aria-hidden="true"></div>
               <div><p data-i18n="rRebornText">Partie terminée ? Reviens au même niveau, avec toutes tes vies et tes bonus. 1re fois : 100 or, ou 5 diamants si l'or ne suffit pas. 2e fois : 5 diamants. Deux fois maximum par partie.</p></div>
             </div>
 
@@ -288,14 +288,14 @@
           <p class="story-note" id="overStoryNote" hidden></p>
           <div class="wallet" role="status" aria-label="Or, diamants et cœurs ramassés">
             <span class="wallet-item"><img class="obj-ico" src="images/objets/piece-bouton.webp" width="19" height="19" alt="" aria-hidden="true"><span class="w-label" data-i18n="lGold">Or</span><b class="w-gold js-gold">0</b></span>
-            <span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-i18n="lDiamonds">Diamants</span><b class="w-dia js-diamonds">0</b></span>
+            <span class="wallet-item"><img class="obj-ico" src="images/objets/coeur-diamant.webp" width="20" height="20" alt="" aria-hidden="true"><span class="w-label" data-i18n="lDiamonds">Diamants</span><b class="w-dia js-diamonds">0</b></span>
             <span class="wallet-item"><img class="obj-ico" src="images/objets/coeur.webp" width="20" height="20" alt="" aria-hidden="true"><span class="w-label" data-i18n="lHeartsGame">Cœurs</span><b class="w-heart js-hearts-game">0</b></span>
           </div>
           <div class="totals" id="totalsBox" hidden>
             <h3 data-i18n="totalsTitle">Tout ce que tu as ramassé dans cette partie</h3>
             <div class="totals-grid" id="totalsGrid"></div>
           </div>
-          <button class="btn btn-reborn" id="btnReborn">Revivre</button>
+          <button class="btn btn-reborn" id="btnReborn"><img class="obj-ico reborn-ico" src="images/objets/revivre.webp" width="22" height="22" alt="" aria-hidden="true"><span data-reborn-label>Revivre</span></button>
           <p class="reborn-info" id="rebornInfo"></p>
           <button class="btn btn-play" id="btnAgain">Rejouer</button>
           <button class="btn btn-menu btn-nav" id="btnMenu" data-i18n="menuBtn">Menu principal</button>

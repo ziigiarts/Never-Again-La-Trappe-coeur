@@ -31,9 +31,16 @@ var ITEM_IMAGES = {
   heart:  "images/objets/coeur.webp",          // Cœur rouge (+ les vies et le compteur de cœurs)
   gold:   "images/objets/coeur-dore.webp",     // Cœur doré
   broken: "images/objets/coeur-brise.webp",    // Cœur brisé
-  magic:  "images/objets/coeur-plus-un.webp",  // Cœur magique (+1 vie) et « Une vie en plus » à la boutique
+  magic:  "images/objets/coeur-magique.webp",  // Cœur magique : il redonne 1 vie
+  life:   "images/objets/coeur-plus-un.webp",  // « Une vie en plus » à la boutique (icône seulement)
   coin:   "images/objets/piece-bouton.webp",   // Pièce d'or (+ l'or du porte-monnaie)
-  wasabi: "images/objets/wasabi.webp"          // Boule de wasabi (lancée par le Chef Sushi)
+  diamond:"images/objets/coeur-diamant.webp",  // Cœur en diamant (+ les diamants du porte-monnaie)
+  gift:   "images/objets/cadeau.webp",         // Boîte cadeau
+  scroll: "images/objets/parchemin.webp",      // Parchemin (+1 point de talent)
+  sushi:  "images/objets/sushi.webp",          // Sushi (gros panda)
+  cleaver:"images/objets/couperet.webp",       // Couperet
+  wasabi: "images/objets/wasabi.webp",         // Boule de wasabi (lancée par le Chef Sushi)
+  reborn: "images/objets/revivre.webp"         // Revivre (icône seulement)
 };
 // =====================================================================
 //  FONDS DES CHAPITRES — MOTIFS QUI DÉFILENT DU HAUT VERS LE BAS
@@ -113,6 +120,10 @@ var btnPause = document.getElementById("btnPause");
 var btnRestart = document.getElementById("btnRestart");
 var btnSound = document.getElementById("btnSound");
 var btnReborn = document.getElementById("btnReborn");
+function setRebornLabel(txt){ // garde l'icône Revivre devant le texte
+  var l = btnReborn && btnReborn.querySelector("[data-reborn-label]");
+  if (l) l.textContent = txt; else if (btnReborn) btnReborn.textContent = txt;
+}
 var rebornInfo = document.getElementById("rebornInfo");
 var totalsBox = document.getElementById("totalsBox");
 var totalsGrid = document.getElementById("totalsGrid");
@@ -283,7 +294,7 @@ var T = {
     i5t: "Couperet", i5p: "−1 vie", i5d: "Directement sorti de « L'amour aveugle ». Celui-là, on n'y touche pas, jamais.",
     i6t: "Pièce d'or", i6p: "+10 or · rare", i6d: "Une pièce en forme de bouton, qui brille. Elle ne donne pas de points, elle remplit ton compteur d'or.",
     i7t: "Cœur en diamant", i7p: "+1 diamant · très rare", i7d: "Le trésor du jeu : il scintille en bleu.",
-    i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur « +1 » qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
+    i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur magique qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
     i9t: "Boîte cadeau", i9p: "Surprise ! · rare", i9d: "Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).",
     parchT: "Parchemin", parchP: "+1 point de talent · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.",
     i10t: "Le niveau monte", i10d: "Tous les 100 points, tu montes d'un niveau : tout tombe un peu plus vite, et les couperets de plus en plus souvent.",
@@ -403,7 +414,7 @@ var T = {
     i5t: "Cleaver", i5p: "−1 life", i5d: "Straight out of “Blind Love”. This one, we never, ever touch.",
     i6t: "Gold coin", i6p: "+10 gold · rare", i6d: "A shiny button-shaped coin. It gives no points, it fills your gold counter.",
     i7t: "Diamond heart", i7p: "+1 diamond · very rare", i7d: "The game's treasure: it sparkles blue.",
-    i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing “+1” heart: it gives you 1 life back if you're missing one, otherwise nothing.",
+    i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing magic heart: it gives you 1 life back if you're missing one, otherwise nothing.",
     i9t: "Gift box", i9p: "Surprise! · rare", i9d: "What's inside? At random: 1 diamond, +20 gold or 1 life (nothing if your lives are full).",
     parchT: "Scroll", parchP: "+1 skill point · very rare", parchD: "About 1 object in 100. Catch it: the game pauses and the skill tree opens so you can place your point.",
     i10t: "Level up", i10d: "Every 100 points, you level up: everything falls a little faster, and cleavers more and more often.",
@@ -523,7 +534,7 @@ var T = {
     i5t: "Cuchillo", i5p: "−1 vida", i5d: "Directo de «Amor ciego». Ese no se toca, nunca.",
     i6t: "Moneda de oro", i6p: "+10 oro · raro", i6d: "Una moneda con forma de botón que brilla. No da puntos, llena tu contador de oro.",
     i7t: "Corazón de diamante", i7p: "+1 diamante · muy raro", i7d: "El tesoro del juego: brilla en azul.",
-    i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón «+1» que cura: te devuelve 1 vida si te falta una; si no, nada.",
+    i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón mágico que cura: te devuelve 1 vida si te falta una; si no, nada.",
     i9t: "Caja de regalo", i9p: "¡Sorpresa! · raro", i9d: "¿Qué hay dentro? Al azar: 1 diamante, +20 oro o 1 vida (nada si tus vidas están llenas).",
     parchT: "Pergamino", parchP: "+1 punto de skill · muy raro", parchD: "Aproximadamente 1 objeto de cada 100. Atrápalo: el juego se pausa y el árbol de skills se abre para colocar tu punto.",
     i10t: "Subida de nivel", i10d: "Cada 100 puntos subes de nivel: todo cae un poco más rápido, y los cuchillos cada vez más seguido.",
@@ -685,9 +696,9 @@ function applyLanguage(){
 // Images des objets (ITEM_IMAGES). Quand une image a fini de charger, les
 // objets pré-rendus sont refaits pour l'utiliser.
 var itemArt = {};
-var ITEM_IMG_BOX = { heart: 2.3, gold: 2.3, broken: 2.3, magic: 2.4, coin: 1.85, wasabi: 1.9 }; // taille de l'image × it.s
-var ITEM_IMG_GLOW = { gold: "rgba(255,181,32,.85)", magic: "rgba(255,236,242,.95)", coin: "rgba(255,181,32,.8)" };
-var ITEM_IMG_ROT = { coin: .4, wasabi: 0 };
+var ITEM_IMG_BOX = { heart: 2.3, gold: 2.3, broken: 2.3, magic: 2.3, coin: 1.85, wasabi: 1.9, diamond: 2.4, gift: 2.7, scroll: 2.8, sushi: 2.9, cleaver: 3.2 }; // taille de l'image × it.s
+var ITEM_IMG_GLOW = { gold: "rgba(255,181,32,.85)", magic: "rgba(255,92,162,.9)", coin: "rgba(255,181,32,.8)", diamond: "rgba(94,230,245,.9)", scroll: "rgba(243,226,184,.75)" };
+var ITEM_IMG_ROT = { coin: .4, wasabi: 0, scroll: .6 };
 var itemArtTimer = 0;
 function loadItemArt(){
   for (var k in ITEM_IMAGES){
@@ -781,6 +792,7 @@ function drawCoin(it){
 }
 
 function drawDiamondHeart(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   ctx.shadowColor = "rgba(94,230,245,.9)"; ctx.shadowBlur = 16;
@@ -818,6 +830,7 @@ function drawMagicHeart(it){
 }
 
 function drawGift(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   var w = it.s * 1.9, h = it.s * 1.55;
@@ -844,6 +857,7 @@ function drawGift(it){
 // Parchemin : un rouleau beige noué d'un ruban rouge, avec des lignes d'écriture.
 // C'est lui qui donne les points de skill (voir la capture dans la boucle de jeu).
 function drawScroll(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot * .6);
   var w = it.s * 1.75, h = it.s * 2.05;
@@ -877,6 +891,7 @@ function drawScroll(it){
 }
 
 function drawSushi(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   var w = it.s*2.1, h = it.s*1.15;
@@ -897,6 +912,7 @@ function drawSushi(it){
 }
 
 function drawCleaver(it){
+  if (drawItemImage(it)) return;
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   var w = it.s*2.2, h = it.s*1.5;
@@ -1933,7 +1949,7 @@ function mTrack(stat, value, isMax){
 }
 function daysToReset(){ return 7 - ((new Date().getDay() + 6) % 7); }
 var MINI_COIN = itemImg("coin", 16);
-var MINI_DIA = '<svg width="17" height="15" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>';
+var MINI_DIA = itemImg("diamond", 17);
 function renderMissions(){
   missionsCheckWeek();
   missionsResetEl.textContent = fmt(t("missionsReset"), { d: daysToReset() });
@@ -3778,19 +3794,19 @@ function bearSvg(c, w, uid){
 }
 var SHOP_ICON = {
   gold: itemImg("coin", 14),
-  dia: '<svg width="15" height="13" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="3"/></svg>',
+  dia: itemImg("diamond", 15),
   lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   clock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e6dcff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   shield: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#5ee6f5" stroke="#0e7f95" stroke-width="1.6"/><path d="M8.5 11.5 L11 14 L15.5 9.5" fill="none" stroke="#0b3d4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  life: itemImg("magic", 30),
+  life: itemImg("life", 30),
   magnet: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4 H9 V12 A3 3 0 0 0 15 12 V4 H19 V12 A7 7 0 0 1 5 12 Z" fill="#ff3b5c" stroke="#ffb3c0" stroke-width="1.2" stroke-linejoin="round"/><rect x="5" y="4" width="4" height="3" fill="#ddd0f7"/><rect x="15" y="4" width="4" height="3" fill="#ddd0f7"/></svg>',
-  scroll: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2" fill="#fff3cf" stroke="#b97a00" stroke-width="1.5"/><circle cx="5" cy="5.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><circle cx="19" cy="18.5" r="2" fill="#ffb520" stroke="#b97a00" stroke-width="1.2"/><path d="M8.5 9 H15.5 M8.5 12 H15.5 M8.5 15 H13" stroke="#b97a00" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  scroll: itemImg("scroll", 28),
   chest: '<svg width="76" height="64" viewBox="0 0 76 64" aria-hidden="true"><rect x="6" y="26" width="64" height="34" rx="6" fill="#a0612c" stroke="#5c3412" stroke-width="2.5"/><path d="M6 30 C6 14 18 6 38 6 C58 6 70 14 70 30 Z" fill="#c27a3a" stroke="#5c3412" stroke-width="2.5"/><rect x="31" y="24" width="14" height="16" rx="3" fill="#ffb520" stroke="#8a5a00" stroke-width="2"/><path d="M6 44 H70" stroke="#5c3412" stroke-width="2" stroke-dasharray="5 4"/></svg>',
-  bigDia: '<svg width="40" height="36" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2.5"/></svg>'
+  bigDia: itemImg("diamond", 40)
 };
 var SHOP_WALLET = '<div class="wallet" role="status">' +
   '<span class="wallet-item">' + itemImg("coin", 19) + '<span class="w-label" data-shop-label="lGold"></span><b class="w-gold js-gold"></b></span>' +
-  '<span class="wallet-item"><svg width="20" height="18" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg><span class="w-label" data-shop-label="lDiamonds"></span><b class="w-dia js-diamonds"></b></span>' +
+  '<span class="wallet-item">' + itemImg("diamond", 20) + '<span class="w-label" data-shop-label="lDiamonds"></span><b class="w-dia js-diamonds"></b></span>' +
   '</div>';
 
 // ----- Affichage -----
@@ -4130,11 +4146,11 @@ function updateProgressBadge(){
   btnProgress.classList.toggle("has-badge", any);
 }
 var PROG_ICON = {
-  heart: '<svg width="22" height="20" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff5ca2" stroke="#b31257" stroke-width="2.5"/></svg>',
+  heart: itemImg("heart", 22),
   play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d7f651" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 L15.5 12 L10 15.5 Z" fill="#d7f651"/></svg>',
   clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5ee6f5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   gold: itemImg("coin", 20),
-  diamond: '<svg width="22" height="20" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#7ce7f4" stroke="#0e9bb5" stroke-width="2"/></svg>',
+  diamond: itemImg("diamond", 22),
   combo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffcf4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 L4 14 H11 L10 22 L20 9 H13 Z" fill="#ffb520"/></svg>'
 };
 function renderProgress(){
@@ -4355,11 +4371,11 @@ function updateRebornUI(){
   if (rebornsUsed === 0){
     btnReborn.hidden = false;
     if (goldCoins >= 100){
-      btnReborn.textContent = t("rebornBtnGold");
+      setRebornLabel(t("rebornBtnGold"));
       btnReborn.disabled = false;
       rebornInfo.textContent = fmt(t("rebornReady"), { level: level });
     } else {
-      btnReborn.textContent = t("rebornBtnDiamond");
+      setRebornLabel(t("rebornBtnDiamond"));
       btnReborn.disabled = diamonds < 5;
       rebornInfo.textContent = diamonds >= 5
         ? fmt(t("rebornPayDiamond"), { level: level })
@@ -4367,7 +4383,7 @@ function updateRebornUI(){
     }
   } else if (rebornsUsed === 1){
     btnReborn.hidden = false;
-    btnReborn.textContent = t("rebornBtnDiamond");
+    setRebornLabel(t("rebornBtnDiamond"));
     btnReborn.disabled = diamonds < 5;
     rebornInfo.textContent = diamonds >= 5
       ? fmt(t("rebornReady"), { level: level })

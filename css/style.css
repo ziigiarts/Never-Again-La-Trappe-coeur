@@ -726,3 +726,4 @@ body:not(.in-game) .page{padding-top:14px}
 .lives img{width:22px;height:22px;flex:none}
 .lives img.off{opacity:.18;filter:grayscale(1)}
 .hud .lives img{width:16px;height:16px}
+.btn-reborn .reborn-ico{width:26px;height:26px;margin-right:8px;vertical-align:-7px;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box}
