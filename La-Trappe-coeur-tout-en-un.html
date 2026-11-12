@@ -1059,6 +1059,10 @@ body.home-on #homeHearts{display:block}
           <div class="rules-wrap">
             <h3 class="rules-h" data-i18n="rHowTitle">Comment jouer</h3>
             <p class="rules-p" data-i18n="rHowText">Touche l'écran et glisse ton doigt : Bouton suit, et s'arrête dès que tu lèves le doigt. Sur ordinateur : la souris ou les flèches ← →, et Espace ou P pour la pause. Attrape les cœurs, esquive le reste : ce que tu laisses tomber par terre ne te coûte rien.</p>
+            <div class="rule-item">
+              <div class="art" aria-hidden="true"><svg width="40" height="34" viewBox="0 0 48 40"><path d="M4 12 H18 M2 20 H16 M6 28 H18" stroke="#5ee6f5" stroke-width="3.4" stroke-linecap="round"/><path d="M24 8 L42 20 L24 32 Z" fill="#5ee6f5" stroke="#0e9bb5" stroke-width="2" stroke-linejoin="round"/></svg></div>
+              <div><h4 data-i18n="rDashT">Dash</h4><p data-i18n="rDashD">Glisse ton doigt très vite vers la gauche ou la droite : Bouton fait un bond rapide de ce côté. Au clavier : Maj, ou deux fois la même flèche. La petite barre bleue sous ses pieds montre quand il peut recommencer.</p></div>
+            </div>
 
             <h3 class="rules-h" data-i18n="legendTitle">Ce qui tombe du ciel</h3>
             <div class="rule-item">
@@ -1582,6 +1586,19 @@ var spawnTimer = 0, lastTime = 0;
 var pandaUntil = 0, hurtUntil = 0, shakeUntil = 0, slowUntil = 0;
 var soundOn = true, audioCtx = null;
 var keys = { left:false, right:false };
+// =====================================================================
+//  DASH : un élan rapide de Bouton
+//  Téléphone : glisse le doigt très vite vers la gauche ou la droite.
+//  Clavier : Maj (Shift), ou appuie deux fois vite sur une flèche.
+// =====================================================================
+var DASH = {
+  distance: 125,     // distance du dash (en pixels de jeu)
+  duration: 0.14,    // durée du dash, en secondes
+  cooldown: 1.1,     // temps avant de pouvoir refaire un dash, en secondes
+  swipeSpeed: 1.2    // vitesse du doigt qui déclenche le dash (pixels par milliseconde)
+};
+var dashT = 0, dashFrom = 0, dashTo = 0, dashDir = 1, dashReadyAt = 0, dashLastDir = 1, dashFlashT = 0;
+var lastArrowKey = "", lastArrowT = 0;
 var bear = { x: 210, targetX: 210 };
 var pointerActive = false, activePointerId = null;
 // Position du canvas à l'écran, mise en cache (lue au redimensionnement et
@@ -4004,6 +4021,7 @@ function sndMagic(){ beep(587, .11, "sine", .11); setTimeout(function(){ beep(88
 function sndShieldBreak(){ beep(740, .1, "triangle", .12); setTimeout(function(){ beep(494, .18, "triangle", .11); }, 80); }
 function sndGift(){ beep(659, .09, "triangle", .12); setTimeout(function(){ beep(880, .09, "triangle", .12); }, 70); setTimeout(function(){ beep(1108, .09, "triangle", .12); }, 140); setTimeout(function(){ beep(1479, .22, "triangle", .12); }, 210); }
 function sndBoss(){ beep(196, .25, "sawtooth", .09); setTimeout(function(){ beep(165, .25, "sawtooth", .09); }, 220); setTimeout(function(){ beep(131, .45, "sawtooth", .09); }, 440); }
+function sndDash(){ beep(320, .07, "triangle", .08); setTimeout(function(){ beep(640, .09, "triangle", .07); }, 40); }
 function sndWarn(){ beep(880, .06, "square", .05); }
 function sndBossHit(){ beep(523, .08, "square", .08); setTimeout(function(){ beep(392, .14, "square", .08); }, 60); }
 
@@ -4160,6 +4178,62 @@ function initBg(){
 // L'ourson cousu : grosse tête jaune, patch violet, œil bouton, corps violet, cœur dans les pattes.
 // En mode panda (après un sushi) : pelage blanc et noir, oreilles noires, taches autour
 // des yeux, et nettement plus gros.
+// Lance un dash vers la gauche (-1) ou la droite (1)
+function tryDash(dir, now){
+  if (state !== "playing" || dashT > 0 || now < dashReadyAt || !dir) return false;
+  var isPanda = now < pandaUntil || superPandaActive(now);
+  var half = Math.min(W / 2, (isPanda ? 64 : 46) * S);
+  var to = Math.max(half, Math.min(W - half, bear.x + dir * DASH.distance * S));
+  if (Math.abs(to - bear.x) < 10 * S) return false; // collé au mur : pas de dash
+  dashFrom = bear.x; dashTo = to; dashDir = dir; dashLastDir = dir;
+  dashT = DASH.duration;
+  dashReadyAt = now + (DASH.duration + DASH.cooldown) * 1000;
+  burstHeart(bear.x, H - 16*S, ["#ffffff", "#e6dcff", "#c9b8e8"], true);
+  sndDash();
+  return true;
+}
+// Traînées derrière Bouton pendant le dash, et petite jauge de recharge sous ses pieds
+function drawDashFx(now){
+  if (dashT > 0){
+    var k = dashT / DASH.duration;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < 4; i++){
+      var y = H - (30 + i * 22) * S;
+      var len = (40 + i * 8) * S * (0.4 + k);
+      ctx.beginPath();
+      ctx.moveTo(bear.x - dashDir * 34 * S, y);
+      ctx.lineTo(bear.x - dashDir * (34 * S + len), y);
+      ctx.strokeStyle = "rgba(200,248,255," + (0.85 * k).toFixed(3) + ")";
+      ctx.lineWidth = (4 - i * .6) * S;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+function drawDashBar(now){
+  if (state !== "playing") return;
+  var total = (DASH.duration + DASH.cooldown) * 1000;
+  var left = dashReadyAt - now;
+  var w = 44 * S, y2 = H - 9 * S;
+  if (left > 0){
+    var f = 1 - left / total;
+    ctx.save();
+    ctx.globalAlpha = .85;
+    rr(bear.x - w/2, y2 - 2.5*S, w, 5*S, 2.5*S); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fill();
+    rr(bear.x - w/2, y2 - 2.5*S, Math.max(5*S, w * f), 5*S, 2.5*S); ctx.fillStyle = "#5ee6f5"; ctx.fill();
+    ctx.restore();
+    dashFlashT = 1;
+  } else if (dashFlashT > 0){
+    // le dash est prêt : petit éclair bleu
+    dashFlashT = Math.max(0, dashFlashT - 0.06);
+    ctx.save();
+    ctx.globalAlpha = dashFlashT;
+    rr(bear.x - w/2, y2 - 2.5*S, w, 5*S, 2.5*S); ctx.fillStyle = "#c8f8ff"; ctx.fill();
+    ctx.restore();
+  }
+}
+
 function drawBear(now){
   // Super ourson (bonus) : l'ourson garde ses couleurs, devient géant et doré.
   // Gros panda (sushi) : pelage panda. Le super ourson l'emporte s'ils se cumulent.
@@ -4458,7 +4532,14 @@ function loop(ts){
     // Suivi du doigt / de la souris : les événements ne font qu'enregistrer
     // la position la plus fraîche ; la boucle avance l'ourson vers elle à
     // chaque image (amorti exponentiel rapide + plafond de vitesse).
-    var following = followActive(now);
+    // Dash en cours : Bouton file vers sa destination (ralenti à la fin)
+    if (dashT > 0){
+      dashT = Math.max(0, dashT - dt);
+      var kD = 1 - dashT / DASH.duration; kD = 1 - (1 - kD) * (1 - kD);
+      bear.x = Math.max(half, Math.min(W - half, dashFrom + (dashTo - dashFrom) * kD));
+      bear.targetX = bear.x;
+    }
+    var following = dashT <= 0 && followActive(now);
     if (following){
       if (canvasWidth > 0){
         var scaleF = W / canvasWidth;
@@ -4474,7 +4555,7 @@ function loop(ts){
         if (Math.abs(aimF - bear.x) < 0.4) bear.x = aimF;
         bear.targetX = bear.x; // le clavier repart d'ici si le doigt se lève
       }
-    } else {
+    } else if (dashT <= 0) {
       if (followWas) bear.targetX = bear.x;
       bear.x = bear.targetX;
     }
@@ -4500,7 +4581,9 @@ function loop(ts){
   // Le boss est dessiné derrière le combo, l'ourson et les objets
   drawBoss(now);
   drawCombo();
+  drawDashFx(now);
   var catchInfo = drawBear(now);
+  drawDashBar(now);
   lastCatchInfo = catchInfo;
 
   // Objets qui tombent
@@ -4838,6 +4921,19 @@ var chapterBannerT = null;
       shopLockedStory: "Final de la historia", shopBeatStory: "Termina la historia",
       shopToastLockedStory: "Vence al Jefe final del capítulo 3 para ganarlo."
     }
+  };
+  for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
+})();
+
+// Textes du dash
+(function addDashTexts(){
+  var add = {
+    fr: { rDashT: "Dash", rDashD: "Glisse ton doigt très vite vers la gauche ou la droite : Bouton fait un bond rapide de ce côté. Au clavier : Maj, ou deux fois la même flèche. La petite barre bleue sous ses pieds montre quand il peut recommencer.",
+          popDashHint: "Astuce : glisse vite ton doigt pour un dash !" },
+    en: { rDashT: "Dash", rDashD: "Swipe your finger very fast to the left or right: Button makes a quick leap that way. On a keyboard: Shift, or the same arrow twice. The little blue bar under his feet shows when he can do it again.",
+          popDashHint: "Tip: swipe fast for a dash!" },
+    es: { rDashT: "Dash", rDashD: "Desliza el dedo muy rápido a la izquierda o a la derecha: Botón da un salto rápido hacia ese lado. Con teclado: Mayús, o dos veces la misma flecha. La barrita azul bajo sus pies muestra cuándo puede repetirlo.",
+          popDashHint: "Consejo: ¡desliza rápido para un dash!" }
   };
   for (var l in add) if (T[l]) for (var k in add[l]) T[l][k] = add[l][k];
 })();
@@ -5708,6 +5804,7 @@ function startGame(){
   renderSkillGrids();
   items = []; popups = []; particles = [];
   pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
+  dashT = 0; dashReadyAt = 0; dashFlashT = 0;
   spawnTimer = 0.3;
   setPill(null);
   applyShopBoosts(); // coups de pouce achetés à la boutique
@@ -5732,6 +5829,14 @@ function startGame(){
   // Titre du chapitre au début de la partie
   var thisRun = ++runSeq;
   if (playMode === "story") setTimeout(function(){ if (thisRun === runSeq && (state === "playing" || state === "skill")) showChapterBanner(); }, 120);
+  // Astuce du dash : montrée au début des 3 premières parties
+  try {
+    var dashHints = parseInt(localStorage.getItem("neverAgain.dashHint") || "0", 10) || 0;
+    if (dashHints < 3){
+      localStorage.setItem("neverAgain.dashHint", String(dashHints + 1));
+      setTimeout(function(){ if (thisRun === runSeq && state === "playing") addPopup(W/2, H*0.62, t("popDashHint"), "#5ee6f5"); }, 3000);
+    }
+  } catch (eH) {}
   // Points de talent du départ (chapitre 2 ou 3) : l'arbre s'ouvre après un court instant
   if (skillPoints > 0) setTimeout(function(){ if (thisRun === runSeq && state === "playing" && skillPoints > 0) openSkillChoice(); }, 1100);
 }
@@ -5807,7 +5912,8 @@ function doReborn(){
   lives = maxLives; // on repart avec toutes ses vies, bonus gardés
   combo = 0;
   items = []; popups = []; particles = [];
-  pandaUntil = 0; hurtUntil = 0; shakeUntil = 0; wasabiUntil = 0;
+  pandaUntil = 0; hurtUntil = 0; shakeUntil = 0;
+  dashT = 0; dashReadyAt = 0; dashFlashT = 0; wasabiUntil = 0;
   // Si on est mort pendant un boss, le combat reprend (même vie du boss), avec un petit répit
   if (boss){ boss.warnings = []; boss.attackT = 1.6; boss.spoolT = 1.2; }
   spawnTimer = 0.4;
@@ -5924,6 +6030,14 @@ var ignoreMouseUntil = 0;
 
 function recordInput(clientX, kind, ts){
   if (kind === "mouse" && ts < ignoreMouseUntil) return;
+  // Doigt glissé très vite : dash dans cette direction
+  if (kind !== "mouse" && inputDown && lastSampleX !== null){
+    var dtS = ts - lastSampleT;
+    if (dtS > 2 && dtS < 90){
+      var vS = (clientX - lastSampleX) / dtS;
+      if (Math.abs(vS) >= DASH.swipeSpeed) tryDash(vS > 0 ? 1 : -1, performance.now());
+    }
+  }
   inputX = clientX;
   inputKind = kind;
   inputT = ts;
@@ -6003,8 +6117,17 @@ canvas.addEventListener("touchcancel", endTouch);
 window.addEventListener("keydown", function(e){
   var onBtn = e.target && e.target.tagName === "BUTTON";
   var inGame = (state === "playing" || state === "paused");
-  if (e.key === "ArrowLeft"){ keys.left = true; inputX = null; if (inGame) e.preventDefault(); }
-  if (e.key === "ArrowRight"){ keys.right = true; inputX = null; if (inGame) e.preventDefault(); }
+  if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.repeat){
+    // deux appuis rapides sur la même flèche = dash
+    var nowK = performance.now();
+    if (state === "playing" && lastArrowKey === e.key && nowK - lastArrowT < 260) tryDash(e.key === "ArrowLeft" ? -1 : 1, nowK);
+    lastArrowKey = e.key; lastArrowT = nowK;
+  }
+  if (e.key === "ArrowLeft"){ keys.left = true; inputX = null; dashLastDir = -1; if (inGame) e.preventDefault(); }
+  if (e.key === "ArrowRight"){ keys.right = true; inputX = null; dashLastDir = 1; if (inGame) e.preventDefault(); }
+  if (e.key === "Shift" && state === "playing"){
+    tryDash(keys.left && !keys.right ? -1 : (keys.right && !keys.left ? 1 : dashLastDir), performance.now());
+  }
   if ((e.key === " " || e.key === "Enter") && state === "idle" && !overlayStart.hidden && !onBtn){
     e.preventDefault(); openStory(); return;
   }
