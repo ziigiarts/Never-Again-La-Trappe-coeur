@@ -16,7 +16,7 @@ var BOSS_IMAGES = {
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
   final:   "images/boss-final.webp", // Le Boss final (chapitre 3) — dessin de l'auteur (nom et attaques à venir)
   spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
-  chopsticks: "",             // Baguettes du Chef Sushi (elles remplacent la bobine pendant son combat)
+  chopsticks: "",             // Baguettes du Chef Sushi (il les lance comme des couperets : −1 vie)
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
 };
 
@@ -425,8 +425,8 @@ var T = {
     rBossTitle: "Boss : tous les 10 niveaux",
     rBossText: "Aux niveaux 10, 20, 30… un boss arrive en haut de l'écran et les objets normaux arrêtent de tomber. Attrape les bobines de fil qu'il laisse tomber pour vider sa barre de vie. Victoire : +100 points, +3 diamants et un parchemin. Le Boucher aveugle et le Chef Sushi viennent à tour de rôle, un peu plus solides à chaque retour.",
     bButcherP: "Niveaux 10, 30, 50…", bButcherD: "Sorti de « L'amour aveugle ». Il ne voit rien, alors il lance ses couperets un peu au hasard. Une ligne rouge et une ombre montrent où chacun va tomber : sors de la zone ! Plus il est blessé, plus il en lance.",
-    bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. De temps en temps, il lance aussi ses couperets de cuisine : une ligne rouge montre où ils vont tomber. Plus il est blessé, plus il en lance.",
-    chopT: "Baguettes du Chef", chopP: "−1 vie au boss", chopD: "Pendant son combat, le Chef Sushi lance ses baguettes au lieu des bobines. Attrape-les en l'air, ou va les ramasser quand elles se plantent dans le sol : elles restent quelques secondes.",
+    bChefP: "Niveaux 20, 40, 60…", bChefD: "Sorti de « Trop de sushis ! ». Il fait pleuvoir des sushis (gros panda, donc plus facile à toucher) et des boules de wasabi. De temps en temps, il lance aussi ses baguettes : une ligne rouge montre où elles vont tomber. Plus il est blessé, plus il en lance.",
+    chopT: "Baguettes du Chef", chopP: "−1 vie", chopD: "Le Chef Sushi lance ses baguettes comme le Boucher lance ses couperets : une ligne rouge montre où elles vont tomber. Écarte-toi ! Elles se plantent dans le sol un instant, sans danger. Pour le blesser, attrape les bobines de fil.",
     spoolT: "Bobine de fil", spoolP: "−1 vie au boss", spoolD: "Elle tombe seulement pendant un boss. Attrape-la pour recoudre ton cœur… et blesser le boss.",
     wasabiT: "Boule de wasabi", wasabiP: "Ralenti 3 sec. · −5 points", wasabiD: "Lancée par le Chef Sushi. Ça pique ! Bouton avance 2 fois moins vite et ton combo retombe à zéro. Lancée contre un mur, elle descend en zigzag d'un mur à l'autre, puis s'écrase au sol : suis sa trajectoire et écarte-toi. Une fois le Chef vaincu, il en tombe parfois jusqu'à la fin de la partie."
   },
@@ -545,8 +545,8 @@ var T = {
     rBossTitle: "Bosses: every 10 levels",
     rBossText: "At levels 10, 20, 30… a boss appears at the top of the screen and normal objects stop falling. Catch the thread spools it drops to empty its health bar. Victory: +100 points, +3 diamonds and a scroll. The Blind Butcher and the Sushi Chef take turns, a little tougher each time they come back.",
     bButcherP: "Levels 10, 30, 50…", bButcherD: "Straight out of “Blind Love”. He can't see a thing, so he throws his cleavers almost at random. A red line and a shadow show where each one will land: get out of the way! The more hurt he is, the more he throws.",
-    bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. Now and then he also throws his kitchen cleavers: a red line shows where they will land. The more hurt he is, the more he throws.",
-    chopT: "Chef's chopsticks", chopP: "−1 boss health", chopD: "During his fight, the Sushi Chef throws his chopsticks instead of spools. Catch them in the air, or go pick them up when they stick in the ground: they stay a few seconds.",
+    bChefP: "Levels 20, 40, 60…", bChefD: "Straight out of “Too Much Sushi!”. He rains down sushi (big panda, so easier to hit) and wasabi balls. Now and then he also throws his chopsticks: a red line shows where they will land. The more hurt he is, the more he throws.",
+    chopT: "Chef's chopsticks", chopP: "−1 life", chopD: "The Sushi Chef throws his chopsticks like the Butcher throws his cleavers: a red line shows where they will land. Step aside! They stick in the ground for a moment, harmless. To hurt him, catch the spools of thread.",
     spoolT: "Thread spool", spoolP: "−1 boss health", spoolD: "It only falls during a boss. Catch it to stitch your heart… and hurt the boss.",
     wasabiT: "Wasabi ball", wasabiP: "Slowed 3 sec. · −5 points", wasabiD: "Thrown by the Sushi Chef. It burns! Button moves half as fast and your combo drops to zero. Thrown at a wall, it zigzags down from wall to wall, then goes splat on the floor: follow its path and step aside. Once the Chef is beaten, one sometimes falls until the end of the game."
   },
@@ -665,8 +665,8 @@ var T = {
     rBossTitle: "Jefes: cada 10 niveles",
     rBossText: "En los niveles 10, 20, 30… aparece un jefe arriba de la pantalla y los objetos normales dejan de caer. Atrapa los carretes de hilo que deja caer para vaciar su barra de vida. Victoria: +100 puntos, +3 diamantes y un pergamino. El Carnicero Ciego y el Chef Sushi se turnan, un poco más fuertes cada vez que vuelven.",
     bButcherP: "Niveles 10, 30, 50…", bButcherD: "Directo de «Amor ciego». No ve nada, así que lanza sus cuchillos casi al azar. Una línea roja y una sombra muestran dónde caerá cada uno: ¡apártate! Cuanto más herido está, más lanza.",
-    bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. De vez en cuando también lanza sus cuchillos de cocina: una línea roja muestra dónde caerán. Cuanto más herido está, más lanza.",
-    chopT: "Palillos del Chef", chopP: "−1 vida al jefe", chopD: "Durante su combate, el Chef Sushi lanza sus palillos en vez de carretes. Atrápalos en el aire o recógelos cuando se claven en el suelo: se quedan unos segundos.",
+    bChefP: "Niveles 20, 40, 60…", bChefD: "Directo de «¡Demasiado sushi!». Hace llover sushi (panda gigante, así que es más fácil que te den) y bolas de wasabi. De vez en cuando también lanza sus palillos: una línea roja muestra dónde caerán. Cuanto más herido está, más lanza.",
+    chopT: "Palillos del Chef", chopP: "−1 vida", chopD: "El Chef Sushi lanza sus palillos como el Carnicero lanza sus cuchillos: una línea roja muestra dónde caerán. ¡Apártate! Se clavan en el suelo un momento, sin peligro. Para herirlo, atrapa los carretes de hilo.",
     spoolT: "Carrete de hilo", spoolP: "−1 vida al jefe", spoolD: "Solo cae durante un jefe. Atrápalo para coser tu corazón… y herir al jefe.",
     wasabiT: "Bola de wasabi", wasabiP: "Lento 3 seg. · −5 puntos", wasabiD: "La lanza el Chef Sushi. ¡Pica! Botón avanza la mitad de rápido y tu combo vuelve a cero. Lanzada contra una pared, baja en zigzag de una pared a otra y luego se aplasta en el suelo: sigue su trayectoria y apártate. Una vez vencido el Chef, a veces cae alguna hasta el final de la partida."
   }
@@ -996,11 +996,11 @@ function drawSpool(it){
   ctx.restore();
 }
 
-// Baguettes (Chef Sushi) : elles remplacent la bobine pendant son combat.
+// Baguettes (Chef Sushi) : il les lance comme des couperets annoncés (−1 vie).
 // Lancées en l'air, elles se plantent dans le sol si on les rate ; Bouton
 // peut alors aller les ramasser. Dessin de base — remplaçable par
 // une image dans BOSS_IMAGES.chopsticks (pointes vers le bas).
-var CHOPSTICKS_STAY = 4.5;   // secondes plantées dans le sol avant de disparaître
+var CHOPSTICKS_STAY = 1.5;   // secondes plantées dans le sol (sans danger) avant de disparaître
 function chopLen(it){ return it.s * 4; }
 function drawChopsticks(it){
   var s = it.s, L = chopLen(it);
@@ -1154,7 +1154,7 @@ function pickType(){
 // et un cœur ne tombe jamais pile en face d'un mauvais objet.
 var lastCatchInfo = null;
 function isGoodHeart(type){ return type === "heart" || type === "gold" || type === "magic" || type === "diamond"; }
-function isHazard(type){ return type === "cleaver" || type === "broken" || type === "bit"; }
+function isHazard(type){ return type === "cleaver" || type === "broken" || type === "bit" || type === "chopsticks"; }
 
 function fairGeometry(){
   var ci = lastCatchInfo;
@@ -1601,21 +1601,21 @@ function updateBoss(dt){
   // Bobines de fil : c'est en les attrapant qu'on blesse le boss
   boss.spoolT -= dt;
   if (boss.spoolT <= 0){
-    if (boss.kind === "chef"){
-      // Le Chef Sushi lance ses baguettes : elles se plantent dans le sol si on les rate
-      spawnBossItem("chopsticks", boss.x, by + 30*S, 230, (Math.random() - .5) * 160);
-      var cs = items[items.length - 1];
-      cs.vr = 0; cs.rot = Math.max(-.35, Math.min(.35, cs.vx / (cs.vy || 1))) * -1;
-    } else {
-      spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
-    }
+    // Bobine de fil (tous les boss) : l'attraper blesse le boss
+    spawnBossItem("spool", boss.x, by + 40*S, 125, (Math.random() - .5) * 70);
     boss.spoolT = 2.3 + Math.random() * 0.8;
   }
   // Boucher : quand l'avertissement est fini, le couperet tombe pile à cet endroit
   for (var i = boss.warnings.length - 1; i >= 0; i--){
     var w = boss.warnings[i];
     w.t -= dt;
-    if (w.t <= 0){ spawnBossItem("cleaver", w.x, by + 20*S, 600, 0); boss.warnings.splice(i, 1); }
+    if (w.t <= 0){
+      // Chef Sushi : des baguettes au lieu des couperets (elles se plantent dans le sol)
+      var wType = boss.kind === "chef" ? "chopsticks" : "cleaver";
+      spawnBossItem(wType, w.x, by + 20*S, 600, 0);
+      if (wType === "chopsticks"){ var cs = items[items.length - 1]; cs.vr = 0; cs.rot = 0; }
+      boss.warnings.splice(i, 1);
+    }
   }
   // Gardien : quand l'ombre a fini d'annoncer, la goutte de cœur tombe
   if (boss.drops){
@@ -1649,7 +1649,7 @@ function updateBoss(dt){
   } else if (boss.kind === "final"){
     gardienAttack(by, rage, margin);
   } else {
-    // Chef Sushi : une attaque sur trois, il lance ses couperets de cuisine,
+    // Chef Sushi : une attaque sur trois, il lance ses baguettes (comme des couperets),
     // annoncés par une ligne rouge comme ceux du Boucher (1, puis 2 quand il
     // est à moitié blessé). Le reste du temps, sushis et wasabi.
     boss.pattern = (boss.pattern || 0) + 1;
@@ -3394,8 +3394,8 @@ function loop(ts){
 
     if (state === "playing"){
       var caughtIt = it.planted
-        // baguettes plantées : Bouton les ramasse en passant dessus
-        ? Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .9
+        // baguettes plantées dans le sol : sans danger
+        ? false
         : it.ball
         // la boule de wasabi touche Bouton sur le corps (pas pendant qu'elle s'écrase)
         ? (it.splatT === undefined && Math.abs(it.x - catchInfo.x) < catchInfo.halfW * .45 + it.s * .3 && it.y > catchInfo.y)
@@ -3462,7 +3462,7 @@ function loop(ts){
           skillPoints++;
           addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
           openSkillChoice();
-        } else if (it.type === "spool" || it.type === "chopsticks"){
+        } else if (it.type === "spool"){
           totals.spool++; mTrack("spools", 1);
           hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
         } else if (it.type === "wasabi"){
@@ -3483,7 +3483,7 @@ function loop(ts){
           puddleSlowUntil = now + 1500;
           addPopup(it.x, it.y - 14, t("popSticky"), "#ff8a8a"); sndHurt();
           burstHeart(it.x, it.y, ["#ff3b5c", "#c2183f", "#ff8a8a"], true);
-        } else if (it.type === "cleaver" || it.type === "bit"){
+        } else if (it.type === "cleaver" || it.type === "bit" || it.type === "chopsticks"){
           if (superPandaActive(now)){
             addPopup(it.x, it.y - 14, t("popInvincible"), "#d7f651"); sndPanda();
           } else if (bonusShieldActive(now)){
