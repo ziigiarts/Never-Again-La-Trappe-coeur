@@ -335,7 +335,7 @@ body.in-game canvas{
   border:1.5px solid rgba(255,255,255,.28);
   border-radius:12px;padding:5px 4px 4px;
 }
-.bonus-slot svg{display:block}
+.bonus-slot svg,.bonus-slot img{display:block}
 .bonus-slot .slot-seconds{
   font-family:"Chewy",cursive;font-weight:800;font-size:.8rem;line-height:1;
   color:#fff;white-space:nowrap;
@@ -354,7 +354,7 @@ body.in-game canvas{
   border:1.5px solid rgba(255,181,32,.75);
   border-radius:12px;padding:5px 4px 4px;
 }
-.skill-slot svg{display:block}
+.skill-slot svg,.skill-slot img{display:block}
 .skill-slot .slot-lvl{
   font-family:"Chewy",cursive;font-weight:800;font-size:.72rem;line-height:1;
   color:var(--gold);white-space:nowrap;
@@ -734,3 +734,4 @@ body.home-on #homeHearts{display:block}
 .page, .top-wallet{position:relative;z-index:1}
 /* Pendant un boss : sa barre de vie est tout en haut, les bonus et talents descendent un peu */
 .stage-wrap.boss-on .bonus-rail, .stage-wrap.boss-on .left-rails{top:44px}
+.ico-art{object-fit:contain;display:inline-block;vertical-align:middle;-webkit-user-drag:none;pointer-events:none}

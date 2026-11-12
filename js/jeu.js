@@ -41,6 +41,8 @@ var ITEM_IMAGES = {
   cleaver:"images/objets/couperet.webp",       // Couperet
   wasabi: "images/objets/wasabi.webp",         // Boule de wasabi (lancée par le Chef Sushi)
   reborn: "images/objets/revivre.webp",        // Revivre (icône seulement)
+  drop:   "images/objets/goutte.webp",         // Gardien : goutte de cœur
+  bone:   "images/objets/os.webp",             // Gardien : petit os arraché du sac
   buttonOrange: "images/objets/bouton-orange.webp", // Gardien : bouton orange arraché du sac
   buttonViolet: "images/objets/bouton-violet.webp", // Gardien : bouton violet arraché du sac
   levelUp: "images/objets/coeur-niveau.webp",  // Règles : « Le niveau monte » (icône seulement)
@@ -1772,6 +1774,14 @@ function drawDrop(it){
   ctx.save();
   ctx.translate(it.x, it.y);
   var s = it.s;
+  var dIm = itemArt.drop;
+  if (dIm && dIm.complete && dIm.naturalWidth){
+    // goutte : dessin de l'auteur
+    var dh = s * 2.3, dw = dh * dIm.naturalWidth / dIm.naturalHeight;
+    ctx.drawImage(dIm, -dw/2, -s*1.15, dw, dh);
+    ctx.restore();
+    return;
+  }
   ctx.beginPath();
   ctx.moveTo(0, -s*1.1);
   ctx.bezierCurveTo(s*.2, -s*.5, s*.75, -s*.05, s*.75, s*.35);
@@ -1788,7 +1798,11 @@ function drawBit(it){
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.rot);
   var s = it.s;
-  if (it.variant === 2){
+  if (it.variant === 2 && itemArt.bone && itemArt.bone.complete && itemArt.bone.naturalWidth){
+    // petit os : dessin de l'auteur
+    var bw = s * 2.5, bh = bw * itemArt.bone.naturalHeight / itemArt.bone.naturalWidth;
+    ctx.drawImage(itemArt.bone, -bw/2, -bh/2, bw, bh);
+  } else if (it.variant === 2){
     // petit os
     ctx.fillStyle = "#f4efe6"; ctx.strokeStyle = "#3a2a3a"; ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2197,8 +2211,18 @@ function skillReqText(key){
 // Petit cadenas affiché sur les nœuds verrouillés.
 var SKILL_LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10 V7 a5 5 0 0 1 10 0 V10" fill="none" stroke="#ffb520" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="#ffb520"/><circle cx="12" cy="14.6" r="1.9" fill="#241536"/><rect x="11" y="14.6" width="2" height="3" fill="#241536"/></svg>';
 
+// Icônes des bonus et des talents dessinées par l'auteur (les autres restent en dessin de code)
+var ICON_ART = {
+  slowmo: "images/objets/icone-ralenti.webp",   // bonus Temps ralenti
+  shield: "images/objets/icone-bouclier.webp",  // bonus Bouclier (et bouclier de départ)
+  solid:  "images/objets/icone-robustesse.webp" // talent Robustesse
+};
+function iconArt(key, s){
+  return ICON_ART[key] ? '<img class="ico-art" src="' + ICON_ART[key] + '" width="' + s + '" height="' + s + '" alt="" draggable="false">' : "";
+}
 function skillIcon(key, size){
   var s = size || 40;
+  if (ICON_ART[key]) return iconArt(key, s);
   if (key === "solid") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 39 C8 27 3 19 3 12.5 C3 6 8 2.5 13.5 2.5 C18 2.5 21.5 5 23 8.5 C24.5 5 28 2.5 32.5 2.5 C38 2.5 43 6 43 12.5 C43 19 38 27 23 39 Z" fill="#ff3b5c" stroke="#c2183f" stroke-width="2"/><path d="M23 12 V26 M16 19 H30" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/></svg>';
   if (key === "speed") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M4 12 H22 M2 21 H26 M4 30 H22" stroke="#0e9bb5" stroke-width="3.4" stroke-linecap="round"/><path d="M30 8 L42 21 L30 34 L33 21 Z" fill="#ffb520" stroke="#d98a00" stroke-width="2" stroke-linejoin="round"/></svg>';
   if (key === "magnetPerm") return bonusIcon("magnet", s);
@@ -2445,6 +2469,7 @@ var currentBonusChoices = [];
 
 function bonusIcon(key, size){
   var s = size || 40;
+  if (ICON_ART[key]) return iconArt(key, s);
   if (key === "slowmo") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M18 2 h10 v4 h-10 Z" fill="#5b21b6"/><circle cx="23" cy="23" r="16" fill="#ffffff" stroke="#5b21b6" stroke-width="2.5"/><path d="M23 14 V23 L30 27" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="23" r="2.4" fill="#ff2e88"/></svg>';
   if (key === "points") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><text x="23" y="31" text-anchor="middle" font-family="\'Chewy\',sans-serif" font-weight="800" font-size="26" fill="#7c3aed">×2</text></svg>';
   if (key === "shield") return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 46 42" aria-hidden="true"><path d="M23 3 L38 8.5 V21 C38 30.5 32.5 36.5 23 40 C13.5 36.5 8 30.5 8 21 V8.5 Z" fill="#ffb520" stroke="#d98a00" stroke-width="2.2"/><path d="M23 12.5 C21.6 10.6 19 10.1 17.3 11.4 C15.3 12.9 15.2 15.9 17.1 18.3 C18.8 20.4 21.2 22.3 23 23.6 C24.8 22.3 27.2 20.4 28.9 18.3 C30.8 15.9 30.7 12.9 28.7 11.4 C27 10.1 24.4 10.6 23 12.5 Z" fill="#fff3cf"/></svg>';
