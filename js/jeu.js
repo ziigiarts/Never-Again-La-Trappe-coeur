@@ -15,8 +15,8 @@ var BOSS_IMAGES = {
   butcher: "images/boucher-aveugle.webp", // Le Boucher aveugle — dessin « L'amour aveugle »
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
   final:   "images/boss-final.webp", // Le Boss final (chapitre 3) — dessin de l'auteur (nom et attaques à venir)
-  spool:   "",                // Bobine de fil (on l'attrape pour blesser le boss)
-  chopsticks: "",             // Baguettes du Chef Sushi (il les lance comme des couperets : −1 vie)
+  spool:   "images/objets/bobine.webp",    // Bobine de fil (on l'attrape pour blesser le boss) — dessin de l'auteur
+  chopsticks: "images/objets/baguettes.webp", // Baguettes du Chef Sushi (pointes vers le bas) — dessin de l'auteur
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
 };
 
@@ -40,7 +40,13 @@ var ITEM_IMAGES = {
   sushi:  "images/objets/sushi.webp",          // Sushi (gros panda)
   cleaver:"images/objets/couperet.webp",       // Couperet
   wasabi: "images/objets/wasabi.webp",         // Boule de wasabi (lancée par le Chef Sushi)
-  reborn: "images/objets/revivre.webp"         // Revivre (icône seulement)
+  reborn: "images/objets/revivre.webp",        // Revivre (icône seulement)
+  buttonOrange: "images/objets/bouton-orange.webp", // Gardien : bouton orange arraché du sac
+  buttonViolet: "images/objets/bouton-violet.webp", // Gardien : bouton violet arraché du sac
+  levelUp: "images/objets/coeur-niveau.webp",  // Règles : « Le niveau monte » (icône seulement)
+  combo:  "images/objets/combo.webp",          // Règles : « Combo » (icône seulement)
+  petal:  "images/objets/petale-cerisier.webp",// Chapitre 2 : pétales de cerisier qui tombent
+  bgHeart:"images/objets/coeur-fond.webp"      // Chapitre 3 : cœurs qui flottent derrière le jeu
 };
 // =====================================================================
 //  FONDS DES CHAPITRES — MOTIFS QUI DÉFILENT DU HAUT VERS LE BAS
@@ -1787,6 +1793,10 @@ function drawBit(it){
     var ends = [[-s*.9, -s*.3], [-s*.9, s*.3], [s*.9, -s*.3], [s*.9, s*.3]];
     for (var e = 0; e < 4; e++){ ctx.beginPath(); ctx.arc(ends[e][0], ends[e][1], s*.3, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
     ctx.beginPath(); ctx.rect(-s*.85, -s*.18, s*1.7, s*.36); ctx.fill();
+  } else if (itemArt[it.variant === 0 ? "buttonOrange" : "buttonViolet"] && itemArt[it.variant === 0 ? "buttonOrange" : "buttonViolet"].naturalWidth){
+    // bouton : dessin de l'auteur
+    var bim = itemArt[it.variant === 0 ? "buttonOrange" : "buttonViolet"];
+    ctx.drawImage(bim, -s*.95, -s*.95, s*1.9, s*1.9);
   } else {
     // bouton
     var col = it.variant === 0 ? ["#ff8a1c", "#b34d00"] : ["#8a3fd1", "#4b1d7a"];
@@ -2885,7 +2895,13 @@ function drawPetals(kind, dt, now){
     ctx.translate(x, y); ctx.rotate(p.rot);
     ctx.scale(.45 + .55 * Math.abs(Math.cos(p.ph * .8)), 1); // le pétale se retourne en tombant
     ctx.beginPath();
-    if (kind === "cherry"){
+    var pim = kind === "cherry" ? itemArt.petal : null;
+    if (pim && pim.complete && pim.naturalWidth){
+      // pétale de cerisier : dessin de l'auteur
+      ctx.globalAlpha = Math.min(1, p.a * 1.7);
+      var pw = s * 2.1, ph2 = pw * pim.naturalHeight / pim.naturalWidth;
+      ctx.drawImage(pim, -pw/2, -ph2/2, pw, ph2);
+    } else if (kind === "cherry"){
       // pétale de cerisier : rond, avec la petite encoche en haut
       ctx.moveTo(0, s);
       ctx.bezierCurveTo(-s * 1.1, s * .3, -s * .9, -s * 1.0, -s * .25, -s * .85);
@@ -3250,8 +3266,15 @@ function loop(ts){
     b.y -= b.v * dt * 8;
     if (b.y < -0.05){ b.y = 1.05; b.x = Math.random(); }
     ctx.globalAlpha = b.a;
-    heartPath(b.x * W, b.y * H, b.s * S);
-    ctx.fillStyle = b.c; ctx.fill();
+    var hIm = (bgDrawn && bgShown === 2) ? itemArt.bgHeart : null; // chapitre 3 : cœur dessiné par l'auteur
+    if (hIm && hIm.complete && hIm.naturalWidth){
+      ctx.globalAlpha = Math.min(1, b.a * 2.4);
+      var hh = b.s * S * 2.4, hw = hh * hIm.naturalWidth / hIm.naturalHeight;
+      ctx.drawImage(hIm, b.x * W - hw/2, b.y * H - hh/2, hw, hh);
+    } else {
+      heartPath(b.x * W, b.y * H, b.s * S);
+      ctx.fillStyle = b.c; ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 
