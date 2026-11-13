@@ -71,7 +71,7 @@ var CHEF_CLEAVER_EVERY = 3;
 //  LE GARDIEN DES PETITS BOUTS DE TOI (Boss final, chapitre 3)
 //  Il alterne 3 attaques tirées du dessin :
 //   1. Pluie de cœurs : un éventail de cœurs rouges (à attraper) et brisés.
-//   2. Gouttes de cœur : annoncées par une ombre au sol ; elles laissent une
+//   2. Gouttes de cœur : annoncées par une ligne et une ombre au sol ; elles laissent une
 //      flaque qui ralentit Bouton (le dash aide à en sortir).
 //   3. Bouts arrachés : boutons et petits os de son sac « Toi », à esquiver
 //      comme des couperets (−1 vie).
@@ -1713,7 +1713,7 @@ function gardienAttack(by, rage, margin){
       spawnBossItem(typeH, boss.x, by + 10*S, 150 + Math.random() * 40 + rage * 50, spread * 210 + (Math.random() - .5) * 30);
     }
   } else if (kindA === 1){
-    // 2. Gouttes de cœur, annoncées par une ombre
+    // 2. Gouttes de cœur, annoncées par une ligne et une ombre
     var nd = GARDIEN.drops + (angry ? 1 : 0);
     for (var d = 0; d < nd; d++){
       var dx = d === 0 ? bear.x + (Math.random() - .5) * 70*S : margin + Math.random() * (W - 2*margin);
@@ -1958,8 +1958,10 @@ function drawBoss(now){
       ctx.globalAlpha = .25 + .55 * dp;
       ctx.beginPath(); ctx.ellipse(dW.x, H - 9*S, (10 + 20*dp) * S, (3 + 4*dp) * S, 0, 0, Math.PI*2);
       ctx.fillStyle = "#ff3b5c"; ctx.fill();
-      ctx.setLineDash([4, 6]); ctx.strokeStyle = "rgba(255,138,138,.6)"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(dW.x, H - 40*S - 90*S*(1 - dp)); ctx.lineTo(dW.x, H - 14*S); ctx.stroke();
+      // Ligne clignotante sur toute la hauteur, comme pour les couperets (demandé le 12 novembre)
+      ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(dp * 13));
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = "#ff5c7a"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(dW.x, by + 40*S); ctx.lineTo(dW.x, H - 14*S); ctx.stroke();
       ctx.restore();
     }
   }
@@ -3659,7 +3661,7 @@ var chapterBannerT = null;
       rStoryTitle: "Histoire et mode infini",
       rStoryText: "Le mode Histoire a 3 chapitres de 10 niveaux. Chacun se termine par un boss : le Boucher aveugle, le Chef Sushi, puis le Boss final. Un boss battu débloque le chapitre suivant pour toujours : si tu perds, tu reprends au début du chapitre. Quand tu passes au chapitre suivant, tu gardes tes talents et tes bonus ; une partie lancée depuis le menu repart de zéro. Bats le Boss final pour voir la fin et débloquer le mode infini, où les boss reviennent sans fin.",
       bFinalP: "Chapitre 3 · niveau 30",
-      bFinalD: "Il garde les petits bouts de toi dans son sac. Il fait pleuvoir des cœurs (attrape les rouges, laisse tomber les brisés), laisse couler des gouttes de cœur annoncées par une ombre (la flaque colle et ralentit : un dash t'en sort), et lance des bouts arrachés de son sac (−1 vie). À moitié blessé, il serre son sac et attaque plus vite.",
+      bFinalD: "Il garde les petits bouts de toi dans son sac. Il fait pleuvoir des cœurs (attrape les rouges, laisse tomber les brisés), laisse couler des gouttes de cœur annoncées par une ligne et une ombre (la flaque colle et ralentit : un dash t'en sort), et lance des bouts arrachés de son sac (−1 vie). À moitié blessé, il serre son sac et attaque plus vite.",
       boardSub: "Les 10 meilleurs joueurs du mode infini. Tes parties sont en rose : à toi de grimper !",
       shopLockedStory: "Fin de l'histoire", shopBeatStory: "Termine l'histoire",
       shopToastLockedStory: "Bats le Boss final du chapitre 3 pour la gagner."
@@ -3690,7 +3692,7 @@ var chapterBannerT = null;
       rStoryTitle: "Story and endless mode",
       rStoryText: "Story mode has 3 chapters of 10 levels. Each one ends with a boss: the Blind Butcher, the Sushi Chef, then the Final Boss. A boss you beat unlocks the next chapter for good: if you lose, you start again at the beginning of the chapter. When you move on to the next chapter, you keep your skills and bonuses; a game started from the menu starts from zero. Beat the Final Boss to see the ending and unlock endless mode, where the bosses keep coming back.",
       bFinalP: "Chapter 3 · level 30",
-      bFinalD: "He keeps the little pieces of you in his bag. He rains hearts (catch the red ones, let the broken ones fall), drips heart drops announced by a shadow (the puddle is sticky and slows you: a dash gets you out), and throws pieces torn from his bag (−1 life). Once half hurt, he squeezes his bag and attacks faster.",
+      bFinalD: "He keeps the little pieces of you in his bag. He rains hearts (catch the red ones, let the broken ones fall), drips heart drops announced by a line and a shadow (the puddle is sticky and slows you: a dash gets you out), and throws pieces torn from his bag (−1 life). Once half hurt, he squeezes his bag and attacks faster.",
       boardSub: "The 10 best endless mode players. Your games are in pink: time to climb!",
       shopLockedStory: "Story ending", shopBeatStory: "Finish the story",
       shopToastLockedStory: "Beat the Final Boss in chapter 3 to win it."
@@ -3721,7 +3723,7 @@ var chapterBannerT = null;
       rStoryTitle: "Historia y modo infinito",
       rStoryText: "El modo Historia tiene 3 capítulos de 10 niveles. Cada uno termina con un jefe: el Carnicero Ciego, el Chef Sushi y luego el Jefe final. Un jefe vencido desbloquea el capítulo siguiente para siempre: si pierdes, vuelves al inicio del capítulo. Al pasar al capítulo siguiente, conservas tus skills y bonus; una partida empezada desde el menú vuelve a cero. Vence al Jefe final para ver el final y desbloquear el modo infinito, donde los jefes vuelven sin fin.",
       bFinalP: "Capítulo 3 · nivel 30",
-      bFinalD: "Guarda los pedacitos de ti en su bolsa. Hace llover corazones (atrapa los rojos, deja caer los rotos), deja caer gotas de corazón anunciadas por una sombra (el charco es pegajoso y te frena: un dash te saca), y lanza trozos arrancados de su bolsa (−1 vida). Cuando está medio herido, aprieta su bolsa y ataca más rápido.",
+      bFinalD: "Guarda los pedacitos de ti en su bolsa. Hace llover corazones (atrapa los rojos, deja caer los rotos), deja caer gotas de corazón anunciadas por una línea y una sombra (el charco es pegajoso y te frena: un dash te saca), y lanza trozos arrancados de su bolsa (−1 vida). Cuando está medio herido, aprieta su bolsa y ataca más rápido.",
       boardSub: "Los 10 mejores jugadores del modo infinito. Tus partidas están en rosa: ¡a escalar!",
       shopLockedStory: "Final de la historia", shopBeatStory: "Termina la historia",
       shopToastLockedStory: "Vence al Jefe final del capítulo 3 para ganarlo."
