@@ -2880,6 +2880,17 @@ function drawBgTile(t, alpha){
   ctx.restore();
 }
 
+// Couleurs de l'interface selon le monde (12 novembre) : chaque chapitre prend la
+// palette de son fond (voir les blocs body[data-monde] à la fin de css/style.css).
+// -1 = couleurs normales (accueil, menus).
+var worldThemeShown = -2;
+function applyWorldTheme(idx){
+  if (idx === worldThemeShown) return;
+  worldThemeShown = idx;
+  if (idx >= 0) document.body.setAttribute("data-monde", String(idx + 1));
+  else document.body.removeAttribute("data-monde");
+}
+
 function drawChapterBg(now, dt){
   var idx = bgIndexNow();
   if (idx < 0) return false;
@@ -3289,6 +3300,7 @@ function loop(ts){
 
   // Fond du chapitre : motif qui défile vers le bas (sinon, les cœurs flottants)
   var bgDrawn = drawChapterBg(now, dt);
+  applyWorldTheme(bgDrawn && state !== "idle" ? bgShown : -1);
   var petalKind = bgDrawn ? CHAPTER_PETALS[bgShown] : "";
   if (petalKind) drawPetals(petalKind, dt, now);
   // Cœurs décoratifs du fond (chapitre 3, ou quand il n'y a pas de pétales)

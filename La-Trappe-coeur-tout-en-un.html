@@ -751,6 +751,40 @@ body.home-on #homeHearts{display:block}
 .stage-wrap.boss-on .bonus-rail, .stage-wrap.boss-on .left-rails{top:44px}
 .ico-art{object-fit:contain;display:inline-block;vertical-align:middle;-webkit-user-drag:none;pointer-events:none}
 
+/* ---------- Couleurs de chaque monde (12 novembre) ----------
+   Pendant une partie, l'interface prend la palette du fond du chapitre.
+   Monde 1 : fleurs (nuit, marguerites crème, pervenche, rose rouge, cœur jaune)
+   Monde 2 : sushis (riz crème, saumon, wasabi, sauce soja)
+   Monde 3 : cœurs (braise orange, rouge, lueur indigo) */
+body[data-monde]{transition:background-color .6s ease, color .6s ease}
+body[data-monde="1"]{
+  --bg:#110c1e; --bg-soft:#1c1631; --hud-bg:#1c1631;
+  --ink:#fbf5e6; --ink-soft:#c8c0e6;
+  --violet:#6d63dc; --violet-deep:#4b40b8;
+  --pink:#ff4d6a; --pink-soft:#3a1527;
+  --gold:#f2c230; --lime:#7fcf4a; --lime-bright:#a6e36b;
+  --stage:#07050e; --stage-2:#15102a; --line:#3a3168;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+}
+body[data-monde="2"]{
+  --bg:#141010; --bg-soft:#231b1a; --hud-bg:#231b1a;
+  --ink:#f5efdf; --ink-soft:#cdbda7;
+  --violet:#e8735c; --violet-deep:#b84f3c;
+  --pink:#ff8a72; --pink-soft:#3c221d;
+  --gold:#e9b44c; --lime:#97c43a; --lime-bright:#b6dc5a;
+  --stage:#0a0808; --stage-2:#1d1615; --line:#45342f;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+}
+body[data-monde="3"]{
+  --bg:#13040f; --bg-soft:#220a1d; --hud-bg:#220a1d;
+  --ink:#ffeef0; --ink-soft:#e8b4c4;
+  --violet:#ff5a1f; --violet-deep:#c8301f;
+  --pink:#ff3b6b; --pink-soft:#3e0c27;
+  --gold:#ffb23a; --red:#ff3b3b;
+  --stage:#080206; --stage-2:#1a0614; --line:#4c1739;
+  --shadow:0 18px 40px rgba(0,0,0,.55);
+}
+
 </style>
     <style>
 /* Never Again : La Trappe-cœur — boutique (look « vitrine » sombre) */
@@ -4284,6 +4318,17 @@ function drawBgTile(t, alpha){
   ctx.restore();
 }
 
+// Couleurs de l'interface selon le monde (12 novembre) : chaque chapitre prend la
+// palette de son fond (voir les blocs body[data-monde] à la fin de css/style.css).
+// -1 = couleurs normales (accueil, menus).
+var worldThemeShown = -2;
+function applyWorldTheme(idx){
+  if (idx === worldThemeShown) return;
+  worldThemeShown = idx;
+  if (idx >= 0) document.body.setAttribute("data-monde", String(idx + 1));
+  else document.body.removeAttribute("data-monde");
+}
+
 function drawChapterBg(now, dt){
   var idx = bgIndexNow();
   if (idx < 0) return false;
@@ -4693,6 +4738,7 @@ function loop(ts){
 
   // Fond du chapitre : motif qui défile vers le bas (sinon, les cœurs flottants)
   var bgDrawn = drawChapterBg(now, dt);
+  applyWorldTheme(bgDrawn && state !== "idle" ? bgShown : -1);
   var petalKind = bgDrawn ? CHAPTER_PETALS[bgShown] : "";
   if (petalKind) drawPetals(petalKind, dt, now);
   // Cœurs décoratifs du fond (chapitre 3, ou quand il n'y a pas de pétales)
