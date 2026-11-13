@@ -762,6 +762,9 @@ body[data-monde="2"]{
 }
 /* Monde 2 : touches de wasabi (cadre de la scène et liserés) */
 body[data-monde="2"] .stage-wrap{border-color:#a8dc3c}
+/* Monde 2 : bouton Pause vert wasabi (13 novembre) */
+body[data-monde="2"] .btn-main{background:#a8dc3c;color:#1f2d07;box-shadow:0 7px 0 #6f9a1f}
+body[data-monde="2"] .btn-main:active{box-shadow:0 3px 0 #6f9a1f}
 body[data-monde="3"]{
   --bg:#13040f; --bg-soft:#220a1d; --hud-bg:#220a1d;
   --ink:#ffeef0; --ink-soft:#e8b4c4;
