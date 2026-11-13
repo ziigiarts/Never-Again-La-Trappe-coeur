@@ -754,7 +754,7 @@ body.home-on #homeHearts{display:block}
 /* ---------- Couleurs de chaque monde (12 novembre) ----------
    Pendant une partie, l'interface prend la palette du fond du chapitre.
    Monde 1 : fleurs (nuit, marguerites crème, pervenche, rose rouge, cœur jaune)
-   Monde 2 : sushis (riz crème, saumon, wasabi, sauce soja)
+   Monde 2 : sushis (riz crème, saumon vif, wasabi, sauce soja) — revu le 13 novembre
    Monde 3 : cœurs (braise orange, rouge, lueur indigo) */
 body[data-monde]{transition:background-color .6s ease, color .6s ease}
 body[data-monde="1"]{
@@ -767,14 +767,16 @@ body[data-monde="1"]{
   --shadow:0 18px 40px rgba(0,0,0,.5);
 }
 body[data-monde="2"]{
-  --bg:#141010; --bg-soft:#231b1a; --hud-bg:#231b1a;
-  --ink:#f5efdf; --ink-soft:#cdbda7;
-  --violet:#e8735c; --violet-deep:#b84f3c;
-  --pink:#ff8a72; --pink-soft:#3c221d;
-  --gold:#e9b44c; --lime:#97c43a; --lime-bright:#b6dc5a;
-  --stage:#0a0808; --stage-2:#1d1615; --line:#45342f;
+  --bg:#1a1210; --bg-soft:#2a1d1a; --hud-bg:#2a1d1a;
+  --ink:#fff6e6; --ink-soft:#e2cdb4;
+  --violet:#ff7452; --violet-deep:#d94e33;
+  --pink:#ff9b7d; --pink-soft:#43231c;
+  --gold:#f5c24c; --lime:#a8dc3c; --lime-bright:#c4ef5e;
+  --stage:#0b0807; --stage-2:#241917; --line:#5a3b31;
   --shadow:0 18px 40px rgba(0,0,0,.5);
 }
+/* Monde 2 : touches de wasabi (cadre de la scène et liserés) */
+body[data-monde="2"] .stage-wrap{border-color:#a8dc3c}
 body[data-monde="3"]{
   --bg:#13040f; --bg-soft:#220a1d; --hud-bg:#220a1d;
   --ink:#ffeef0; --ink-soft:#e8b4c4;
@@ -4281,6 +4283,9 @@ var bgImgs = CHAPTER_BACKGROUNDS.map(function(src){
 var bgTiles = [];          // motifs prêts, par chapitre
 var bgScroll = 0;          // décalage vertical actuel, en px
 var bgShown = -1, bgPrev = -1, bgFadeStart = 0;
+// Voile sombre sur le fond de chaque chapitre (13 novembre) : les objets qui tombent
+// ressortent mieux. 0 = fond tel quel, 0.6 = très sombre. [chapitre 1, 2, 3]
+var BG_DIM = [0.42, 0.3, 0.45];
 var BG_FADE_MS = 1200;     // fondu entre deux fonds quand le chapitre change
 
 function bgIndexNow(){
@@ -4339,6 +4344,8 @@ function drawChapterBg(now, dt){
   var f = Math.min(1, (now - bgFadeStart) / BG_FADE_MS);
   if (f < 1 && bgPrev >= 0) drawBgTile(bgTile(bgPrev), 1 - f);
   drawBgTile(cur, bgPrev >= 0 ? f : 1);
+  var dim = BG_DIM[idx] || 0;
+  if (dim > 0){ ctx.save(); ctx.globalAlpha = dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   return true;
 }
 

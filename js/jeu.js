@@ -2843,6 +2843,9 @@ var bgImgs = CHAPTER_BACKGROUNDS.map(function(src){
 var bgTiles = [];          // motifs prêts, par chapitre
 var bgScroll = 0;          // décalage vertical actuel, en px
 var bgShown = -1, bgPrev = -1, bgFadeStart = 0;
+// Voile sombre sur le fond de chaque chapitre (13 novembre) : les objets qui tombent
+// ressortent mieux. 0 = fond tel quel, 0.6 = très sombre. [chapitre 1, 2, 3]
+var BG_DIM = [0.42, 0.3, 0.45];
 var BG_FADE_MS = 1200;     // fondu entre deux fonds quand le chapitre change
 
 function bgIndexNow(){
@@ -2901,6 +2904,8 @@ function drawChapterBg(now, dt){
   var f = Math.min(1, (now - bgFadeStart) / BG_FADE_MS);
   if (f < 1 && bgPrev >= 0) drawBgTile(bgTile(bgPrev), 1 - f);
   drawBgTile(cur, bgPrev >= 0 ? f : 1);
+  var dim = BG_DIM[idx] || 0;
+  if (dim > 0){ ctx.save(); ctx.globalAlpha = dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   return true;
 }
 
