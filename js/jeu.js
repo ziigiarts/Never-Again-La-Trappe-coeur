@@ -345,7 +345,7 @@ var T = {
     i7t: "Cœur en diamant", i7p: "+1 diamant · très rare", i7d: "Le trésor du jeu : il scintille en bleu.",
     i8t: "Cœur magique", i8p: "+1 vie · rare", i8d: "Le cœur magique qui soigne : il te redonne 1 vie s'il t'en manque une, sinon rien.",
     i9t: "Boîte cadeau", i9p: "Surprise ! · rare", i9d: "Qu'est-ce qu'il y a dedans ? Au hasard : 1 diamant, +20 or ou 1 vie (rien si tes vies sont pleines).",
-    parchT: "Parchemin", parchP: "+1 point de talent · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et l'arbre de talents s'ouvre pour placer ton point.",
+    parchT: "Parchemin", parchP: "Cartes bonus · très rare", parchD: "Environ 1 objet sur 100. Attrape-le : le jeu se met en pause et tu choisis 1 carte bonus parmi 3.",
     i10t: "Le niveau monte", i10d: "Tous les 100 points, tu montes d'un niveau : tout tombe un peu plus vite, et les couperets de plus en plus souvent.",
     originHtml: "<strong>D'où viennent les obstacles ?</strong> De la collection elle-même : le couperet traînait près de l'ours dans <strong>« L'amour aveugle »</strong>, les sushis débordaient dans <strong>« Trop de sushis ! »</strong>, et les cœurs brisés… c'est toute l'histoire de <strong>Never Again</strong>.",
     footerHtml: 'Un petit jeu de ZiiGi Arts <span class="sig">@ziigi.arts</span> — Bouton te dit merci.',
@@ -357,7 +357,7 @@ var T = {
     popSurpriseDiamond: "Surprise : +1 diamant !", popSurpriseGold: "Surprise : +20 or !",
     popSurpriseLife: "Surprise : +1 vie !",
     popShieldProtected: "Bouclier ! Protégé !", popShieldBroken: "Bouclier brisé !", popOuch: "Aïe !", popPanda: "Gros panda !", pillPanda: "Gros panda !",
-    popLevel: "Niveau {n} !", popScroll: "+1 point de talent !",
+    popLevel: "Niveau {n} !", popScroll: "+1 point de talent !", bonusSubScroll: "Parchemin attrapé !",
     finalScore: "Score : {score} · Record : {best} · Combo max : {combo}",
     rebornBtnGold: "Revivre — 100 or", rebornBtnDiamond: "Revivre — 5 diamants",
     rebornReady: "Tu repars au niveau {level}, avec toutes tes vies.",
@@ -378,7 +378,7 @@ var T = {
     pillSuperPanda: "Super Bouton !", popInvincible: "Invincible !", popFullLives: "Vies déjà pleines !",
     rbShield: "Il bloque le couperet, le cœur brisé et le wasabi, puis se brise. Il tient 1, 2 puis 3 coups selon son niveau. Le cœur magique ne donne jamais de bouclier.",
     rbPanda: "Bouton devient gros et invincible : aucun dégât.",
-    i11t: "Cartes bonus", i11d: "Tous les 5 niveaux, le jeu se met en pause : choisis 1 carte parmi 3. Chaque bonus monte jusqu'au niveau 3 et dure 5, 10 puis 15 secondes — sauf le bouclier, qui n'a pas de minuteur. Les icônes des bonus actifs s'affichent dans la fenêtre de jeu : à droite pour le temps ralenti et le X2, en haut pour le bouclier et le Super Bouton.",
+    i11t: "Cartes bonus", i11d: "Quand Bouton attrape un parchemin, le jeu se met en pause : choisis 1 carte parmi 3. Chaque bonus monte jusqu'au niveau 3 et dure 5, 10 puis 15 secondes — sauf le bouclier, qui n'a pas de minuteur. Les icônes des bonus actifs s'affichent dans la fenêtre de jeu : à droite pour le temps ralenti et le X2, en haut pour le bouclier et le Super Bouton.",
     boardBtn: "Classement", rulesBtn: "Règles", backBtn: "Retour",
     boardTitle: "Classement",
     boardSub: "Les 10 meilleurs joueurs. Tes parties sont en rose : à toi de grimper !",
@@ -398,7 +398,7 @@ var T = {
     rbSlow: "Les objets tombent moins vite.", skillsTitle: "Arbre de talents",
     skillPickSub: "Mets ton point dans 1 talent.",
     skillPointsLabel: "{n} point disponible", skillPointsLabelN: "{n} points disponibles",
-    skillPointsNone: "Aucun point pour l'instant — tu gagnes 1 point quand Bouton attrape un parchemin pendant une partie.",
+    skillPointsNone: "Aucun point pour l'instant — tu gagnes 1 point tous les 5 niveaux pendant une partie.",
     skillBarLabel: "Talents actifs",
     skillLvl: "Nv {n}",
     skillMaxed: "MAX",
@@ -411,7 +411,7 @@ var T = {
     sMagnetName: "Aimant", sMagnetDesc: "Les cœurs sont attirés vers Bouton de plus loin : +1 d'aimant par point.",
     sChanceName: "Chance", sChanceDesc: "+1 de chance par point : +2 % de cœurs dorés et de diamants.",
     rSkillsTitle: "Talents : permanents pendant la partie",
-    rSkillsText: "Contrairement aux bonus, un talent dure jusqu'à la fin de la partie, même quand tu passes au chapitre suivant. Chaque parchemin attrapé donne 1 point à placer, et chaque talent monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Talents et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
+    rSkillsText: "Contrairement aux bonus, un talent dure jusqu'à la fin de la partie, même quand tu passes au chapitre suivant. Tous les 5 niveaux, tu gagnes 1 point à placer, et chaque talent monte jusqu'au niveau 4. Leurs icônes s'affichent à gauche de la fenêtre de jeu. Talents et bonus repartent à zéro à chaque nouvelle partie. L'arbre se débloque dans l'ordre : Robustesse d'abord, puis Vitesse et Aimant (1 point dans Robustesse), puis Chance (1 point dans Vitesse ou Aimant). Cadenas : verrouillé. Branche dorée : palier suivant débloqué.",
     rsSolid: "+1 vie et +1 vie maximum par point.",
     rsSpeed: "Bouton se déplace plus vite.",
     rsMagnet: "Attire les cœurs de plus loin.",
@@ -465,7 +465,7 @@ var T = {
     i7t: "Diamond heart", i7p: "+1 diamond · very rare", i7d: "The game's treasure: it sparkles blue.",
     i8t: "Magic heart", i8p: "+1 life · rare", i8d: "The healing magic heart: it gives you 1 life back if you're missing one, otherwise nothing.",
     i9t: "Gift box", i9p: "Surprise! · rare", i9d: "What's inside? At random: 1 diamond, +20 gold or 1 life (nothing if your lives are full).",
-    parchT: "Scroll", parchP: "+1 skill point · very rare", parchD: "About 1 object in 100. Catch it: the game pauses and the skill tree opens so you can place your point.",
+    parchT: "Scroll", parchP: "Bonus cards · very rare", parchD: "About 1 object in 100. Catch it: the game pauses and you pick 1 bonus card out of 3.",
     i10t: "Level up", i10d: "Every 100 points, you level up: everything falls a little faster, and cleavers more and more often.",
     originHtml: "<strong>Where do the obstacles come from?</strong> From the collection itself: the cleaver was lying near Button in <strong>“Blind Love”</strong>, the sushi overflowed in <strong>“Too Much Sushi!”</strong>, and broken hearts… that's the whole story of <strong>Never Again</strong>.",
     footerHtml: 'A little game by ZiiGi Arts <span class="sig">@ziigi.arts</span> — Button says thank you.',
@@ -477,7 +477,7 @@ var T = {
     popSurpriseDiamond: "Surprise: +1 diamond!", popSurpriseGold: "Surprise: +20 gold!",
     popSurpriseLife: "Surprise: +1 life!",
     popShieldProtected: "Shield! Protected!", popShieldBroken: "Shield broken!", popOuch: "Ouch!", popPanda: "Big panda!", pillPanda: "Big panda!",
-    popLevel: "Level {n}!", popScroll: "+1 skill point!",
+    popLevel: "Level {n}!", popScroll: "+1 skill point!", bonusSubScroll: "Scroll caught!",
     finalScore: "Score: {score} · Best: {best} · Best combo: {combo}",
     rebornBtnGold: "Come back to life — 100 gold", rebornBtnDiamond: "Come back to life — 5 diamonds",
     rebornReady: "You restart at level {level}, with all your lives.",
@@ -498,7 +498,7 @@ var T = {
     pillSuperPanda: "Super Button!", popInvincible: "Invincible!", popFullLives: "Lives already full!",
     rbShield: "It blocks the cleaver, the broken heart and wasabi, then breaks. It takes 1, 2, then 3 hits depending on its level. The magic heart never gives a shield.",
     rbPanda: "Button turns big and invincible: no damage.",
-    i11t: "Bonus cards", i11d: "Every 5 levels, the game pauses: pick 1 card out of 3. Each bonus goes up to level 3 and lasts 5, 10, then 15 seconds — except the shield, which has no timer. Active bonus icons show in the game window: on the right for slow time and X2, at the top for the shield and Super Button.",
+    i11t: "Bonus cards", i11d: "When Button catches a scroll, the game pauses: pick 1 card out of 3. Each bonus goes up to level 3 and lasts 5, 10, then 15 seconds — except the shield, which has no timer. Active bonus icons show in the game window: on the right for slow time and X2, at the top for the shield and Super Button.",
     boardBtn: "Leaderboard", rulesBtn: "Rules", backBtn: "Back",
     boardTitle: "Leaderboard",
     boardSub: "The 10 best players. Your games are in pink: time to climb!",
@@ -518,7 +518,7 @@ var T = {
     rbSlow: "Objects fall more slowly.", skillsTitle: "Skill tree",
     skillPickSub: "Put your point into 1 skill.",
     skillPointsLabel: "{n} skill point available", skillPointsLabelN: "{n} skill points available",
-    skillPointsNone: "No points yet — you earn 1 point when Button catches a scroll during a game.",
+    skillPointsNone: "No points yet — you earn 1 point every 5 levels during a game.",
     skillBarLabel: "Active skills",
     skillLvl: "Lv {n}",
     skillMaxed: "MAX",
@@ -531,7 +531,7 @@ var T = {
     sMagnetName: "Magnet", sMagnetDesc: "Hearts are pulled toward Button from farther away: +1 magnet per point.",
     sChanceName: "Luck", sChanceDesc: "+1 luck per point: +2% golden hearts and diamond hearts.",
     rSkillsTitle: "Skills: last for the whole game",
-    rSkillsText: "Unlike bonuses, a skill lasts until the end of the game, even when you move on to the next chapter. Each scroll you catch gives 1 point to place, and each skill goes up to level 4. Their icons show on the left of the game window. Skills and bonuses start over at zero each new game. The tree unlocks in order: Toughness first, then Move speed and Magnet (1 point in Toughness), then Luck (1 point in Move speed or Magnet). Padlock: locked. Gold branch: next tier unlocked.",
+    rSkillsText: "Unlike bonuses, a skill lasts until the end of the game, even when you move on to the next chapter. Every 5 levels, you get 1 point to place, and each skill goes up to level 4. Their icons show on the left of the game window. Skills and bonuses start over at zero each new game. The tree unlocks in order: Toughness first, then Move speed and Magnet (1 point in Toughness), then Luck (1 point in Move speed or Magnet). Padlock: locked. Gold branch: next tier unlocked.",
     rsSolid: "+1 life and +1 maximum life per point.",
     rsSpeed: "Button moves faster.",
     rsMagnet: "Pulls hearts from farther away.",
@@ -585,7 +585,7 @@ var T = {
     i7t: "Corazón de diamante", i7p: "+1 diamante · muy raro", i7d: "El tesoro del juego: brilla en azul.",
     i8t: "Corazón mágico", i8p: "+1 vida · raro", i8d: "El corazón mágico que cura: te devuelve 1 vida si te falta una; si no, nada.",
     i9t: "Caja de regalo", i9p: "¡Sorpresa! · raro", i9d: "¿Qué hay dentro? Al azar: 1 diamante, +20 oro o 1 vida (nada si tus vidas están llenas).",
-    parchT: "Pergamino", parchP: "+1 punto de skill · muy raro", parchD: "Aproximadamente 1 objeto de cada 100. Atrápalo: el juego se pausa y el árbol de skills se abre para colocar tu punto.",
+    parchT: "Pergamino", parchP: "Cartas bonus · muy raro", parchD: "Aproximadamente 1 objeto de cada 100. Atrápalo: el juego se pausa y eliges 1 carta bonus de 3.",
     i10t: "Subida de nivel", i10d: "Cada 100 puntos subes de nivel: todo cae un poco más rápido, y los cuchillos cada vez más seguido.",
     originHtml: "<strong>¿De dónde vienen los obstáculos?</strong> De la propia colección: el cuchillo estaba junto al oso en <strong>«Amor ciego»</strong>, el sushi rebosaba en <strong>«¡Demasiado sushi!»</strong>, y los corazones rotos… esa es toda la historia de <strong>Never Again</strong>.",
     footerHtml: 'Un jueguito de ZiiGi Arts <span class="sig">@ziigi.arts</span> — Botón te dice gracias.',
@@ -597,7 +597,7 @@ var T = {
     popSurpriseDiamond: "¡Sorpresa: +1 diamante!", popSurpriseGold: "¡Sorpresa: +20 oro!",
     popSurpriseLife: "¡Sorpresa: +1 vida!",
     popShieldProtected: "¡Escudo! ¡Protegido!", popShieldBroken: "¡Escudo roto!", popOuch: "¡Ay!", popPanda: "¡Panda gigante!", pillPanda: "¡Panda gigante!",
-    popLevel: "¡Nivel {n}!", popScroll: "¡+1 punto de skill!",
+    popLevel: "¡Nivel {n}!", popScroll: "¡+1 punto de skill!", bonusSubScroll: "¡Pergamino atrapado!",
     finalScore: "Puntos: {score} · Récord: {best} · Combo máx.: {combo}",
     rebornBtnGold: "Volver a la vida — 100 oro", rebornBtnDiamond: "Volver a la vida — 5 diamantes",
     rebornReady: "Vuelves al nivel {level}, con todas tus vidas.",
@@ -618,7 +618,7 @@ var T = {
     pillSuperPanda: "¡Súper Botón!", popInvincible: "¡Invencible!", popFullLives: "¡Vidas ya llenas!",
     rbShield: "Bloquea el cuchillo, el corazón roto y el wasabi, y luego se rompe. Aguanta 1, 2 y luego 3 golpes según su nivel. El corazón mágico nunca da un escudo.",
     rbPanda: "Botón se vuelve grande e invencible: ningún daño.",
-    i11t: "Cartas bonus", i11d: "Cada 5 niveles, el juego se pausa: elige 1 carta de 3. Cada bonus sube hasta el nivel 3 y dura 5, 10 y luego 15 segundos — salvo el escudo, que no tiene temporizador. Los iconos de los bonus activos se muestran en la ventana de juego: a la derecha el tiempo lento y el X2, arriba el escudo y el Súper Botón.",
+    i11t: "Cartas bonus", i11d: "Cuando Botón atrapa un pergamino, el juego se pausa: elige 1 carta de 3. Cada bonus sube hasta el nivel 3 y dura 5, 10 y luego 15 segundos — salvo el escudo, que no tiene temporizador. Los iconos de los bonus activos se muestran en la ventana de juego: a la derecha el tiempo lento y el X2, arriba el escudo y el Súper Botón.",
     boardBtn: "Clasificación", rulesBtn: "Reglas", backBtn: "Volver",
     boardTitle: "Clasificación",
     boardSub: "Los 10 mejores jugadores. Tus partidas están en rosa: ¡a escalar!",
@@ -638,7 +638,7 @@ var T = {
     rbSlow: "Los objetos caen más despacio.", skillsTitle: "Árbol de skills",
     skillPickSub: "Pon tu punto en 1 skill.",
     skillPointsLabel: "{n} punto disponible", skillPointsLabelN: "{n} puntos disponibles",
-    skillPointsNone: "Todavía no tienes puntos — ganas 1 punto cuando Botón atrapa un pergamino durante una partida.",
+    skillPointsNone: "Todavía no tienes puntos — ganas 1 punto cada 5 niveles durante una partida.",
     skillBarLabel: "Skills activos",
     skillLvl: "Nv {n}",
     skillMaxed: "MÁX",
@@ -651,7 +651,7 @@ var T = {
     sMagnetName: "Imán", sMagnetDesc: "Los corazones son atraídos hacia Botón desde más lejos: +1 de imán por punto.",
     sChanceName: "Suerte", sChanceDesc: "+1 de suerte por punto: +2 % de corazones dorados y de diamante.",
     rSkillsTitle: "Skills: duran toda la partida",
-    rSkillsText: "A diferencia de los bonus, un skill dura hasta el final de la partida, incluso cuando pasas al capítulo siguiente. Cada pergamino atrapado da 1 punto para colocar, y cada skill sube hasta el nivel 4. Sus iconos se muestran a la izquierda de la ventana de juego. Skills y bonus vuelven a cero en cada partida nueva. El árbol se desbloquea en orden: Robustez primero, luego Velocidad e Imán (1 punto en Robustez), luego Suerte (1 punto en Velocidad o Imán). Candado: bloqueado. Rama dorada: siguiente nivel desbloqueado.",
+    rSkillsText: "A diferencia de los bonus, un skill dura hasta el final de la partida, incluso cuando pasas al capítulo siguiente. Cada 5 niveles ganas 1 punto para colocar, y cada skill sube hasta el nivel 4. Sus iconos se muestran a la izquierda de la ventana de juego. Skills y bonus vuelven a cero en cada partida nueva. El árbol se desbloquea en orden: Robustez primero, luego Velocidad e Imán (1 punto en Robustez), luego Suerte (1 punto en Velocidad o Imán). Candado: bloqueado. Rama dorada: siguiente nivel desbloqueado.",
     rsSolid: "+1 vida y +1 vida máxima por punto.",
     rsSpeed: "Botón se mueve más rápido.",
     rsMagnet: "Atrae los corazones desde más lejos.",
@@ -2368,6 +2368,11 @@ var bonusShieldHits = 0;
 // du mode Histoire jusqu'à ce qu'un objet le brise.
 var shopShieldAlive = false;
 var nextBonusLevel = 5;
+// Talents et bonus échangés (13 novembre) : tous les 5 niveaux, on gagne 1 point
+// de talent (l'arbre s'ouvre) ; un parchemin attrapé ouvre les cartes bonus.
+// false = l'ancien fonctionnement (cartes bonus tous les 5 niveaux, parchemin = 1 point de talent).
+var SWAP_REWARDS = true;
+var bonusFromScroll = false;
 var lastBonusRailHtml = null;
 
 function bonusDuration(key, lvl){
@@ -2515,7 +2520,7 @@ function renderBonusBar(now){
 }
 
 function renderBonusCards(choices){
-  bonusSub.textContent = fmt(t("bonusSub"), { n: level });
+  bonusSub.textContent = bonusFromScroll ? t("bonusSubScroll") : fmt(t("bonusSub"), { n: level });
   var html = "";
   for (var i = 0; i < choices.length; i++){
     var key = choices[i], cur = bonusLevels[key], next = cur + 1;
@@ -2534,10 +2539,11 @@ bonusCards.addEventListener("click", function(e){
   if (card) pickBonus(card.getAttribute("data-bonus"));
 });
 
-function openBonusChoice(){
+function openBonusChoice(fromScroll){
   var pool = [];
   for (var i = 0; i < BONUS_KEYS.length; i++) if (bonusLevels[BONUS_KEYS[i]] < 3) pool.push(BONUS_KEYS[i]);
-  while (nextBonusLevel <= level) nextBonusLevel += 5;
+  bonusFromScroll = !!fromScroll;
+  if (!fromScroll) while (nextBonusLevel <= level) nextBonusLevel += 5;
   if (!pool.length) return false; // tous les bonus sont au niveau 3 : on continue sans pause
   for (var s = pool.length - 1; s > 0; s--){
     var r = Math.floor(Math.random() * (s + 1)), tmp = pool[s]; pool[s] = pool[r]; pool[r] = tmp;
@@ -2588,7 +2594,14 @@ function pickBonus(key){
 // (après la carte bonus si les deux tombent au même niveau).
 function maybeOpenReward(){
   if (state !== "playing" || lives <= 0) return;
-  if (level >= nextBonusLevel){ if (openBonusChoice()) return; }
+  if (level >= nextBonusLevel){
+    if (SWAP_REWARDS){
+      while (nextBonusLevel <= level) nextBonusLevel += 5;
+      skillPoints++;
+      addPopup(W/2, H*0.36, t("popScroll"), "#ffb520");
+      if (openSkillChoice()) return;
+    } else if (openBonusChoice()) return;
+  }
   if (!boss && level >= nextBossLevel) startBoss();
 }
 
@@ -3530,9 +3543,14 @@ function loop(ts){
           sndGift();
         } else if (it.type === "scroll"){
           totals.scroll++; mTrack("scrolls", 1);
-          skillPoints++;
-          addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
-          openSkillChoice();
+          if (SWAP_REWARDS){
+            // parchemin : les cartes bonus s'ouvrent (s'il reste un bonus à monter)
+            if (!openBonusChoice(true)){ score += 20; addPopup(it.x, it.y - 14, "+20", "#ffb520"); }
+          } else {
+            skillPoints++;
+            addPopup(it.x, it.y - 14, t("popScroll"), "#ffb520");
+            openSkillChoice();
+          }
         } else if (it.type === "spool"){
           totals.spool++; mTrack("spools", 1);
           hitBoss(it.x, it.y); // bobine de fil : 1 point de vie en moins pour le boss
