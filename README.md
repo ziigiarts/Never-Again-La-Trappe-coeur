@@ -38,6 +38,13 @@ Remplace le fichier dans images/ en gardant le même nom.
 Ou mets un nouveau nom dans js/jeu.js, en haut du fichier, dans BOSS_IMAGES.
 On peut aussi y ajouter des images pour le Boss final (final) et la bobine de fil (spool).
 
+Aperçus des chapitres (égoportraits des boss)
+---------------------------------------------
+Sur l'écran « Choisis ton aventure », chaque chapitre montre un égoportrait du boss
+plutôt que son dessin complet, pour garder la surprise. Dépose les dessins dans
+images/apercus/ : chapitre-1.webp, chapitre-2.webp, chapitre-3.webp (voir le
+LISEZ-MOI.md du dossier). Tant qu'un fichier manque, la silhouette du boss s'affiche avec un « ? ».
+
 Changer un objet ou une icône
 Remplace le fichier dans images/objets/ en gardant le même nom (PNG ou WEBP carré, fond transparent).
 La liste est en haut de js/jeu.js, dans ITEM_IMAGES : cœur rouge, cœur doré, cœur brisé,

@@ -6,8 +6,11 @@
 .story-art{position:relative;flex:none;width:76px;height:76px;border-radius:14px;background:#2a1748;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .story-art img{object-fit:contain}
 .story-card.locked .story-art img{filter:grayscale(1) brightness(.55)}
-.story-art .shop-lock{position:absolute;right:3px;bottom:3px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.story-art .shop-lock{position:absolute;top:auto;right:2px;bottom:2px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
 .story-card.locked .story-art .shop-lock img{filter:none}
+/* Boss pas encore dessiné en égoportrait : silhouette noire et « ? » (garde la surprise) */
+.story-card .story-art img.boss-mystery{filter:brightness(0) drop-shadow(0 0 3px #a78bfa) drop-shadow(0 0 6px rgba(167,139,250,.5))}
+.story-art:has(img.boss-mystery)::after{content:"?";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:"Chewy",cursive;font-size:2rem;color:#d7f651;text-shadow:0 2px 0 #12081f,0 0 8px rgba(215,246,81,.6);pointer-events:none}
 .story-infinity{font-family:"Chewy",cursive;font-size:3rem;line-height:1;color:#ffcf4d}
 .story-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .story-top{display:flex;align-items:center;justify-content:space-between;gap:6px}

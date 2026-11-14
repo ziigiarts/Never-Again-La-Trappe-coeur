@@ -20,6 +20,15 @@ var BOSS_IMAGES = {
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
 };
 
+// Aperçus des chapitres (écran « Choisis ton aventure ») : les égoportraits des
+// boss dessinés par l'auteur, pour garder la surprise du boss. Tant qu'un fichier
+// manque, la carte montre la silhouette noire du boss avec un « ? ».
+var CHAPTER_PREVIEWS = {
+  butcher: "images/apercus/chapitre-1.webp", // Chapitre 1 — Le Boucher aveugle
+  chef:    "images/apercus/chapitre-2.webp", // Chapitre 2 — Le Chef Sushi
+  final:   "images/apercus/chapitre-3.webp"  // Chapitre 3 — Le Gardien des petits bouts de toi
+};
+
 // =====================================================================
 //  DESSINS DES OBJETS ET DES ICÔNES — FACILES À REMPLACER
 //  Même principe que pour les boss : une image par ligne (PNG ou WEBP à
@@ -3819,6 +3828,15 @@ function bossThumbHtml(kind, px){
   return bossThumbCache[kind] ? '<img alt="" src="' + bossThumbCache[kind] + '" style="width:' + px + 'px;height:' + px + 'px">' : "";
 }
 
+// Aperçu d'un chapitre : l'égoportrait du boss, ou sa silhouette mystère s'il manque.
+function chapterPreviewHtml(kind, px){
+  var mystery = BOSS_IMAGES[kind] || "";
+  var size = 'style="max-width:' + px + 'px;max-height:' + px + 'px"';
+  if (!CHAPTER_PREVIEWS[kind]) return mystery ? '<img alt="" src="' + mystery + '" ' + size + ' class="boss-mystery">' : bossThumbHtml(kind, px);
+  return '<img alt="" src="' + CHAPTER_PREVIEWS[kind] + '" ' + size +
+    (mystery ? ' data-mystery="' + mystery + '" onerror="this.onerror=null;this.className=\'boss-mystery\';this.src=this.getAttribute(\'data-mystery\')"' : '') + '>';
+}
+
 function chapterDone(n){ return n < story.unlocked || (n === STORY_CHAPTERS.length && story.done); }
 
 function renderStory(){
@@ -3838,7 +3856,7 @@ function renderStory(){
     if (open && done) btn = '<div class="story-btns">' + btn + '<button class="shop-btn hard" type="button" data-story="h' + num + '">' + t("hardBtn") + '</button></div>' +
       '<div class="story-sub story-hard">' + t("hardDesc") + '</div>';
     html += '<div class="story-card' + (open ? '' : ' locked') + (isNext ? ' next' : '') + '">' +
-      '<div class="story-art">' + bossThumbHtml(ch.boss, 70) + (open ? '' : '<span class="shop-lock">' + SHOP_ICON.lock + '</span>') + '</div>' +
+      '<div class="story-art">' + chapterPreviewHtml(ch.boss, 70) + (open ? '' : '<span class="shop-lock">' + SHOP_ICON.lock + '</span>') + '</div>' +
       '<div class="story-txt">' +
         '<div class="story-top"><span class="shop-label">' + fmt(t("chapterN"), { n: num }) + '</span>' +
         (done ? '<span class="shop-tag own">✓ ' + t("chDone") + '</span>' : '') +
