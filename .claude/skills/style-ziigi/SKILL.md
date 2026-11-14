@@ -102,3 +102,7 @@ Le ton est **mignon et un peu macabre** : jamais gore réaliste, toujours peluch
   Le trou de serrure en cœur a été gardé. Le gris métal du bouclier
   (`#969696`, contour `#4c4c4c`, filets `#dbdbdb`) convient aux objets en métal.
   Dans le jeu, une petite icône se montre seule, sans rond autour, pour rester lisible.
+- **14/11/2026, aperçus des chapitres** : l'auteur veut garder la surprise des boss.
+  La silhouette noire du boss, bordée d'une lueur violette `#a78bfa`, avec un « ? »
+  vert lime `#d7f651` en police Chewy, lui a beaucoup plu (« J'adore »). → Pour
+  cacher un personnage ou un secret : silhouette noire + lueur violette + « ? » lime.
