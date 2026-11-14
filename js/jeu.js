@@ -2210,8 +2210,8 @@ function skillReqText(key){
   return t("skillLocked");
 }
 
-// Petit cadenas affiché sur les nœuds verrouillés.
-var SKILL_LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10 V7 a5 5 0 0 1 10 0 V10" fill="none" stroke="#ffb520" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="#ffb520"/><circle cx="12" cy="14.6" r="1.9" fill="#241536"/><rect x="11" y="14.6" width="2" height="3" fill="#241536"/></svg>';
+// Petit cadenas affiché sur les nœuds verrouillés (dessin images/objets/cadenas.webp).
+var SKILL_LOCK_SVG = '<img class="ico-art" src="images/objets/cadenas.webp" width="34" height="34" alt="" draggable="false">';
 
 // Icônes des bonus et des talents dessinées par l'auteur (les autres restent en dessin de code)
 var ICON_ART = {

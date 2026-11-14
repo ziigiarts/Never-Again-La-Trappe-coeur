@@ -429,11 +429,10 @@ body.in-game canvas{
 }
 .skill-node.is-locked .node-medallion{filter:grayscale(1);opacity:.6}
 .skill-node .node-lock{
-  position:absolute;top:8px;right:8px;z-index:2;
-  width:26px;height:26px;border-radius:50%;
+  position:absolute;top:6px;right:6px;z-index:2;
+  width:34px;height:34px;
   display:flex;align-items:center;justify-content:center;
-  background:#241536;border:2px solid var(--gold);
-  filter:none;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
 }
 .skill-node .node-state.req{white-space:normal;line-height:1.35;color:#e8ddc9}
 /* Médaillon : anneau de progression doré qui se remplit level par level */

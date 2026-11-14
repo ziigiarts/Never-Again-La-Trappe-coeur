@@ -70,7 +70,7 @@ Jouer sur téléphone
 Sur Android ou iPhone, ouvre plutôt La-Trappe-coeur-tout-en-un.html : tout est dedans
 (styles, code, images), il marche même ouvert seul depuis Drive ou les Fichiers.
 Il est fabriqué à partir des autres fichiers : si tu modifies css/, js/ ou images/,
-demande une nouvelle version tout-en-un.
+refais-le avec `python3 outils/fabriquer-tout-en-un.py` (ou demande-le à Claude).
 
 ## Droits
 © 2026 ZiiGi Arts — Tous droits réservés. Voir le fichier `LICENSE`.

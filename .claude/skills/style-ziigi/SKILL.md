@@ -95,4 +95,10 @@ Le ton est **mignon et un peu macabre** : jamais gore réaliste, toujours peluch
 
 ## Leçons (retours de l'auteur)
 
-_Aucune pour l'instant._
+- **14/11/2026, cadenas des talents** : entre un cadenas gris simple (A) et le même
+  recousu d'une couture en travers d'un coin (B), l'auteur a choisi **B** et l'a mis
+  tel quel dans le jeu. → Les objets peuvent porter une **couture de peluche**
+  (trait foncé + points de couture obliques), même quand ils ne sont pas en tissu.
+  Le trou de serrure en cœur a été gardé. Le gris métal du bouclier
+  (`#969696`, contour `#4c4c4c`, filets `#dbdbdb`) convient aux objets en métal.
+  Dans le jeu, une petite icône se montre seule, sans rond autour, pour rester lisible.
