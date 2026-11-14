@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <!-- anse : contour foncé, puis métal, puis filet clair -->
+  <path d="M51 80 L50 50 C49 26 63 13 80.5 13 C98 13 111 27 110 49 L109.5 80"
+        fill="none" stroke="#4c4c4c" stroke-width="25" stroke-linecap="round"/>
+  <path d="M51 80 L50 50 C49 26 63 13 80.5 13 C98 13 111 27 110 49 L109.5 80"
+        fill="none" stroke="#969696" stroke-width="13" stroke-linecap="round"/>
+  <path d="M47.5 66 L47 50 C46.5 29 58 16 72 13.5"
+        fill="none" stroke="#dbdbdb" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- corps -->
+  <path d="M38 66 C59 63.5 101 63 123 65.5 C131 66.5 134 71 134 79 L133 132
+           C133 141 128 146 119 146.5 C95 148 63 148 41 146 C32 145.5 27.5 141 27.5 132
+           L28 79 C28 71 31 66.8 38 66 Z"
+        fill="#969696" stroke="#4c4c4c" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- filets clairs en biseau (comme le bouclier) -->
+  <path d="M37 73 C60 71 100 70.5 122 72.5" fill="none" stroke="#dbdbdb" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M34.5 80 L34 131" fill="none" stroke="#dbdbdb" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- trou de serrure en cœur -->
+  <path d="M80.5 117 C74 111 63.5 104 63.8 95 C64 88.5 69 85 73.8 85.3 C77 85.5 79.3 87.3 80.6 90
+           C82 87 84.6 85 88.2 85.1 C93.6 85.4 97.8 89.6 97.2 96 C96.5 104 87 110.5 80.5 117 Z"
+        fill="#4c4c4c"/>
+  <path d="M77.2 112 L76.2 133 C76.1 135.5 78 136.6 80.7 136.6 C83.3 136.6 85 135.4 84.9 133 L84 112 Z" fill="#4c4c4c"/>
+</svg>
