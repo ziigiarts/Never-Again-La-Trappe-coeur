@@ -4140,7 +4140,7 @@ function bearSvg(c, w, uid){
 var SHOP_ICON = {
   gold: itemImg("coin", 14),
   dia: itemImg("diamond", 15),
-  lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  lock: '<img class="ico-art lock-art" src="images/objets/cadenas.webp" width="22" height="22" alt="" draggable="false">', // cadenas recousu (même dessin que l'arbre de talents)
   clock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e6dcff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   shield: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#5ee6f5" stroke="#0e7f95" stroke-width="1.6"/><path d="M8.5 11.5 L11 14 L15.5 9.5" fill="none" stroke="#0b3d4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   life: itemImg("life", 30),

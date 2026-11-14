@@ -46,7 +46,9 @@
 .shop-card-art{width:100%;height:92px;border-radius:12px;background:#2a1748;display:flex;align-items:flex-end;justify-content:center;position:relative}
 .shop-card-art.locked svg.bear{opacity:.45}
 .shop-card-name{font-family:"Chewy",cursive;font-size:1rem;line-height:1.1}
-.shop-lock{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:999px;background:#12081f;border:1.5px solid #a78bfa;display:flex;align-items:center;justify-content:center}
+.shop-lock{position:absolute;top:6px;right:6px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.shop-lock .lock-art{width:100%;height:100%}
+.shop-btn .lock-art{flex:none}
 .shop-promo{position:absolute;top:8px;left:8px;border-radius:999px;background:#d7f651;color:#1f2a00;font-size:.62rem;font-weight:900;letter-spacing:.06em;padding:3px 7px}
 .shop-tag{display:inline-flex;align-items:center;gap:5px;min-height:26px;border-radius:999px;padding:3px 11px;font-family:"Chewy",cursive;font-size:.92rem;line-height:1}
 .shop-tag.eq{background:#bfe62e;color:#1f2a00}
