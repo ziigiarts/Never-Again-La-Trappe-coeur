@@ -1,7 +1,8 @@
 # Aperçus des chapitres : les égoportraits des boss
 
-Ces images s'affichent sur l'écran « Choisis ton aventure », à la place du dessin
-complet du boss, pour garder la surprise jusqu'au combat.
+Sur l'écran « Choisis ton aventure », un boss pas encore battu reste caché :
+sa silhouette noire avec un « ? ». Une fois le boss battu, la carte du chapitre
+montre son égoportrait, une petite récompense.
 
 | Fichier à déposer ici | Chapitre | Boss |
 |---|---|---|
@@ -11,6 +12,6 @@ complet du boss, pour garder la surprise jusqu'au combat.
 
 - Format : carré, fond transparent, au moins 256 × 256 px (affiché en 70 px).
   WEBP ou PNG ; pour un PNG, change l'extension dans `CHAPTER_PREVIEWS` en haut de `js/jeu.js`.
-- Tant qu'un fichier manque, la carte montre la silhouette noire du boss avec un « ? ».
+- Tant qu'un fichier manque, un boss battu s'affiche avec son dessin complet.
 - Après avoir ajouté ou changé un fichier : `python3 outils/fabriquer-tout-en-un.py`
   pour mettre à jour la version téléphone.
