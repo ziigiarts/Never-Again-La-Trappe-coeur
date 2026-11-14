@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+gimpctl : piloter GIMP 3 en ligne de commande, sans fenêtre.
+
+Pensé pour être utilisé par Claude (Claude Code) : chaque commande renvoie
+du JSON sur la sortie standard, et un code de sortie 0 (succès) ou 1 (erreur).
+
+Exemples :
+    gimpctl doctor
+    gimpctl info sprite.png
+    gimpctl apply hero.png hero-64.png -o resize:64x64,interp=none -o outline:2,#000000
+    gimpctl batch images/*.png -d sortie/ -o fit:256x256 --ext webp
+    gimpctl layers dessin.xcf -d calques/ --trim
+    gimpctl palette fond.png -n 8 --gpl fond.gpl
+    gimpctl sheet frames/*.png -O planche.png --cols 4 --json planche.json
+    gimpctl run mon_script.py --arg seuil=0.5
+    gimpctl pdb search blur          gimpctl gegl help gaussian-blur
+
+Variable d'environnement GIMPCTL_GIMP : commande GIMP à utiliser si la
+détection automatique ne trouve pas la bonne (ex. un AppImage).
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+HELPERS = os.path.join(HERE, "gimp_helpers.py")
+BEGIN = "@@GIMPCTL_RESULT_BEGIN@@"
+END = "@@GIMPCTL_RESULT_END@@"
+VERSION = "1.0.0"
+
+
+# --------------------------------------------------------------------------
+# Trouver GIMP 3
+# --------------------------------------------------------------------------
+
+def _gimp_version(cmd):
+    try:
+        out = subprocess.run(cmd + ["--version"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"version\s+(\d+\.\d+(?:\.\d+)?)", out.stdout + out.stderr)
+    return m.group(1) if m else None
+
+
+def find_gimp():
+    """Renvoie (commande, version, origine) ou (None, None, raison)."""
+    env = os.environ.get("GIMPCTL_GIMP")
+    if env:
+        cmd = shlex.split(env)
+        return cmd, _gimp_version(cmd), "GIMPCTL_GIMP"
+    for name in ("gimp-console-3.0", "gimp-console-3", "gimp-console"):
+        path = shutil.which(name)
+        if path:
+            v = _gimp_version([path])
+            if v and v.startswith("3"):
+                return [path], v, name
+    if shutil.which("flatpak"):
+        try:
+            listed = subprocess.run(["flatpak", "list", "--app", "--columns=application"],
+                                    capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            listed = ""
+        if "org.gimp.GIMP" in listed.split():
+            for console in ("gimp-console-3.0", "gimp-console"):
+                cmd = ["flatpak", "run", "--command=%s" % console, "org.gimp.GIMP"]
+                v = _gimp_version(cmd)
+                if v and v.startswith("3"):
+                    return cmd, v, "flatpak"
+    if shutil.which("snap"):
+        cmd = ["snap", "run", "gimp.gimp-console"]
+        v = _gimp_version(cmd)
+        if v and v.startswith("3"):
+            return cmd, v, "snap"
+    return None, None, "GIMP 3 introuvable"
+
+
+# --------------------------------------------------------------------------
+# Lancer un travail dans GIMP
+# --------------------------------------------------------------------------
+
+def run_job(job, args):
+    cmd, version, origin = find_gimp()
+    if cmd is None:
+        fail("GIMP 3 introuvable. Installe-le (voir LISEZMOI.md) ou indique la commande "
+             "avec GIMPCTL_GIMP=\"...\". Lance `gimpctl doctor` pour diagnostiquer.")
+    if version and not version.startswith("3"):
+        fail("Cette version de GIMP (%s) n'est pas prise en charge : il faut GIMP 3." % version)
+    with open(HELPERS, encoding="utf-8") as f:
+        code = f.read()
+    code += "\n_gimpctl_main(%s)\n" % repr(json.loads(json.dumps(job)))
+    flags = ["-i", "--quit", "--batch-interpreter=python-fu-eval", "-b", "-"]
+    if not getattr(args, "fonts", True):
+        flags.insert(1, "-f")
+    t0 = time.time()
+    try:
+        proc = subprocess.run(cmd + flags, input=code, capture_output=True, text=True,
+                              timeout=args.timeout)
+    except subprocess.TimeoutExpired:
+        fail("GIMP n'a pas répondu en %s s (augmente --timeout)." % args.timeout)
+    out = proc.stdout + "\n" + proc.stderr
+    start = out.find(BEGIN)
+    stop = out.find(END, start + 1)
+    if start == -1 or stop == -1:
+        log = _clean_log(out)
+        fail("GIMP s'est arrêté sans renvoyer de résultat (code %s)." % proc.returncode, log=log)
+    payload = json.loads(out[start + len(BEGIN):stop])
+    payload["seconds"] = round(time.time() - t0, 2)
+    if args.debug:
+        payload["gimp_log"] = _clean_log(out[:start] + out[stop + len(END):])
+    return payload
+
+
+NOISE = re.compile(r"Gtk-WARNING|cannot open display|gimp_wire_read|Welcome to GIMP|"
+                   r"stray image|GeglBuffers leaked|gegl_tile_cache_destroy|"
+                   r"GIMP is now running|quit anytime|call GIMP with --quit|^== INFO ==|"
+                   r"batch command executed successfully|^\s*$")
+
+
+def _clean_log(text):
+    lines = [l for l in text.splitlines() if not NOISE.search(l)]
+    return "\n".join(lines[-40:])
+
+
+def emit(payload, args):
+    if getattr(args, "compact", False):
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    sys.exit(0 if payload.get("ok") else 1)
+
+
+def fail(message, **extra):
+    print(json.dumps({"ok": False, "error": message, **extra}, ensure_ascii=False, indent=2))
+    sys.exit(1)
+
+
+# --------------------------------------------------------------------------
+# Lecture des opérations -o nom:arg1,arg2,clé=valeur
+# --------------------------------------------------------------------------
+
+TEXT_KEYS = ("x", "y", "size", "color", "font", "name", "value", "layer")
+
+
+def parse_op(raw):
+    name, _, rest = raw.partition(":")
+    name = name.strip().lower()
+    parts, cur, i = [], "", 0
+    while i < len(rest):
+        ch = rest[i]
+        if ch == "\\" and i + 1 < len(rest):
+            cur += rest[i + 1]
+            i += 2
+            continue
+        if ch == ",":
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    if rest:
+        parts.append(cur)
+    args, kw = [], {}
+    for p in parts:
+        key, eq, val = p.partition("=")
+        key = key.strip()
+        is_kw = bool(eq) and re.fullmatch(r"[A-Za-z_][\w-]*", key) is not None
+        if name == "text" and key not in TEXT_KEYS:
+            is_kw = False  # « text:a=b » : le texte peut contenir un signe =
+        if is_kw:
+            kw[key] = val
+        else:
+            args.append(p)
+    return {"name": name, "args": args, "kw": kw, "raw": raw}
+
+
+def parse_ops(values):
+    return [parse_op(v) for v in (values or [])]
+
+
+def absp(p):
+    return os.path.abspath(os.path.expanduser(p))
+
+
+def abs_inputs(items):
+    out = []
+    for it in items:
+        # les motifs glob sont développés par le shell en général ; sinon par GIMP
+        out.append(absp(it))
+    return out
+
+
+def parse_kv(items):
+    res = {}
+    for it in items or []:
+        k, eq, v = it.partition("=")
+        if not eq:
+            fail("--arg attend clé=valeur : %s" % it)
+        try:
+            res[k] = json.loads(v)
+        except ValueError:
+            res[k] = v
+    return res
+
+
+def parse_layer_spec(spec):
+    """chemin[@x,y][:opacity=50][:mode=multiply][:name=Ombre]"""
+    parts = spec.split(":")
+    # un chemin Windows « C:\... » ne concerne pas Linux ; on garde simple
+    head, opts = parts[0], parts[1:]
+    d = {}
+    if "@" in head:
+        head, _, pos = head.rpartition("@")
+        x, _, y = pos.partition(",")
+        d["x"], d["y"] = int(x), int(y or 0)
+    d["path"] = absp(head)
+    for o in opts:
+        k, _, v = o.partition("=")
+        d[k] = v
+    return d
+
+
+# --------------------------------------------------------------------------
+# Commandes
+# --------------------------------------------------------------------------
+
+def c_doctor(args):
+    cmd, version, origin = find_gimp()
+    report = {"gimpctl": VERSION, "python": sys.version.split()[0],
+              "helpers": HELPERS, "helpers_found": os.path.exists(HELPERS)}
+    if cmd is None:
+        report.update(ok=False, error="GIMP 3 introuvable",
+                      fix=["Ubuntu 25.04+ / Debian 13+ : sudo apt install gimp",
+                           "Autres distributions : flatpak install flathub org.gimp.GIMP",
+                           "Ou : export GIMPCTL_GIMP=\"/chemin/vers/gimp-console-3.0\""])
+        emit(report, args)
+    report.update(gimp_command=" ".join(cmd), gimp_version=version, found_by=origin)
+    res = run_job({"command": "version"}, args)
+    report["ok"] = res.get("ok", False)
+    report["python_fu"] = "ok" if res.get("ok") else res.get("error")
+    report["seconds"] = res.get("seconds")
+    if res.get("ok"):
+        report["ops"] = res["result"]["ops"]
+    emit(report, args)
+
+
+def c_info(args):
+    emit(run_job({"command": "info", "inputs": abs_inputs(args.files)}, args), args)
+
+
+def c_apply(args):
+    out = absp(args.output) if args.output else absp(args.input)
+    if not args.output and not args.in_place:
+        fail("Indique un fichier de sortie, ou --in-place pour écraser l'original.")
+    emit(run_job({"command": "apply", "input": absp(args.input), "output": out,
+                  "ops": parse_ops(args.op)}, args), args)
+
+
+def c_batch(args):
+    emit(run_job({"command": "batch", "inputs": abs_inputs(args.files), "out_dir": absp(args.out_dir),
+                  "ext": args.ext, "suffix": args.suffix, "ops": parse_ops(args.op)}, args), args)
+
+
+def c_layers(args):
+    emit(run_job({"command": "layers", "input": absp(args.input), "out_dir": absp(args.out_dir),
+                  "ext": args.ext, "trim": args.trim, "hidden": args.hidden}, args), args)
+
+
+def c_palette(args):
+    emit(run_job({"command": "palette", "input": absp(args.input), "colors": args.colors,
+                  "gpl": absp(args.gpl) if args.gpl else None, "name": args.name}, args), args)
+
+
+def c_sheet(args):
+    emit(run_job({"command": "sheet", "inputs": abs_inputs(args.files), "output": absp(args.output),
+                  "cols": args.cols, "padding": args.padding, "cell": args.cell,
+                  "background": args.background, "json": absp(args.json) if args.json else None}, args), args)
+
+
+def c_compose(args):
+    emit(run_job({"command": "compose", "output": absp(args.output), "size": args.size,
+                  "layers": [parse_layer_spec(s) for s in args.layer],
+                  "background": args.background, "ops": parse_ops(args.op)}, args), args)
+
+
+def c_new(args):
+    emit(run_job({"command": "new", "output": absp(args.output), "size": args.size,
+                  "fill": args.fill, "ops": parse_ops(args.op)}, args), args)
+
+
+def c_run(args):
+    if args.script == "-":
+        code, name = sys.stdin.read(), "<stdin>"
+    else:
+        with open(args.script, encoding="utf-8") as f:
+            code, name = f.read(), absp(args.script)
+    emit(run_job({"command": "run", "code": code, "script": name, "args": parse_kv(args.arg)}, args), args)
+
+
+def c_pdb(args):
+    if args.action == "search":
+        job = {"command": "pdb-search", "term": args.term or "", "limit": args.limit}
+    else:
+        if not args.term:
+            fail("Usage : gimpctl pdb help <nom-de-procédure>")
+        job = {"command": "pdb-help", "name": args.term}
+    emit(run_job(job, args), args)
+
+
+def c_gegl(args):
+    if args.action == "list":
+        job = {"command": "gegl-list", "term": args.term or ""}
+    else:
+        if not args.term:
+            fail("Usage : gimpctl gegl help <opération>")
+        job = {"command": "gegl-help", "name": args.term}
+    emit(run_job(job, args), args)
+
+
+def c_fonts(args):
+    emit(run_job({"command": "fonts", "term": args.term or ""}, args), args)
+
+
+def c_ops(args):
+    """Aide des opérations -o (ne lance pas GIMP)."""
+    print(OPS_HELP)
+    sys.exit(0)
+
+
+OPS_HELP = """Opérations pour -o (s'enchaînent dans l'ordre) :
+
+  Taille / cadrage
+    resize:LxH[,interp=none|linear|cubic|nohalo]   ex. resize:512x  (proportions gardées)
+    fit:LxH[,upscale=no]       tient dans la boîte, proportions gardées
+    scale:50%                  échelle en pourcentage
+    crop:x,y,l,h               rognage précis
+    autocrop[:marge]           (alias trim) retire les bords transparents/unis
+    pad:N                      ajoute N px transparents autour
+    canvas:LxH[,anchor=center|top-left|bottom|...]   taille du canevas sans étirer
+    flip:h|v    rotate:90|180|270|angle
+
+  Couleurs / filtres   (layer=NomDuCalque pour viser un seul calque)
+    brightness:-1..1   contrast:-1..1
+    hsl:teinte,saturation,luminosité   hue:deg   saturation:-100..100   lightness:-100..100
+    desaturate   invert   colorize:teinte,sat,lum   posterize:N   pixelate:N
+    blur:rayon   sharpen:quantité[,radius=1.5]
+    color-to-alpha:#ffffff     rend une couleur transparente
+    outline:épaisseur,#couleur contour autour d'un sprite
+    shadow:x,y,rayon,#couleur,opacité
+    gegl:operation,prop=valeur,...   n'importe quel filtre GEGL (voir `gimpctl gegl list`)
+
+  Calques / image
+    text:Texte,x=10,y=10,size=32,color=#fff,font=Sans-serif   (\\, pour une virgule)
+    opacity:0..100   move:x,y,layer=Nom   background:#couleur   merge   flatten[:#fond]
+    mode:rgb|gray|indexed,N[,dither=yes]
+"""
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="gimpctl", description="Piloter GIMP 3 sans fenêtre (sortie JSON).",
+                                formatter_class=argparse.RawDescriptionHelpFormatter,
+                                epilog="Liste des opérations -o : gimpctl ops")
+    p.add_argument("--version", action="version", version="gimpctl " + VERSION)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--timeout", type=int, default=300, help="secondes avant abandon (défaut 300)")
+    common.add_argument("--debug", action="store_true", help="joint le journal de GIMP au résultat")
+    common.add_argument("--compact", action="store_true", help="JSON sur une seule ligne")
+    common.add_argument("--no-fonts", dest="fonts", action="store_false",
+                        help="démarrage plus rapide (pas de texte possible)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("doctor", parents=[common], help="vérifie l'installation")
+    s.set_defaults(func=c_doctor)
+
+    s = sub.add_parser("ops", help="liste des opérations -o")
+    s.set_defaults(func=c_ops)
+
+    s = sub.add_parser("info", parents=[common], help="dimensions, mode, calques")
+    s.add_argument("files", nargs="+")
+    s.set_defaults(func=c_info)
+
+    s = sub.add_parser("apply", parents=[common], help="applique des opérations à une image")
+    s.add_argument("input")
+    s.add_argument("output", nargs="?")
+    s.add_argument("-o", "--op", action="append", help="opération (répétable, voir `gimpctl ops`)")
+    s.add_argument("--in-place", action="store_true", help="écrase le fichier d'origine")
+    s.set_defaults(func=c_apply)
+
+    s = sub.add_parser("batch", parents=[common], help="mêmes opérations sur plusieurs images (un seul lancement de GIMP)")
+    s.add_argument("files", nargs="+", help="fichiers, dossiers ou motifs")
+    s.add_argument("-d", "--out-dir", required=True)
+    s.add_argument("--ext", help="format de sortie (png, webp, jpg, xcf...) ; défaut : identique")
+    s.add_argument("--suffix", default="", help="ajouté au nom, ex. -64")
+    s.add_argument("-o", "--op", action="append")
+    s.set_defaults(func=c_batch)
+
+    s = sub.add_parser("layers", parents=[common], help="exporte chaque calque en fichier séparé")
+    s.add_argument("input")
+    s.add_argument("-d", "--out-dir", required=True)
+    s.add_argument("--ext", default="png")
+    s.add_argument("--trim", action="store_true", help="rogne chaque calque à son contenu")
+    s.add_argument("--hidden", action="store_true", help="inclut les calques masqués")
+    s.set_defaults(func=c_layers)
+
+    s = sub.add_parser("palette", parents=[common], help="couleurs dominantes (+ export .gpl)")
+    s.add_argument("input")
+    s.add_argument("-n", "--colors", type=int, default=8)
+    s.add_argument("--gpl", help="enregistre une palette GIMP .gpl")
+    s.add_argument("--name")
+    s.set_defaults(func=c_palette)
+
+    s = sub.add_parser("sheet", parents=[common], help="planche de sprites en grille")
+    s.add_argument("files", nargs="+")
+    s.add_argument("-O", "--output", required=True)
+    s.add_argument("--cols", type=int)
+    s.add_argument("--padding", type=int, default=0)
+    s.add_argument("--cell", help="taille de case LxH (défaut : la plus grande image)")
+    s.add_argument("--background")
+    s.add_argument("--json", help="enregistre les coordonnées des cases")
+    s.set_defaults(func=c_sheet)
+
+    s = sub.add_parser("compose", parents=[common], help="assemble des images en calques")
+    s.add_argument("-O", "--output", required=True, help=".xcf pour garder les calques")
+    s.add_argument("-l", "--layer", action="append", required=True,
+                   help="fichier[@x,y][:opacity=50][:mode=multiply][:name=Nom] (du fond vers le haut)")
+    s.add_argument("--size", help="LxH (défaut : englobe tout)")
+    s.add_argument("--background")
+    s.add_argument("-o", "--op", action="append")
+    s.set_defaults(func=c_compose)
+
+    s = sub.add_parser("new", parents=[common], help="crée une image vide")
+    s.add_argument("output")
+    s.add_argument("--size", required=True)
+    s.add_argument("--fill", help="couleur de fond (défaut : transparent)")
+    s.add_argument("-o", "--op", action="append")
+    s.set_defaults(func=c_new)
+
+    s = sub.add_parser("run", parents=[common], help="exécute un script Python dans GIMP")
+    s.add_argument("script", help="fichier .py, ou - pour lire l'entrée standard")
+    s.add_argument("--arg", action="append", help="clé=valeur, disponible dans ARGS")
+    s.set_defaults(func=c_run)
+
+    s = sub.add_parser("pdb", parents=[common], help="explore la base de procédures de GIMP")
+    s.add_argument("action", choices=["search", "help"])
+    s.add_argument("term", nargs="?")
+    s.add_argument("--limit", type=int, default=60)
+    s.set_defaults(func=c_pdb)
+
+    s = sub.add_parser("gegl", parents=[common], help="explore les filtres GEGL")
+    s.add_argument("action", choices=["list", "help"])
+    s.add_argument("term", nargs="?")
+    s.set_defaults(func=c_gegl)
+
+    s = sub.add_parser("fonts", parents=[common], help="polices disponibles")
+    s.add_argument("term", nargs="?")
+    s.set_defaults(func=c_fonts)
+    return p
+
+
+def main():
+    args = build_parser().parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
