@@ -3,6 +3,8 @@
 Le jeu de la collection **Never Again**, par ZiiGi Arts (@ziigi.arts).
 L'ourson cousu a besoin de cœurs pour recoudre le sien : attrape les cœurs qui tombent… et esquive tout ce qui peut lui faire mal.
 
+> Pour savoir où en est le projet et ce qui reste à faire : **[OU-ON-EN-EST.md](OU-ON-EN-EST.md)**.
+
 ## Jouer
 - **Sur ordinateur** : ouvre `index.html`.
 - **Sur téléphone** : ouvre `La-Trappe-coeur-tout-en-un.html` (tout est dans un seul fichier).
