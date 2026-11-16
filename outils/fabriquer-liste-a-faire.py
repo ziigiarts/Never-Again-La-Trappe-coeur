@@ -24,7 +24,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(RACINE, "maquettes", "La-Trappe-coeur-a-faire.pdf")
 MASCOTTE = os.path.join(RACINE, "maquettes", "elements-png", "bouton-tenues", "01-bouton-cousu.png")
 
-DATE = "Mise à jour du 16 novembre 2026"
+DATE = "Mise à jour du 16 novembre 2026 (soir)"
 
 LISTE = [
     ("Le jeu", [
@@ -72,9 +72,11 @@ LISTE = [
     ]),
     ("Avant de partager le jeu", [
         ("Cacher le bouton de test « +5 niveaux »",
-         "TEST_LEVEL_BUTTON = false dans js/jeu.js (Claude peut le faire).", ""),
-        ("Republier le lien du jeu",
-         "GitHub → Settings → Pages : Branch « None », Save, puis « main », Save.", ""),
+         "TEST_LEVEL_BUTTON = false dans js/jeu.js. Remets true pour tes essais.", "fait"),
+        ("Test et publication automatiques",
+         "Claude : outils/tester-le-jeu.js (53 vérifications) et .github/workflows/publier.yml.", "fait", True),
+        ("Publication automatique du lien : réglage à faire une fois",
+         "GitHub → Settings → Pages → Source : « GitHub Actions ».", ""),
     ]),
     ("Classement partagé (plus tard)", [
         ("Décider de se lancer", "Le code d'un jeu en ligne peut être lu et copié par les joueurs.", ""),

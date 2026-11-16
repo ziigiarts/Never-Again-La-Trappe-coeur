@@ -104,18 +104,16 @@ bouton vert **Code** → **Download ZIP**.
 
 ## 4. Mettre le lien du jeu à jour (GitHub Pages)
 
-Le site du jeu est publié par GitHub Pages à partir de `main`. **Les envois faits
-par Claude ne relancent pas la publication** : la dernière date du 11 novembre 2026.
-Pour publier la version actuelle :
+Le site du jeu est publié **automatiquement** par `.github/workflows/publier.yml`
+à chaque changement sur `main` : version téléphone refaite, test automatique,
+puis publication si tout passe. Si le test échoue, le site garde la version précédente.
 
-1. Page GitHub du dépôt → **Settings** → **Pages**.
-2. Sous **Branch** : choisis **None** → **Save**.
-3. Choisis de nouveau **main**, dossier **/ (root)** → **Save**.
-4. Attends 1 à 2 minutes, puis recharge ton lien. Sur téléphone, vide le cache
-   ou ouvre le lien en navigation privée si l'ancienne version s'affiche encore.
+**Réglage à faire une seule fois** : page GitHub du dépôt → **Settings** → **Pages** →
+**Build and deployment** → **Source** : choisis **GitHub Actions**.
+(Avant ce réglage, l'étape de publication échoue, et le site reste sur la version du 11 novembre.)
 
-Autre méthode : modifier n'importe quel fichier directement sur le site GitHub
-(par exemple ce fichier) et enregistrer. Un enregistrement fait depuis ton compte relance la publication.
+Pour relancer à la main : onglet **Actions** → « Vérifier et publier le jeu » → **Run workflow**.
+Sur téléphone, si l'ancienne version s'affiche encore, ouvre le lien en navigation privée.
 
 ---
 

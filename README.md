@@ -91,6 +91,7 @@ Test et publication automatiques
 - `.github/workflows/publier.yml` : à chaque changement sur main, GitHub refait la
   version téléphone, lance le test, puis republie le site du jeu si tout passe.
   On peut aussi le lancer à la main : onglet Actions → « Vérifier et publier le jeu » → Run workflow.
+  Réglage à faire une seule fois : Settings → Pages → Source : « GitHub Actions ».
 - Le bouton de test « +5 niveaux » est caché : pour tes essais, mets
   `TEST_LEVEL_BUTTON = true` dans js/jeu.js (et remets false avant de publier).
 

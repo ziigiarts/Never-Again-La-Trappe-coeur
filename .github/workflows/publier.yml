@@ -3,8 +3,11 @@
 #   1. refait la version téléphone (La-Trappe-coeur-tout-en-un.html) ;
 #   2. lance le test automatique (outils/tester-le-jeu.js) ;
 #   3. si tout passe : enregistre la version téléphone si elle a changé,
-#      puis republie le site du jeu (GitHub Pages).
+#      puis publie le site du jeu (GitHub Pages).
 # Si le test échoue, rien n'est publié : le site garde la version précédente.
+#
+# Réglage à faire une seule fois sur GitHub : Settings → Pages → Build and deployment
+# → Source : « GitHub Actions ».
 name: Vérifier et publier le jeu
 
 on:
@@ -15,6 +18,7 @@ on:
 permissions:
   contents: write
   pages: write
+  id-token: write
 
 concurrency:
   group: publier
@@ -24,16 +28,19 @@ jobs:
   publier:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Refaire la version téléphone
         run: python3 outils/fabriquer-tout-en-un.py
@@ -58,12 +65,17 @@ jobs:
             echo "La version téléphone était déjà à jour."
           fi
 
-      - name: Republier le site du jeu (GitHub Pages)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -fsS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/pages/builds"
-          echo "Publication demandée : le lien sera à jour dans 1 à 2 minutes."
+      - name: Retirer les outils de test du site
+        run: rm -rf node_modules
+
+      - name: Préparer la publication
+        uses: actions/configure-pages@v5
+
+      - name: Rassembler les fichiers du site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+      - name: Publier le site du jeu (GitHub Pages)
+        id: publication
+        uses: actions/deploy-pages@v4
