@@ -81,6 +81,18 @@ Sur Android ou iPhone, ouvre plutôt La-Trappe-coeur-tout-en-un.html : tout est 
 (styles, code, images), il marche même ouvert seul depuis Drive ou les Fichiers.
 Il est fabriqué à partir des autres fichiers : si tu modifies css/, js/ ou images/,
 refais-le avec `python3 outils/fabriquer-tout-en-un.py` (ou demande-le à Claude).
+Sur GitHub, c'est automatique : voir « Test et publication automatiques » ci-dessous.
+
+Test et publication automatiques
+--------------------------------
+- `node outils/tester-le-jeu.js` ouvre les deux versions du jeu dans un navigateur
+  sans fenêtre, visite chaque écran, lance une partie et signale toute erreur ou
+  image cassée (il faut Node.js et Playwright).
+- `.github/workflows/publier.yml` : à chaque changement sur main, GitHub refait la
+  version téléphone, lance le test, puis republie le site du jeu si tout passe.
+  On peut aussi le lancer à la main : onglet Actions → « Vérifier et publier le jeu » → Run workflow.
+- Le bouton de test « +5 niveaux » est caché : pour tes essais, mets
+  `TEST_LEVEL_BUTTON = true` dans js/jeu.js (et remets false avant de publier).
 
 ## Droits
 © 2026 ZiiGi Arts — Tous droits réservés. Voir le fichier `LICENSE`.

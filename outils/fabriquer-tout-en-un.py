@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Fabrique La-Trappe-coeur-tout-en-un.html à partir de index.html, css/, js/, images/ et polices/.
 
-Usage : python3 outils/fabriquer-tout-en-un.py
+Usage : python3 outils/fabriquer-tout-en-un.py [fichier-de-sortie]
 Les feuilles de style et les scripts sont collés dans la page, et chaque image
 ou police référencée (images/..., polices/...) est remplacée par son contenu en base64.
 """
-import base64, os, re
+import base64, os, re, sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(RACINE, "La-Trappe-coeur-tout-en-un.html")
@@ -37,9 +37,10 @@ def main():
     page = re.sub(r'[ \t]*<script src="([^"]+)"></script>',
                   lambda m: "    <script>\n%s\n</script>" % lire(m.group(1)), page)
     page = FICHIER.sub(data_uri, page)
-    with open(SORTIE, "w", encoding="utf-8") as f:
+    sortie = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else SORTIE
+    with open(sortie, "w", encoding="utf-8") as f:
         f.write(page)
-    print("Écrit : %s (%d Ko)" % (os.path.relpath(SORTIE, RACINE), os.path.getsize(SORTIE) // 1024))
+    print("Écrit : %s (%d Ko)" % (os.path.relpath(sortie, RACINE), os.path.getsize(sortie) // 1024))
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
 var BOSS_IMAGES = {
   butcher: "images/boucher-aveugle.webp", // Le Boucher aveugle — dessin « L'amour aveugle »
   chef:    "images/chef-sushi.webp",   // Le Chef Sushi — dessin « Trop de sushis ! »
-  final:   "images/boss-final.webp", // Le Boss final (chapitre 3) — dessin de l'auteur (nom et attaques à venir)
+  final:   "images/boss-final.webp", // Le Gardien des petits bouts de toi (chapitre 3) — dessin de l'auteur
   spool:   "images/objets/bobine.webp",    // Bobine de fil (on l'attrape pour blesser le boss) — dessin de l'auteur
   chopsticks: "images/objets/baguettes.webp", // Baguettes du Chef Sushi (pointes vers le bas) — dessin de l'auteur
   wasabi:  ""                 // (la boule de wasabi est maintenant dans ITEM_IMAGES, plus bas)
@@ -2035,8 +2035,8 @@ var BOSS_FAST_SECONDS = 25;
 // Hauteur de la barre de vie du boss : sous les icônes du haut (bouclier, super ourson, panda), avec un espace.
 var BOSS_BAR_Y = 10; // barre de vie du boss : tout en haut de la scène
 // Bouton « Test : +5 niveaux » sous les boutons du jeu, pour essayer vite les cartes bonus et les boss.
-// Mets false pour le cacher (avant de partager le jeu).
-var TEST_LEVEL_BUTTON = true;
+// Mets true pour le montrer pendant tes essais (false quand le jeu est partagé).
+var TEST_LEVEL_BUTTON = false;
 // Missions de la semaine : un mélange de missions à cumuler (il faut revenir jouer plusieurs
 // jours) et d'exploits difficiles à réussir en une seule partie. Chaque lundi (heure locale),
 // le jeu tire au hasard de nouvelles missions dans les listes ci-dessous : la même semaine
