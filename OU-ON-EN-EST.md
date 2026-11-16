@@ -31,7 +31,8 @@ bouton vert **Code** → **Download ZIP**.
    encore battu est caché (silhouette noire, lueur violette, « ? » vert lime).
    Une fois battu, il se dévoile : ton égoportrait du boss s'il existe, sinon son dessin complet.
    Tu as adoré la silhouette avec le « ? ».
-7. **Mise en ligne** : tous les changements sont sur `main`. Le site du jeu (GitHub Pages)
+7. **Liste à faire mise à jour (16 novembre)** : `maquettes/La-Trappe-coeur-a-faire.pdf`, 9 tâches faites, 4 en partie, 17 à faire.
+8. **Mise en ligne** : tous les changements sont sur `main`. Le site du jeu (GitHub Pages)
    n'a pas encore été republié, voir la section 4.
 
 ---
@@ -50,6 +51,7 @@ bouton vert **Code** → **Download ZIP**.
 | `style/essais/cadenas-comparaison.png` | Les deux cadenas à côté de ton bouclier, ton couperet et ton cœur Robustesse | Image de comparaison |
 | `images/apercus/LISEZ-MOI.md` | Explique où déposer tes **égoportraits des boss** | Voir la section 3 |
 | `outils/fabriquer-tout-en-un.py` | Refait `La-Trappe-coeur-tout-en-un.html` (la version téléphone) à partir de `index.html`, `css/`, `js/`, `images/` et `polices/`. Colle les styles et le code, et transforme chaque image et police en texte intégré | `python3 outils/fabriquer-tout-en-un.py` depuis le dossier du projet. **À lancer après chaque changement** de css/, js/ ou images/. Vérifié : il reproduit exactement l'ancienne version |
+| `outils/fabriquer-liste-a-faire.py` | Refait `maquettes/La-Trappe-coeur-a-faire.pdf`, la liste des choses à faire avec ses cases à cocher. La liste et l'état de chaque tâche (fait, en partie, à faire) sont écrits en haut du script | Change `DATE` et `LISTE` en haut du fichier, puis `python3 outils/fabriquer-liste-a-faire.py` (il faut ReportLab : `pip install reportlab`) |
 | `outils/gimp-claude/gimpctl` | La commande principale de l'outil GIMP (Python 3, sans dépendance). Chaque commande renvoie un résultat JSON | `gimpctl ops` liste les opérations. Voir le LISEZMOI du dossier |
 | `outils/gimp-claude/gimp_helpers.py` | Le code qui s'exécute **à l'intérieur** de GIMP : ouvrir, enregistrer, filtres, texte, calques, palettes, planches de sprites | Pas à lancer directement : `gimpctl` s'en sert |
 | `outils/gimp-claude/SKILL.md` | Le mode d'emploi de l'outil GIMP pour Claude Code | `installer.sh` le copie dans `~/.claude/skills/gimp/` |
